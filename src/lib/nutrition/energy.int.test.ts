@@ -151,4 +151,18 @@ describe.skipIf(!HAS_DB)("energía y macros (BD real)", () => {
     expect(readPrefs({}).macroFloors.proteinGKg).toBe(1.6);
     expect(readPrefs({}).macroPlan.flex).toBe("carbs");
   });
+
+  it("el editor por unidades sale también sin objetivo ni modelo de energía (dayPlanCtx)", async () => {
+    const ctx = await svc.dayPlanCtx(b, day);
+    expect(ctx.autoKcal).toBeNull();
+    expect(ctx.weightKg).toBe(70);
+    expect(ctx.plan.kcal).toEqual({ mode: "fixed", value: 2200 });
+    await svc.setDayTarget(b, day, { kcal: { mode: "fixed", value: 2000 }, protein: { unit: "pct", value: 30 }, carbs: { unit: "pct", value: 40 }, fat: { unit: "pct", value: 30 } } as never);
+    const d = await svc.getDay(b, day);
+    expect(d.target.source).toBe("plan");
+    expect(d.goal).toMatchObject({ kcal: 2000, proteinG: 150, carbsG: 200, fatG: 67 });
+    expect((await svc.dayPlanCtx(b, day)).custom).toBe(true);
+    await svc.clearDayTarget(b, day);
+    expect((await svc.getDay(b, day)).goal).toBeNull();
+  });
 });

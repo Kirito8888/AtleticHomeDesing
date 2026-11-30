@@ -124,7 +124,7 @@ export function EnergyPanel({ energy, prefs }: { energy: EnergyOverview; prefs: 
                   </label>
                 ))}
               </div>
-              <p className={sum === 100 ? "text-muted-foreground" : "text-destructive"} role="status">Suman {sum} %{sum === 100 ? "" : " (deben sumar 100)"}</p>
+              <p className={sum === 100 ? "text-muted-foreground" : "text-destructive"} role="status">Suman {sum} %{sum === 100 ? "" : sum < 100 ? ` · faltan ${100 - sum} % para llegar a 100` : ` · sobran ${sum - 100} % para quedar en 100`}</p>
               <Button className="h-11" disabled={busy || sum !== 100} data-testid="pct-save" onClick={() => void save({ macroPct: pct }, "Porcentajes guardados")}>Guardar porcentajes</Button>
             </div>
           ) : null}

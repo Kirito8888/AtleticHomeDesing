@@ -12,7 +12,7 @@ import { microsForQuantity } from "@/lib/nutrition/micros";
 
 import { carbDay } from "./carbs";
 import { DEFAULT_DAY_PLAN, type DayPlan, type Flex, type Floors, type FloorsG, isDayPlan, planFor } from "./energy-plan";
-import { energyTargetForDay, planOnlyForDay } from "./energy-service";
+import { energyProfile, energyTargetForDay, planOnlyForDay } from "./energy-service";
 import { pruneDayTargets, resolveDayTarget, type SessionKind, sessionKind, weekdayOf } from "./macro-rules";
 
 /** Un producto de OFF se considera fresco durante 30 días. */
@@ -327,4 +327,18 @@ export async function clearDayTarget(userId: string, day: string) {
   const { [day]: _removed, ...rest } = prefs.nutritionDayTargets;
   void _removed;
   await updatePrefs(userId, { nutritionDayTargets: rest });
+}
+
+/**
+ * Lo que necesita el editor por unidades de un día, **en cualquier modo** (también sin el modelo de energía ni objetivo
+ * general): el peso, los mínimos y, si no hay kcal automáticas, el plan parte con kcal fijas para poder repartir.
+ */
+export async function dayPlanCtx(userId: string, day: string): Promise<PlanCtx> {
+  const d = await getDay(userId, day);
+  if (d.planCtx) return d.planCtx;
+  const [prefs, profile] = await Promise.all([getPrefs(userId), energyProfile(userId)]);
+  const autoKcal = d.goal?.kcal ?? null;
+  const entry = prefs.nutritionDayTargets[day];
+  const plan: DayPlan = isDayPlan(entry) ? entry : autoKcal == null ? { ...DEFAULT_DAY_PLAN, kcal: { mode: "fixed", value: 2200 } } : DEFAULT_DAY_PLAN;
+  return { weightKg: profile.weightKg, floors: prefs.macroFloors, flex: prefs.macroPlan.flex, kind: d.target.kind, autoKcal, plan, custom: isDayPlan(entry) };
 }

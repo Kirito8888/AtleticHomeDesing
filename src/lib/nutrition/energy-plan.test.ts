@@ -67,7 +67,7 @@ describe("avisos", () => {
   it("bajo el mínimo: avisa y deja el valor", () => {
     const r = ok(resolveDayPlan({ ...base, plan: plan({ protein: { unit: "gkg", value: 1 } }) }));
     expect(r.proteinG).toBe(70);
-    expect(r.warnings.join(" ")).toMatch(/proteína.*por debajo de tu mínimo/i);
+    expect(r.warnings.join(" ")).toMatch(/proteína queda.*por debajo de tu mínimo/i);
   });
   it("kcal que no cubren los mínimos: suben y lo dice", () => {
     const r = ok(resolveDayPlan({ ...base, autoKcal: 1500, plan: plan() }));
@@ -106,5 +106,67 @@ describe("qué plan manda", () => {
   it("el formato antiguo (gramos) no es un plan", () => {
     expect(isDayPlan({ kcal: 2000, proteinG: 100, carbsG: 250, fatG: 70 })).toBe(false);
     expect(isDayPlan(DEFAULT_DAY_PLAN)).toBe(true);
+  });
+});
+
+describe("los tres en %", () => {
+  const pct = (p: number, c: number, f: number) => plan({ protein: { unit: "pct", value: p }, carbs: { unit: "pct", value: c }, fat: { unit: "pct", value: f } });
+  it("30/40/30 reparte las kcal tal cual, sin «resto»", () => {
+    const r = ok(resolveDayPlan({ ...base, plan: pct(30, 40, 30) }));
+    expect([r.proteinG, r.carbsG, r.fatG]).toEqual([225, 300, 100]);
+    // 300 g de hidratos (4,3 g/kg) < tu mínimo de un día suave (5 g/kg): avisa, pero respeta lo escrito
+    expect(r.warnings).toEqual(["Los hidratos quedan (300 g) por debajo de tu mínimo (350 g)."]);
+    expect(Math.abs(sumKcal(r) - 3000)).toBeLessThanOrEqual(5);
+  });
+  it("da igual a quién vaya el resto: con tres % no interviene", () => {
+    for (const flex of ["carbs", "fat", "proportional"] as const) {
+      const r = ok(resolveDayPlan({ ...base, flex, plan: pct(25, 45, 30) }));
+      expect([r.proteinG, r.carbsG, r.fatG]).toEqual([188, 338, 100]);
+    }
+  });
+  it("si no suman 100 avisa de cuánto falta o sobra y deja lo escrito", () => {
+    const low = ok(resolveDayPlan({ ...base, plan: pct(25, 40, 25) }));
+    expect(low.warnings.join(" ")).toMatch(/suman 90 %: faltan 10 %/);
+    expect(low.carbsG).toBe(300);
+    const high = ok(resolveDayPlan({ ...base, plan: pct(30, 50, 30) }));
+    expect(high.warnings.join(" ")).toMatch(/suman 110 %: sobran 10 %/);
+  });
+  it("sigue avisando si un % queda bajo tu mínimo", () => {
+    const r = ok(resolveDayPlan({ ...base, plan: pct(10, 70, 20) }));
+    expect(r.warnings.join(" ")).toMatch(/proteína.*por debajo de tu mínimo/i);
+  });
+});
+
+describe("sin peso", () => {
+  it("g, kcal y % funcionan; los mínimos y los g/kg piden el peso", () => {
+    const r = ok(resolveDayPlan({ ...base, weightKg: null, plan: plan({ kcal: { mode: "fixed", value: 2000 }, protein: { unit: "pct", value: 30 }, carbs: { unit: "pct", value: 40 }, fat: { unit: "pct", value: 30 } }) }));
+    expect([r.proteinG, r.carbsG, r.fatG]).toEqual([150, 200, 67]);
+    expect(resolveDayPlan({ ...base, weightKg: null, plan: plan() }).ok).toBe(false);
+    expect(resolveDayPlan({ ...base, weightKg: null, plan: plan({ protein: { unit: "gkg", value: 2 } }) }).ok).toBe(false);
+    expect(ok(resolveDayPlan({ ...base, weightKg: null, flex: "carbs", plan: plan({ protein: { unit: "g", value: 140 }, fat: { unit: "g", value: 70 } }) })).proteinG).toBe(140);
+  });
+});
+
+describe("«Ninguno»: los tres macros fijos", () => {
+  const fixed = plan({ protein: { unit: "g", value: 150 }, carbs: { unit: "g", value: 300 }, fat: { unit: "g", value: 80 } });
+  it("las kcal salen de la suma y avisa si se alejan del objetivo", () => {
+    const r = ok(resolveDayPlan({ ...base, flex: "none", plan: fixed }));
+    expect([r.proteinG, r.carbsG, r.fatG]).toEqual([150, 300, 80]);
+    expect(r.kcal).toBe(150 * 4 + 300 * 4 + 80 * 9); // 2520
+    expect(r.warnings.join(" ")).toMatch(/suman 2520 kcal; el objetivo del día era 3000 kcal/);
+  });
+  it("sin diferencia notable no avisa", () => {
+    // 150·4 + 350·4 + 80·9 = 2720 ≈ 2700; 350 g = su mínimo de un día suave (5 g/kg × 70), 150 g > 112 g
+    const r = ok(resolveDayPlan({ ...base, autoKcal: 2700, flex: "none", plan: plan({ protein: { unit: "g", value: 150 }, carbs: { unit: "g", value: 350 }, fat: { unit: "g", value: 80 } }) }));
+    expect(r.warnings).toEqual([]);
+  });
+  it("el flex propio del día manda sobre el general", () => {
+    const own = ok(resolveDayPlan({ ...base, flex: "carbs", plan: { ...fixed, flex: "none" } }));
+    expect(own.carbsG).toBe(300);
+    const general = ok(resolveDayPlan({ ...base, flex: "carbs", plan: fixed }));
+    expect(general.carbsG).not.toBe(300); // con el resto a hidratos, los 300 g de la hoja se ignoran
+  });
+  it("con «ninguno» los mínimos y g/kg siguen necesitando el peso", () => {
+    expect(resolveDayPlan({ ...base, weightKg: null, flex: "none", plan: plan() }).ok).toBe(false);
   });
 });

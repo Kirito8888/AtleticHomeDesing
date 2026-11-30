@@ -61,7 +61,20 @@ if (Math.abs(bmrN - expected) > 2) errors.push(`basal ${bmrN} (se esperaba ≈ $
 if (!/Mifflin/.test(await page.getByTestId("basal-method").innerText())) errors.push("no dice que usa Mifflin-St Jeor");
 log(`basal ≈ ${bmrN} kcal (Mifflin-St Jeor)`);
 
+// 2b · Sin objetivo general ni modelo activado: el editor del día ya ofrece unidades y «Todo en %»
+await page.goto(B + "/nutrition");
+await page.getByTestId("day-target-edit").click();
+await page.getByTestId("day-fields").waitFor({ timeout: 8000 }).catch(() => errors.push("sin modelo: el editor del día no ofrece unidades"));
+await page.getByRole("radiogroup", { name: "Reparto day" }).getByRole("radio", { name: "Todo en %" }).click();
+for (const [name, v] of [["Proteína", "30"], ["Hidratos", "40"], ["Grasa", "30"]] as const) await page.locator(`input[aria-label="${name} day"]`).fill(v);
+await page.getByTestId("day-target-save").click();
+await page.waitForFunction(() => /Proteína\s+[\d.,]+\s*\/\s*165\s*g/.test(document.querySelector("main")?.innerText ?? ""), null, { timeout: 8000 }).catch(() => errors.push("sin modelo: 30 % de 2200 kcal no da 165 g de proteína"));
+await page.getByTestId("day-target-reset").click();
+await page.waitForFunction(() => /Define tu objetivo diario/.test(document.querySelector("main")?.innerText ?? ""), null, { timeout: 8000 }).catch(() => errors.push("sin modelo: «volver al automático» no limpia el día"));
+log("sin modelo ni objetivo: el día admite tres porcentajes");
+
 // 3 · Activar: el objetivo de hoy se calcula y se explica
+await page.goto(B + "/nutrition/gasto");
 await page.getByTestId("energy-enabled").click();
 await page.waitForFunction(() => document.querySelector('[data-testid="energy-enabled"]')?.getAttribute("data-state") === "checked", null, { timeout: 8000 }).catch(() => errors.push("el interruptor no queda activado"));
 await page.goto(B + "/nutrition");
@@ -135,6 +148,27 @@ await page.goto(B + "/nutrition");
 await page.getByTestId("energy-breakdown").waitFor({ timeout: 8000 });
 if ((await protToday()) !== 140) errors.push(`plan copiado a todos: proteína de hoy ${await protToday()} (se esperaba 140)`);
 log("plan por días: g/kg, % y copiar a todos");
+
+// «Todo en %»: tres porcentajes a la vez (30/40/30) sin «resto»; si no suman 100, dice cuánto falta
+await page.goto(B + "/nutrition/gasto");
+const wed = page.getByTestId("plan-day-3");
+await wed.locator("summary").click();
+await wed.getByRole("radiogroup", { name: "Reparto plan-3" }).getByRole("radio", { name: "Todo en %" }).click();
+await wed.getByTestId("plan-3-allpct").waitFor({ timeout: 8000 }).catch(() => errors.push("todo en %: no aparecen los tres porcentajes"));
+for (const [name, v] of [["Proteína", "30"], ["Hidratos", "40"], ["Grasa", "30"]] as const) await wed.locator(`input[aria-label="${name} plan-3"]`).fill(v);
+await wed.locator('input[aria-label="Grasa plan-3"]').blur();
+if (!/Suman 100 %/.test(await wed.getByTestId("plan-3-pctsum").innerText())) errors.push("todo en %: 30/40/30 no suma 100");
+const r3 = (await wed.getByTestId("plan-3-result").innerText()).match(/([\d.]+) kcal · P (\d+) · H (\d+) · G (\d+)/);
+if (!r3) errors.push("todo en %: sin resultado");
+else {
+  const [kc3, p3, h3, g3] = [Number(r3[1].replace(".", "")), Number(r3[2]), Number(r3[3]), Number(r3[4])];
+  if (Math.abs(p3 - Math.round((kc3 * 0.3) / 4)) > 1 || Math.abs(h3 - Math.round((kc3 * 0.4) / 4)) > 1 || Math.abs(g3 - Math.round((kc3 * 0.3) / 9)) > 1) errors.push(`todo en %: ${p3}/${h3}/${g3} g no son 30/40/30 de ${kc3} kcal`);
+}
+await wed.locator('input[aria-label="Hidratos plan-3"]').fill("50");
+await wed.locator('input[aria-label="Hidratos plan-3"]').blur();
+if (!/sobran 10 %/.test(await wed.getByTestId("plan-3-pctsum").innerText())) errors.push("todo en %: no avisa de que sobran 10 %");
+await noOverflow("todo en %");
+log("todo en %: tres porcentajes a la vez y aviso de lo que falta o sobra");
 
 // El resto va a la grasa: los hidratos quedan en su mínimo y la grasa absorbe
 await page.goto(B + "/nutrition/gasto");

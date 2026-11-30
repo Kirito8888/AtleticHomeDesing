@@ -11,6 +11,8 @@ export const DEFAULT_FLOORS: Floors = { proteinGKg: 1.6, fatGKg: 0.8, carbsGKg: 
 export type MacroUnit = "min" | "g" | "gkg" | "kcal" | "pct";
 export type MacroSpec = { unit: MacroUnit; value: number };
 export type KcalSpec = { mode: "auto" } | { mode: "fixed"; value: number };
-export type DayPlan = { kcal: KcalSpec; protein: MacroSpec; carbs: MacroSpec; fat: MacroSpec };
+/** `flex` propio del día (sobreescribe el general): quién absorbe el resto de las kcal; `none` = los tres fijos y las kcal salen de su suma. */
+export type DayFlex = "carbs" | "fat" | "proportional" | "none";
+export type DayPlan = { kcal: KcalSpec; protein: MacroSpec; carbs: MacroSpec; fat: MacroSpec; flex?: DayFlex };
 
 export const isDayPlan = (x: unknown): x is DayPlan => typeof x === "object" && x !== null && typeof (x as DayPlan).kcal === "object" && (x as DayPlan).kcal !== null && "protein" in x;
