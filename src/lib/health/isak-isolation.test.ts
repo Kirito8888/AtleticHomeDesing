@@ -23,7 +23,7 @@ describe("aislamiento de la composición corporal", () => {
     const bad = isolated.filter((f) => PATTERN.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);
   });
-  it("solo la usan su servicio, sus rutas, la página, la exportación/restauración y la rotación", () => {
+  it("solo la usan su servicio, sus rutas, la página, la exportación/restauración, la rotación y el basal de su dueña", () => {
     const users = all.filter((f) => PATTERN.test(readFileSync(f, "utf8")) && !/health\/isak/.test(f));
     expect(users.sort()).toEqual(
       [
@@ -33,6 +33,7 @@ describe("aislamiento de la composición corporal", () => {
         "src/lib/account/export-modules.ts",
         "src/lib/account/restore.ts",
         "src/lib/account/service.ts",
+        "src/lib/nutrition/energy-service.ts", // Bloque NE: masa magra para el basal, solo de la dueña
         "src/lib/security/rotate.ts",
         "src/app/(app)/nutrition/composition/page.tsx",
         "src/components/nutrition/body-composition-charts.tsx",

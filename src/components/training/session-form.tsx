@@ -47,6 +47,7 @@ type DraftState = {
   title: string;
   minutes: string;
   rpe: number | null;
+  kcal?: string;
   notes: string;
   tags: string;
   feelings: FeelingValue[];
@@ -105,6 +106,8 @@ export function SessionForm({
   const [title, setTitle] = useState(initial?.title ?? "");
   const [minutes, setMinutes] = useState(initial?.minutes ?? "");
   const [rpe, setRpe] = useState<number | null>(initial?.rpe ?? null);
+  // Bloque NE · kcal activas del reloj (opcional): suben el objetivo del día; vacío = no se toca lo que ya hubiera
+  const [kcal, setKcal] = useState("");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [tags, setTags] = useState((initial?.tags ?? []).join(", "));
   const [feelings, setFeelings] = useState<FeelingValue[]>(initial?.feelings ?? []);
@@ -125,7 +128,7 @@ export function SessionForm({
   const dirty = useRef(false);
   const firstRender = useRef(true);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const snapshot: DraftState = { clientId, type, date, title, minutes, rpe, notes, tags, feelings, zones, planned, mixed, blocks, technical, track };
+  const snapshot: DraftState = { clientId, type, date, title, minutes, rpe, kcal, notes, tags, feelings, zones, planned, mixed, blocks, technical, track };
   const snapshotJson = JSON.stringify(snapshot);
   // v3.2 I · «Guardar» solo se pega abajo cuando hay algo que guardar; en reposo queda en su sitio del formulario
   const initialJson = useRef(snapshotJson);
@@ -166,6 +169,7 @@ export function SessionForm({
     setTitle(d.title);
     setMinutes(d.minutes);
     setRpe(d.rpe);
+    setKcal(d.kcal ?? "");
     setNotes(d.notes);
     setTags(d.tags);
     setFeelings(d.feelings ?? []);
@@ -189,12 +193,15 @@ export function SessionForm({
   /** Cuerpo de la API a partir del formulario, o un mensaje si falta algo. */
   function buildBody(): Record<string, unknown> | string {
     const durationMin = Number(minutes.replace(",", "."));
+    const kcalNum = Number(kcal.replace(",", "."));
+    if (kcal.trim() !== "" && (!Number.isFinite(kcalNum) || kcalNum < 0 || kcalNum > 20_000)) return "Las kcal deben estar entre 0 y 20.000.";
     const common = {
       date,
       title: title || null,
       status: planned ? "PLANNED" : "COMPLETED",
       durationSec: minutes && !Number.isNaN(durationMin) ? Math.round(durationMin * 60) : null,
       sessionRpe: rpe,
+      ...(Number.isFinite(kcalNum) && kcal.trim() !== "" ? { kcal: Math.round(kcalNum) } : {}),
       notes: notes || null,
       tags: tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 10),
       feelings: planned || !feelings.length ? null : feelings,
@@ -351,6 +358,10 @@ export function SessionForm({
 
       <Field label="RPE de la sesión" hint="Esfuerzo global (Foster, 1–10). Con la duración, es el método de carga más fiable para fuerza y técnica.">
         <Chips label="RPE de la sesión" options={RPE} value={rpe} onChange={setRpe} allowDeselect />
+      </Field>
+
+      <Field label="kcal del reloj (opcional)" hint="Calorías activas de la sesión. Si las pones, se suman al objetivo del día; si no, se estiman con el pulso o la duración y el esfuerzo.">
+        <Input inputMode="numeric" className="h-11" value={kcal} onChange={(e) => setKcal(e.target.value)} placeholder="p. ej. 520" data-testid="session-kcal" />
       </Field>
 
       <details data-testid="session-more" className="rounded-md border" open={moreOpen} onToggle={(e) => setMoreOpen((e.currentTarget as HTMLDetailsElement).open)}>

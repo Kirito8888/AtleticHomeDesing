@@ -39,6 +39,11 @@ export const ENERGY_GOAL_LABEL: Record<EnergyGoal, string> = {
 };
 const OFFSET: Record<EnergyGoal, number> = { maintain: 0, lose: -MAX_DEFICIT, gain: MAX_SURPLUS };
 
+/** Ajuste diario de kcal de la meta, con los topes de seguridad; menores de 18 años: solo mantener. */
+export function goalOffset(goal: EnergyGoal, age: number | null): number {
+  return age != null && age < 18 ? 0 : OFFSET[goal];
+}
+
 export type DayInput = { day: string; kcal: number | null; weightKg: number | null };
 
 export type Calibrating = {

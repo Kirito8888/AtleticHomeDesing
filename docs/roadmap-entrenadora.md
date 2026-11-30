@@ -14,6 +14,8 @@
 5. [Probable] **El modelo de datos recomendado (ficha = `User` gestionada sin acceso) tiene una trampa:** toda consulta que recorre usuarias (cron, push, Telegram, informe semanal, estadísticas de admin, limpieza de demo) debe excluirlas. Un filtro olvidado no rompe nada visible, pero manda trabajo a nadie o cuenta mal. Se blinda con una prueba de arquitectura en E1, no con cuidado.
 6. [Probable] **Tamaño:** 11 bloques, **15–20 sesiones** + cierre. Si solo quieres «tenerlo centralizado», el mínimo útil es **E1 → E2 → E3 → E11 → E4 → E5** (8–10 sesiones).
 
+> **30/11/2026 · Prioridad intercalada: Bloque NE «Energía y macros adaptativos»** (basal, macros por % o g/kg y kcal de sesión; hecho, ver `docs/estado.md`). No es de la Suite de entrenadora, pero se hizo antes de E11. **E11 sigue pendiente y debe ir antes de cargar datos reales de fichas.**
+
 ## Puerta 0 · decisiones de la usuaria
 | # | Decisión | Valor por defecto propuesto | Bloquea | Confianza |
 |---|---|---|---|---|

@@ -41,6 +41,7 @@
     "e2e:historial": "tsx e2e/historial.mts",
     "e2e:sinred": "tsx e2e/sinred.mts",
     "e2e:gasto": "tsx e2e/gasto.mts",
+    "e2e:energia": "tsx e2e/energia.mts",
     "e2e:exportar": "tsx e2e/exportar.mts",
     "e2e:eventos": "tsx e2e/eventos.mts",
     "e2e:entrenadora": "tsx e2e/entrenadora.mts",

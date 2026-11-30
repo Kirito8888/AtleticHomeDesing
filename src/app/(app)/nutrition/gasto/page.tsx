@@ -1,21 +1,30 @@
+import { EnergyPanel } from "@/components/nutrition/energy-panel";
 import { ExpenditurePanel } from "@/components/nutrition/expenditure-panel";
 import { PageHeader } from "@/components/page-header";
 import { pageUser } from "@/lib/auth/page";
+import { energyOverview } from "@/lib/nutrition/energy-service";
 import { expenditureFor } from "@/lib/nutrition/expenditure-service";
+import { getPrefs } from "@/lib/rules/prefs-service";
 
 export const metadata = { title: "Gasto energético · Atlenza" };
 
-/** v3.2 · Bloque M (V3-N01): gasto estimado con tu comida y tu peso. Determinista, sin IA y solo para ti. */
+/**
+ * v3.2 M (V3-N01) + Bloque NE: gasto estimado con tu comida y tu peso (calibración) y, encima, tu basal, la semana
+ * con sus macros y las sesiones. Determinista, sin IA y solo para ti.
+ */
 export default async function ExpenditurePage() {
   const user = await pageUser();
-  const view = await expenditureFor(user.id);
+  const [view, energy, prefs] = await Promise.all([expenditureFor(user.id), energyOverview(user.id), getPrefs(user.id)]);
   return (
     <>
       <PageHeader
         title="Gasto energético"
-        description="Lo que gastas de verdad, calculado con lo que comes y cómo cambia tu peso en las últimas 4 semanas. Sin IA y solo para ti: ni la entrenadora ni la IA ven tu peso."
+        description="Tu basal, lo que gastas cada día y cómo repartir los macros. Sin IA y solo para ti: ni la entrenadora ni la IA ven tu peso."
       />
-      <ExpenditurePanel view={view} />
+      <div className="grid gap-4">
+        <EnergyPanel energy={energy} prefs={{ energyModel: prefs.energyModel, macroMode: prefs.macroMode, macroPct: prefs.macroPct, macroGkg: prefs.macroGkg }} />
+        <ExpenditurePanel view={view} />
+      </div>
     </>
   );
 }
