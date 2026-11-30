@@ -33,6 +33,11 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/recovery/health-sync-service"]);
   });
 
+  it("pilla un import de lib/nutrition/energy (Bloque NE: el basal usa peso y, con Cunningham, el ISAK; no va a la IA)", () => {
+    const read = () => 'import { energyOverview } from "@/lib/nutrition/energy-service";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/nutrition/energy-service"]);
+  });
+
   it("pilla un import de lib/nutrition/expenditure (v3.2 M: el gasto adaptativo usa el peso y no va a la IA)", () => {
     const read = () => 'import { expenditureFor } from "@/lib/nutrition/expenditure-service";';
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/nutrition/expenditure-service"]);

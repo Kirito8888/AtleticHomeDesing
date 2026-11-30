@@ -4,7 +4,7 @@ import { carbTarget, type CarbDay } from "./carbs";
 
 /** Tipo de sesión del día a efectos de macros. */
 export type SessionKind = "long" | "high" | "strength" | "easy" | "rest";
-export type TargetSource = "manual" | "session" | "weekday" | "legacy-carbs" | "training-factor" | "base";
+export type TargetSource = "manual" | "energy" | "session" | "weekday" | "legacy-carbs" | "training-factor" | "base";
 
 export const SESSION_KIND_LABEL: Record<"rest" | "strength" | "high" | "long", string> = {
   rest: "Descanso",

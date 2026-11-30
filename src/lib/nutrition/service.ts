@@ -11,6 +11,7 @@ import { getPrefs, updatePrefs } from "@/lib/rules/prefs-service";
 import { microsForQuantity } from "@/lib/nutrition/micros";
 
 import { carbDay } from "./carbs";
+import { energyTargetForDay } from "./energy-service";
 import { pruneDayTargets, resolveDayTarget, sessionKind } from "./macro-rules";
 
 /** Un producto de OFF se considera fresco durante 30 días. */
@@ -203,6 +204,16 @@ async function insertEntry(userId: string, input: z.infer<typeof createEntrySche
 }
 
 /** Diario de un día: entradas, totales y objetivo efectivo (manual > regla por sesión > regla por día > base). */
+export type EnergyBreakdown = {
+  bmr: number;
+  baseKcal: number;
+  sessionsKcal: number;
+  adjustKcal: number;
+  method: "cunningham" | "mifflin" | null;
+  sessions: Array<{ title: string; kcal: number; source: string; planned: boolean }>;
+  warnings: string[];
+};
+
 export async function getDay(userId: string, day: string) {
   const date = dateOnly(day);
   const dayEnd = new Date(date.getTime() + 86_400_000);
@@ -242,7 +253,22 @@ export async function getDay(userId: string, day: string) {
     competitions > 0,
     prefs,
   );
-  const resolved = resolveDayTarget({ base: goal, trained: trained > 0, kind, isoDay: day, prefs, legacyKind });
+  let resolved = resolveDayTarget({ base: goal, trained: trained > 0, kind, isoDay: day, prefs, legacyKind });
+  // Bloque NE: con el modelo de energía activo (y sin objetivo marcado a mano) el objetivo sale de basal + actividad + sesiones.
+  let energy: EnergyBreakdown | null = null;
+  if (prefs.energyModel.enabled && resolved.source !== "manual") {
+    const e = await energyTargetForDay(userId, day);
+    if (e) {
+      const d = e.day;
+      const w = e.weightKg;
+      // Con «reglas», proteína y grasa son las del objetivo resuelto y los hidratos absorben la diferencia de kcal.
+      const protein = resolved.goal?.proteinG ?? Math.round(1.8 * (w ?? 70));
+      const fat = resolved.goal?.fatG ?? Math.round(1 * (w ?? 70));
+      const m = d.macros ?? { kcal: d.energy.targetKcal, proteinG: protein, fatG: fat, carbsG: Math.max(0, Math.round((d.energy.targetKcal - protein * 4 - fat * 9) / 4)) };
+      resolved = { ...resolved, goal: { kcal: m.kcal, proteinG: m.proteinG, carbsG: m.carbsG, fatG: m.fatG, fiberG: goal?.fiberG ?? null }, source: "energy", label: "Calculado: basal + actividad + sesiones" };
+      energy = { bmr: d.energy.bmr, baseKcal: d.energy.baseKcal, sessionsKcal: d.energy.sessionsKcal, adjustKcal: d.energy.adjustKcal, method: e.method, sessions: d.sessions.map((s) => ({ title: s.title, kcal: s.kcal, source: s.source, planned: s.planned })), warnings: d.warnings };
+    }
+  }
   const totals = entries.reduce(
     (t, e) => ({
       kcal: t.kcal + e.kcal,
@@ -263,6 +289,7 @@ export async function getDay(userId: string, day: string) {
     entries,
     totals: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, r1(v)])),
     goal: resolved.goal,
+    energy,
   };
 }
 

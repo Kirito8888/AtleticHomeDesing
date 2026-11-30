@@ -128,6 +128,30 @@ export const prefsSchema = z.object({
   flashcardDailyCap: z.number().int().min(0).max(500).default(0),
   /** v3.2 M (V3-N01) · meta del gasto adaptativo: mantener (por defecto), bajar o subir despacio. */
   energyGoal: z.enum(["maintain", "lose", "gain"]).default("maintain"),
+  /**
+   * Bloque NE · modelo de energía (basal + actividad + sesiones). Apagado por defecto: nada cambia hasta activarlo.
+   * `neatFactor` = actividad diaria sin entreno (1,3 sedentaria · 1,45 normal · 1,6 activa); `calibration` solo cambia con «Aceptar».
+   */
+  energyModel: z
+    .object({
+      enabled: z.boolean().default(false),
+      neatFactor: z.number().min(1.2).max(1.9).default(1.45),
+      calibration: z.number().min(0.85).max(1.15).default(1),
+      calibrationAcceptedAt: z.string().max(40).nullable().default(null),
+    })
+    .default({ enabled: false, neatFactor: 1.45, calibration: 1, calibrationAcceptedAt: null }),
+  /** Bloque NE · cómo se fijan los macros: reglas actuales, % de las kcal del día o g/kg. */
+  macroMode: z.enum(["rules", "percent", "gkg"]).default("rules"),
+  macroPct: z
+    .object({ proteinPct: z.number().int().min(0).max(100), carbsPct: z.number().int().min(0).max(100), fatPct: z.number().int().min(0).max(100) })
+    .refine((v) => v.proteinPct + v.carbsPct + v.fatPct === 100, { message: "Los porcentajes deben sumar 100" })
+    .default({ proteinPct: 20, carbsPct: 50, fatPct: 30 }),
+  macroGkg: z
+    .object({
+      proteinGKg: z.number().min(0.8).max(3),
+      carbsGKg: z.object({ rest: z.number().min(0).max(12), easy: z.number().min(0).max(12), strength: z.number().min(0).max(12), high: z.number().min(0).max(12), long: z.number().min(0).max(12) }),
+    })
+    .default({ proteinGKg: 1.8, carbsGKg: { rest: 3, easy: 5, strength: 5, high: 7, long: 8 } }),
   examHours: z.record(z.string().max(40), z.number().min(0).max(300)).default({}),
   /** v1.6 · añadir clases y exámenes (solo la asignatura) al calendario .ics. */
   icsStudy: z.boolean().default(false),

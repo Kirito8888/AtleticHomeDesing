@@ -1,0 +1,124 @@
+// E2E del Bloque NE (energía y macros adaptativos) en un móvil de 390 px (build de producción y DATABASE_URL).
+//   BASE_URL=http://localhost:3000 npm run e2e:energia
+// 1) sin perfil: dice qué falta y no inventa el basal · 2) con perfil: basal y método · 3) activar: el objetivo del día
+// sale del cálculo, con desglose · 4) una sesión con kcal lo sube · 5) macros en % (suma 100) y g/kg · 6) campo de kcal en la sesión.
+import { execFileSync } from "node:child_process";
+
+import { chromium } from "playwright-core";
+
+import { a11y } from "./a11y.mjs";
+
+const B = process.env.BASE_URL ?? "http://localhost:3000";
+const log = (...a: unknown[]) => console.log("✔", ...a);
+const errors: string[] = [];
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-ES", hasTouch: true, isMobile: true, extraHTTPHeaders: { "x-forwarded-for": "198.51.100.191" } });
+const page = await ctx.newPage();
+page.on("pageerror", (e) => errors.push(`pageerror ${page.url()}: ${e.message}`));
+const noOverflow = async (where: string) => {
+  const w = await page.evaluate(() => document.documentElement.scrollWidth);
+  if (w > 392) errors.push(`${where}: desborda en horizontal (${w}px)`);
+};
+
+const email = `energia${Date.now()}@test.dev`;
+const out1 = execFileSync("npm", ["run", "-s", "user", "--", "create", email, "--name", "Energia", "--role", "ATHLETE", "--accept-terms"], { encoding: "utf8" });
+const pw = out1.match(/Contraseña: (\S+)/)?.[1];
+if (!pw) throw new Error("no se pudo crear la cuenta");
+await page.goto(B + "/login");
+await page.fill("#email", email);
+await page.fill("#password", pw);
+await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login")), page.click("button[type=submit]")]);
+
+const dbUrl = (process.env.DATABASE_URL ?? "").replace(/\?.*/, "");
+const psql = (sql: string) => execFileSync("psql", [dbUrl, "-Atqc", sql], { encoding: "utf8" }).trim();
+const uid = psql(`select id from "User" where email='${email}'`);
+const madridToday = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+const goalKcal = async () => {
+  await page.goto(B + "/nutrition");
+  await page.getByTestId("energy-breakdown").waitFor({ timeout: 8000 });
+  const txt = await page.locator("main").innerText();
+  return Number(txt.match(/Energía\s+[\d.,]+\s*\/\s*(\d+)\s*kcal/)?.[1] ?? NaN);
+};
+
+// 1 · Sin perfil: dice qué falta; el interruptor no se puede activar
+await page.goto(B + "/nutrition/gasto");
+const basal = page.getByTestId("energy-basal");
+await basal.getByText(/Falta:/).waitFor({ timeout: 8000 }).catch(() => errors.push("sin perfil: no dice qué falta"));
+if (await page.getByTestId("basal-kcal").count()) errors.push("sin perfil: enseña un basal inventado");
+if (!(await page.getByTestId("energy-enabled").isDisabled())) errors.push("sin perfil: se puede activar el cálculo");
+await noOverflow("sin perfil");
+errors.push(...(await a11y(page, "energía sin perfil")));
+log("sin perfil: dice qué falta y no inventa el basal");
+
+// 2 · Con perfil: Mifflin-St Jeor (varón, 70 kg, 175 cm)
+psql(`insert into "AthleteProfile"(id,"userId","birthDate",sex,"heightCm","bodyWeightKg","updatedAt") values ('p${Date.now()}','${uid}','1990-01-01','MALE',175,70,now()) on conflict ("userId") do update set "birthDate"='1990-01-01', sex='MALE', "heightCm"=175, "bodyWeightKg"=70`);
+await page.reload();
+const bmrN = Number((await page.getByTestId("basal-kcal").innerText()).replace(/\D/g, ""));
+const age = Number(psql(`select extract(year from age('${madridToday}'::date, date '1990-01-01'))::int`));
+const expected = Math.round(10 * 70 + 6.25 * 175 - 5 * age + 5);
+if (Math.abs(bmrN - expected) > 2) errors.push(`basal ${bmrN} (se esperaba ≈ ${expected})`);
+if (!/Mifflin/.test(await page.getByTestId("basal-method").innerText())) errors.push("no dice que usa Mifflin-St Jeor");
+log(`basal ≈ ${bmrN} kcal (Mifflin-St Jeor)`);
+
+// 3 · Activar: el objetivo de hoy se calcula y se explica
+await page.getByTestId("energy-enabled").click();
+await page.waitForFunction(() => document.querySelector('[data-testid="energy-enabled"]')?.getAttribute("data-state") === "checked", null, { timeout: 8000 }).catch(() => errors.push("el interruptor no queda activado"));
+await page.goto(B + "/nutrition");
+await page.getByTestId("energy-breakdown").waitFor({ timeout: 8000 }).catch(() => errors.push("activado: falta el desglose del día"));
+const label = await page.getByTestId("day-target-source").innerText().catch(() => "");
+if (!/Calculado/.test(label)) errors.push(`etiqueta del objetivo «${label}»`);
+await noOverflow("nutrición con energía");
+log("objetivo del día calculado, con desglose");
+
+// 4 · Una sesión hecha con kcal del reloj sube el objetivo ≈ esas kcal
+const before = await goalKcal();
+psql(`insert into "TrainingSession"(id,"userId",date,type,status,title,"durationSec",kcal,"updatedAt") values ('s${Date.now()}','${uid}','${madridToday}','STRENGTH','COMPLETED','Fuerza test',3600,500,now())`);
+const after = await goalKcal();
+if (Math.abs(after - before - 500) > 20) errors.push(`la sesión de 500 kcal cambia el objetivo de ${before} a ${after}`);
+await page.getByTestId("energy-breakdown").locator("summary").click();
+if (!(await page.getByTestId("energy-breakdown").getByText(/Fuerza test/).count())) errors.push("el desglose no lista la sesión");
+log(`sesión con 500 kcal: objetivo ${before} → ${after}`);
+
+// 5 · Macros en % (debe sumar 100) y en g/kg
+await page.goto(B + "/nutrition/gasto");
+await page.getByRole("radio", { name: "% semanal" }).click();
+await page.getByTestId("macro-percent").waitFor({ timeout: 8000 });
+await page.getByTestId("pct-proteinPct").fill("25");
+if (!(await page.getByTestId("pct-save").isDisabled())) errors.push("% que no suman 100: se puede guardar");
+await page.getByTestId("pct-carbsPct").fill("45");
+await page.getByTestId("pct-save").click();
+await page.getByText("Porcentajes guardados").waitFor({ timeout: 8000 }).catch(() => errors.push("no confirma los porcentajes"));
+await page.waitForFunction(() => /proteína 25 %/.test(document.querySelector('[data-testid="week-pct"]')?.textContent ?? ""), null, { timeout: 8000 }).catch(() => {});
+const wp = await page.getByTestId("week-pct").innerText();
+if (!/proteína 25 %/.test(wp) || !/hidratos 45 %/.test(wp)) errors.push(`reparto semanal «${wp}» (se esperaba 25/45/30)`);
+await noOverflow("macros en %");
+errors.push(...(await a11y(page, "energía % semanal")));
+await page.getByRole("radio", { name: "g/kg" }).click();
+await page.getByTestId("macro-gkg").waitFor({ timeout: 8000 });
+await page.getByTestId("gkg-protein").fill("2");
+await page.getByTestId("gkg-save").click();
+await page.getByText("g/kg guardados").waitFor({ timeout: 8000 }).catch(() => errors.push("no confirma los g/kg"));
+await page.goto(B + "/nutrition");
+const prot = await page.getByText("Proteína").first().locator("xpath=..").innerText();
+if (!/140/.test(prot)) errors.push(`proteína del día «${prot.replace(/\s+/g, " ")}» (2 g/kg × 70 kg = 140)`);
+log("macros en % (suma 100) y en g/kg");
+
+// 6 · Calibración: sin datos, no hay borrador
+await page.goto(B + "/nutrition/gasto");
+if (await page.getByTestId("calibration-draft").count()) errors.push("calibración sin datos: propone un cambio");
+await page.getByTestId("energy-calibration").getByText(/Aún calibrando/).waitFor({ timeout: 8000 }).catch(() => errors.push("calibración: no dice «Aún calibrando»"));
+log("calibración sin datos: aún calibrando");
+
+// 7 · El formulario de sesión tiene el campo de kcal
+await page.goto(B + "/training/new");
+await page.getByTestId("session-kcal").waitFor({ timeout: 8000 }).catch(() => errors.push("el formulario de sesión no tiene el campo de kcal"));
+await noOverflow("sesión nueva");
+log("campo de kcal en la sesión");
+
+await browser.close();
+if (errors.length) {
+  console.error(errors.join("\n"));
+  process.exit(1);
+}
+console.log("OK energia");

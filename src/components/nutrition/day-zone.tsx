@@ -92,6 +92,25 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
         </CardContent>
       </Card>
 
+      {day.energy ? (
+        <details data-testid="energy-breakdown" className="mb-4 rounded-lg border px-3">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">¿Cómo se calcula tu objetivo de hoy?</summary>
+          <ul className="grid gap-1 pb-3 text-sm">
+            <li className="flex justify-between"><span>Basal ({day.energy.method === "cunningham" ? "con tu masa magra" : "fórmula"})</span><span className="tabular-nums">{day.energy.bmr} kcal</span></li>
+            <li className="flex justify-between"><span>Basal + actividad diaria</span><span className="tabular-nums">{day.energy.baseKcal} kcal</span></li>
+            {day.energy.sessions.map((s, i) => (
+              <li key={i} className="flex justify-between gap-2">
+                <span className="min-w-0 truncate">{s.title}{s.planned ? " (planificada)" : ""} · {s.source === "device" ? "reloj" : s.source === "manual" ? "anotada" : s.source === "hr" ? "por pulso" : s.source === "met" ? "estimada" : "sin datos"}</span>
+                <span className="shrink-0 tabular-nums">+{s.kcal} kcal</span>
+              </li>
+            ))}
+            {day.energy.adjustKcal ? <li className="flex justify-between"><span>Ajuste de tu meta</span><span className="tabular-nums">{day.energy.adjustKcal > 0 ? "+" : ""}{day.energy.adjustKcal} kcal</span></li> : null}
+            {day.energy.warnings.map((w) => <li key={w} className="text-xs text-muted-foreground">{w}</li>)}
+            <li className="text-xs text-muted-foreground">Es una estimación: el margen habitual es del 10 % o más. <Link href="/nutrition/gasto" className="underline underline-offset-2">Calibrar con tu peso</Link></li>
+          </ul>
+        </details>
+      ) : null}
+
       <DayTargetSheet key={`${date}-${day.target.source}`} date={date} goal={day.goal} manual={day.target.source === "manual"} />
 
       <div id="agua" className="mb-4 scroll-mt-20">
