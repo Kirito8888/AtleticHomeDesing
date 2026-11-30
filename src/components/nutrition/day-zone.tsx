@@ -111,7 +111,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
         </details>
       ) : null}
 
-      <DayTargetSheet key={`${date}-${day.target.source}`} date={date} goal={day.goal} manual={day.target.source === "manual"} />
+      <DayTargetSheet key={`${date}-${day.target.source}`} date={date} goal={day.goal} manual={day.target.source === "manual" || Boolean(day.planCtx?.custom)} ctx={day.planCtx} />
 
       <div id="agua" className="mb-4 scroll-mt-20">
         <WaterCard date={date} ml={water.ml} target={water.target} hot={water.hot} hasSession={water.hasSession} maxTemp={water.maxTemp} />

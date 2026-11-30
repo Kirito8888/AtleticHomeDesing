@@ -1,10 +1,11 @@
+import { isDayPlan } from "./macro-plan-shared";
 import type { DayTarget, MacroRule, Prefs } from "@/lib/rules/prefs";
 
 import { carbTarget, type CarbDay } from "./carbs";
 
 /** Tipo de sesión del día a efectos de macros. */
 export type SessionKind = "long" | "high" | "strength" | "easy" | "rest";
-export type TargetSource = "manual" | "energy" | "session" | "weekday" | "legacy-carbs" | "training-factor" | "base";
+export type TargetSource = "manual" | "energy" | "plan" | "session" | "weekday" | "legacy-carbs" | "training-factor" | "base";
 
 export const SESSION_KIND_LABEL: Record<"rest" | "strength" | "high" | "long", string> = {
   rest: "Descanso",
@@ -84,7 +85,9 @@ export function resolveDayTarget(a: {
   legacyKind: CarbDay;
 }): ResolvedTarget {
   const { base, kind, isoDay, prefs } = a;
-  const manual: DayTarget | undefined = prefs.nutritionDayTargets[isoDay];
+  const entry = prefs.nutritionDayTargets[isoDay];
+  // Un día con plan (NE2) no es «manual en gramos»: lo resuelve `resolveDayPlan`
+  const manual: DayTarget | undefined = entry && !isDayPlan(entry) ? (entry as DayTarget) : undefined;
   const none = { legacyCarbDay: false };
   if (manual) return { goal: { ...manual, fiberG: base?.fiberG ?? null }, source: "manual", kind, label: "Objetivo marcado a mano", ...none };
   if (!base) return { goal: null, source: "base", kind, label: "", ...none };
@@ -119,7 +122,7 @@ export function resolveDayTarget(a: {
 }
 
 /** Quita los objetivos manuales de hace más de `keepDays` días. */
-export function pruneDayTargets(m: Record<string, DayTarget>, todayIso: string, keepDays = 90): Record<string, DayTarget> {
+export function pruneDayTargets<T>(m: Record<string, T>, todayIso: string, keepDays = 90): Record<string, T> {
   const min = new Date(new Date(`${todayIso}T00:00:00Z`).getTime() - keepDays * 86400000).toISOString().slice(0, 10);
   return Object.fromEntries(Object.entries(m).filter(([d]) => d >= min));
 }

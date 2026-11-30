@@ -11,8 +11,9 @@ import { getPrefs, updatePrefs } from "@/lib/rules/prefs-service";
 import { microsForQuantity } from "@/lib/nutrition/micros";
 
 import { carbDay } from "./carbs";
-import { energyTargetForDay } from "./energy-service";
-import { pruneDayTargets, resolveDayTarget, sessionKind } from "./macro-rules";
+import { DEFAULT_DAY_PLAN, type DayPlan, type Flex, type Floors, type FloorsG, isDayPlan, planFor } from "./energy-plan";
+import { energyTargetForDay, planOnlyForDay } from "./energy-service";
+import { pruneDayTargets, resolveDayTarget, type SessionKind, sessionKind, weekdayOf } from "./macro-rules";
 
 /** Un producto de OFF se considera fresco durante 30 días. */
 const CACHE_TTL_DAYS = 30;
@@ -212,7 +213,10 @@ export type EnergyBreakdown = {
   method: "cunningham" | "mifflin" | null;
   sessions: Array<{ title: string; kcal: number; source: string; planned: boolean }>;
   warnings: string[];
+  floorsG: FloorsG | null;
 };
+/** NE2: lo que necesita el editor de un día (unidades por macro) sin otra consulta. */
+export type PlanCtx = { weightKg: number | null; floors: Floors; flex: Flex; kind: SessionKind; autoKcal: number | null; plan: DayPlan; custom: boolean };
 
 export async function getDay(userId: string, day: string) {
   const date = dateOnly(day);
@@ -255,18 +259,34 @@ export async function getDay(userId: string, day: string) {
   );
   let resolved = resolveDayTarget({ base: goal, trained: trained > 0, kind, isoDay: day, prefs, legacyKind });
   // Bloque NE: con el modelo de energía activo (y sin objetivo marcado a mano) el objetivo sale de basal + actividad + sesiones.
+  // Bloque NE2: un plan de macros (el de la fecha o el de su día de la semana) reparte las kcal con los mínimos de la usuaria.
   let energy: EnergyBreakdown | null = null;
-  if (prefs.energyModel.enabled && resolved.source !== "manual") {
-    const e = await energyTargetForDay(userId, day);
-    if (e) {
-      const d = e.day;
-      const w = e.weightKg;
-      // Con «reglas», proteína y grasa son las del objetivo resuelto y los hidratos absorben la diferencia de kcal.
-      const protein = resolved.goal?.proteinG ?? Math.round(1.8 * (w ?? 70));
-      const fat = resolved.goal?.fatG ?? Math.round(1 * (w ?? 70));
-      const m = d.macros ?? { kcal: d.energy.targetKcal, proteinG: protein, fatG: fat, carbsG: Math.max(0, Math.round((d.energy.targetKcal - protein * 4 - fat * 9) / 4)) };
-      resolved = { ...resolved, goal: { kcal: m.kcal, proteinG: m.proteinG, carbsG: m.carbsG, fatG: m.fatG, fiberG: goal?.fiberG ?? null }, source: "energy", label: "Calculado: basal + actividad + sesiones" };
-      energy = { bmr: d.energy.bmr, baseKcal: d.energy.baseKcal, sessionsKcal: d.energy.sessionsKcal, adjustKcal: d.energy.adjustKcal, method: e.method, sessions: d.sessions.map((s) => ({ title: s.title, kcal: s.kcal, source: s.source, planned: s.planned })), warnings: d.warnings };
+  let planCtx: PlanCtx | null = null;
+  if (resolved.source !== "manual") {
+    const dayPlan = planFor(prefs, day, weekdayOf(day));
+    const custom = isDayPlan(prefs.nutritionDayTargets[day]);
+    const ctxBase = { floors: prefs.macroFloors, flex: prefs.macroPlan.flex, kind, custom };
+    if (prefs.energyModel.enabled) {
+      const e = await energyTargetForDay(userId, day);
+      if (e) {
+        const d = e.day;
+        const w = e.weightKg;
+        // Con «reglas», proteína y grasa son las del objetivo resuelto y los hidratos absorben la diferencia de kcal.
+        const protein = resolved.goal?.proteinG ?? Math.round(1.8 * (w ?? 70));
+        const fat = resolved.goal?.fatG ?? Math.round(1 * (w ?? 70));
+        const m = d.macros ?? { kcal: d.energy.targetKcal, proteinG: protein, fatG: fat, carbsG: Math.max(0, Math.round((d.energy.targetKcal - protein * 4 - fat * 9) / 4)) };
+        resolved = { ...resolved, goal: { kcal: m.kcal, proteinG: m.proteinG, carbsG: m.carbsG, fatG: m.fatG, fiberG: goal?.fiberG ?? null }, source: "energy", label: d.plan && d.macros ? "Plan de macros con tu gasto del día" : "Calculado: basal + actividad + sesiones" };
+        energy = { bmr: d.energy.bmr, baseKcal: d.energy.baseKcal, sessionsKcal: d.energy.sessionsKcal, adjustKcal: d.energy.adjustKcal, method: e.method, sessions: d.sessions.map((s) => ({ title: s.title, kcal: s.kcal, source: s.source, planned: s.planned })), warnings: d.warnings, floorsG: d.floorsG };
+        planCtx = { ...ctxBase, weightKg: w, autoKcal: d.energy.targetKcal, plan: d.plan ?? DEFAULT_DAY_PLAN };
+      }
+    } else if (dayPlan) {
+      const autoKcal = resolved.goal?.kcal ?? null;
+      const { result, weightKg } = await planOnlyForDay(userId, dayPlan, kind, autoKcal);
+      planCtx = { ...ctxBase, weightKg, autoKcal, plan: dayPlan };
+      if (result.ok) {
+        resolved = { ...resolved, goal: { kcal: result.kcal, proteinG: result.proteinG, carbsG: result.carbsG, fatG: result.fatG, fiberG: goal?.fiberG ?? null }, source: "plan", label: "Plan de macros" };
+        energy = { bmr: 0, baseKcal: 0, sessionsKcal: 0, adjustKcal: 0, method: null, sessions: [], warnings: result.warnings, floorsG: result.floorsG };
+      }
     }
   }
   const totals = entries.reduce(
@@ -290,11 +310,12 @@ export async function getDay(userId: string, day: string) {
     totals: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, r1(v)])),
     goal: resolved.goal,
     energy,
+    planCtx,
   };
 }
 
 /** Marca (o cambia) a mano el objetivo de una fecha; prevalece sobre las reglas. Poda las de hace más de 90 días. */
-export async function setDayTarget(userId: string, day: string, t: { kcal: number; proteinG: number; carbsG: number; fatG: number }) {
+export async function setDayTarget(userId: string, day: string, t: { kcal: number; proteinG: number; carbsG: number; fatG: number } | DayPlan) {
   const prefs = await getPrefs(userId);
   const nutritionDayTargets = pruneDayTargets({ ...prefs.nutritionDayTargets, [day]: t }, toIsoDay(today()));
   await updatePrefs(userId, { nutritionDayTargets });

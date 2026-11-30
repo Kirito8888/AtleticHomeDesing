@@ -147,7 +147,7 @@ export function calibrationDraft(i: { observedKcal: number | null; avgBaseAt1: n
 
 // ---------------------------------------------------------------- macros
 
-export type MacroMode = "rules" | "percent" | "gkg";
+export type MacroMode = "rules" | "percent" | "gkg" | "plan";
 export type MacroPct = { proteinPct: number; carbsPct: number; fatPct: number };
 export type MacroGkg = { proteinGKg: number; carbsGKg: Record<SessionKind, number> };
 export const DEFAULT_MACRO_PCT: MacroPct = { proteinPct: 20, carbsPct: 50, fatPct: 30 };

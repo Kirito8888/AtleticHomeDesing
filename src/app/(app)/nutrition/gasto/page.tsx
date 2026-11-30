@@ -22,7 +22,7 @@ export default async function ExpenditurePage() {
         description="Tu basal, lo que gastas cada día y cómo repartir los macros. Sin IA y solo para ti: ni la entrenadora ni la IA ven tu peso."
       />
       <div className="grid gap-4">
-        <EnergyPanel energy={energy} prefs={{ energyModel: prefs.energyModel, macroMode: prefs.macroMode, macroPct: prefs.macroPct, macroGkg: prefs.macroGkg }} />
+        <EnergyPanel energy={energy} prefs={{ energyModel: prefs.energyModel, macroMode: prefs.macroMode, macroPct: prefs.macroPct, macroGkg: prefs.macroGkg, macroPlan: prefs.macroPlan, macroFloors: prefs.macroFloors }} />
         <ExpenditurePanel view={view} />
       </div>
     </>

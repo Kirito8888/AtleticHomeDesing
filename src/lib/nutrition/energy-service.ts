@@ -7,6 +7,7 @@ import { getPrefs, updatePrefs } from "@/lib/rules/prefs-service";
 import { ageAt } from "@/lib/training/reference-curves";
 
 import { bmr, calibrationDraft, type CalibrationDraft, dayEnergy, type DayEnergy, dayMacros, type DayMacros, type SessionEnergy, type SessionEnergyInput, sessionNetKcal, type SexKey, weekSummary, type WeekDay } from "./energy";
+import { type DayPlan, type FloorsG, planFor, type PlanResult, resolveDayPlan } from "./energy-plan";
 import { expenditureFor } from "./expenditure-service";
 import { type SessionKind, sessionKind, weekdayOf } from "./macro-rules";
 
@@ -67,7 +68,20 @@ async function sessionsBetween(userId: string, from: string, to: string, profile
   return byDay;
 }
 
-export type EnergyDay = { day: string; kind: SessionKind; energy: DayEnergy; sessions: SessionEnergy[]; macros: DayMacros | null; warnings: string[] };
+export type EnergyDay = {
+  day: string;
+  kind: SessionKind;
+  energy: DayEnergy;
+  sessions: SessionEnergy[];
+  macros: DayMacros | null;
+  warnings: string[];
+  /** NE2: plan que manda ese día (el suyo o el de su día de la semana) y, si no se pudo resolver, por qué. */
+  plan: DayPlan | null;
+  planReason: string | null;
+  floorsG: FloorsG | null;
+};
+
+const toDayMacros = (r: Extract<PlanResult, { ok: true }>): DayMacros => ({ kcal: r.kcal, proteinG: r.proteinG, carbsG: r.carbsG, fatG: r.fatG, warnings: r.warnings });
 
 /** Gasto, objetivo y macros de varios días con una sola lectura de perfil y de sesiones. `null` si falta el basal. */
 export async function energyForDays(userId: string, days: string[]): Promise<{ profile: Profile; days: EnergyDay[] } | null> {
@@ -86,8 +100,20 @@ export async function energyForDays(userId: string, days: string[]): Promise<{ p
     const sessions = d?.energy ?? [];
     const kind = sessionKind(d?.facts ?? [], compDays.has(day), prefs);
     const energy = dayEnergy({ bmr: profile.basal.kcal!, neatFactor: prefs.energyModel.neatFactor, calibration: prefs.energyModel.calibration, sessions, goal: prefs.energyGoal, age: profile.age });
-    const macros = prefs.macroMode === "rules" ? null : dayMacros({ mode: prefs.macroMode, kcal: energy.targetKcal, weightKg: profile.weightKg, kind, pct: prefs.macroPct, gkg: prefs.macroGkg });
-    return { day, kind, energy, sessions, macros, warnings: [...sessions.flatMap((s) => (s.warning ? [s.warning] : [])), ...(macros?.warnings ?? [])] };
+    const plan = planFor(prefs, day, weekdayOf(day));
+    let macros: DayMacros | null = null;
+    let planReason: string | null = null;
+    let floorsG: FloorsG | null = null;
+    if (plan) {
+      const r = resolveDayPlan({ plan, autoKcal: energy.targetKcal, weightKg: profile.weightKg, kind, floors: prefs.macroFloors, flex: prefs.macroPlan.flex });
+      if (r.ok) {
+        macros = toDayMacros(r);
+        floorsG = r.floorsG;
+      } else planReason = r.reason;
+    } else if (prefs.macroMode === "percent" || prefs.macroMode === "gkg") {
+      macros = dayMacros({ mode: prefs.macroMode, kcal: energy.targetKcal, weightKg: profile.weightKg, kind, pct: prefs.macroPct, gkg: prefs.macroGkg });
+    }
+    return { day, kind, energy, sessions, macros, plan, planReason, floorsG, warnings: [...sessions.flatMap((s) => (s.warning ? [s.warning] : [])), ...(macros?.warnings ?? []), ...(planReason ? [planReason] : [])] };
   });
   return { profile, days: out };
 }
@@ -97,6 +123,13 @@ export async function energyTargetForDay(userId: string, day: string) {
   const r = await energyForDays(userId, [day]);
   if (!r) return null;
   return { day: r.days[0], weightKg: r.profile.weightKg, method: r.profile.basal.method };
+}
+
+/** NE2 sin el modelo de energía: las kcal «auto» son las del objetivo general (reglas o base); el peso, el del perfil. */
+export async function planOnlyForDay(userId: string, plan: DayPlan, kind: SessionKind, autoKcal: number | null) {
+  const [profile, prefs] = await Promise.all([energyProfile(userId), getPrefs(userId)]);
+  const result = resolveDayPlan({ plan, autoKcal, weightKg: profile.weightKg, kind, floors: prefs.macroFloors, flex: prefs.macroPlan.flex });
+  return { result, weightKg: profile.weightKg };
 }
 
 const mondayOf = (iso: string) => toIsoDay(addDays(dateOnly(iso), -(weekdayOf(iso) - 1)));

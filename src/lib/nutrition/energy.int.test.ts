@@ -103,4 +103,52 @@ describe.skipIf(!HAS_DB)("energía y macros (BD real)", () => {
     expect(o.calibration.status).toBe("none");
     expect((await es.acceptCalibration(a)).accepted).toBe(false);
   });
+
+  it("NE2 · modo plan por defecto: proteína y grasa en su mínimo y los hidratos absorben el gasto del día", async () => {
+    await setPrefs(a, prefs({ macroMode: "plan" }));
+    const d = await svc.getDay(a, day);
+    expect(d.target.source).toBe("energy");
+    expect(d.goal?.proteinG).toBe(Math.round(1.6 * 70));
+    expect(d.planCtx).not.toBeNull();
+    expect(d.planCtx?.custom).toBe(false);
+    const kcal = d.goal!.kcal;
+    expect(Math.abs(d.goal!.proteinG * 4 + d.goal!.carbsG * 4 + d.goal!.fatG * 9 - kcal)).toBeLessThanOrEqual(10);
+    // más gasto (otra sesión de 400 kcal) → más hidratos, igual proteína
+    await prisma.trainingSession.create({ data: { userId: a, date: dates.dateOnly(day), type: "STRENGTH", status: "COMPLETED", durationSec: 1800, kcal: 400, strength: { create: {} } } });
+    const d2 = await svc.getDay(a, day);
+    expect(d2.goal!.carbsG).toBeGreaterThan(d.goal!.carbsG);
+    expect(d2.goal!.proteinG).toBe(d.goal!.proteinG);
+  });
+
+  it("NE2 · el plan de una fecha prevalece y «volver al automático» lo quita", async () => {
+    const plan = { kcal: { mode: "auto" }, protein: { unit: "g", value: 200 }, carbs: { unit: "min", value: 0 }, fat: { unit: "gkg", value: 1 } };
+    await svc.setDayTarget(a, day, plan as never);
+    const d = await svc.getDay(a, day);
+    expect(d.goal?.proteinG).toBe(200);
+    expect(d.goal?.fatG).toBe(70); // 1 g/kg × 70 kg
+    expect(d.planCtx?.custom).toBe(true);
+    await svc.clearDayTarget(a, day);
+    expect((await svc.getDay(a, day)).goal?.proteinG).toBe(Math.round(1.6 * 70));
+  });
+
+  it("NE2 · sin el modelo de energía, el plan reparte las kcal del objetivo general", async () => {
+    await setPrefs(a, { macroMode: "plan", macroPlan: { flex: "fat", byWeekday: {} } });
+    const d = await svc.getDay(a, day);
+    expect(d.target.source).toBe("plan");
+    expect(d.energy?.bmr).toBe(0);
+    expect(d.goal?.kcal).toBe(2400);
+    expect(d.goal?.proteinG).toBe(112);
+    expect(d.goal?.carbsG).toBe(Math.round(4 * 70)); // mínimo de un día de fuerza: 4 g/kg × 70
+    expect(Math.abs(d.goal!.proteinG * 4 + d.goal!.carbsG * 4 + d.goal!.fatG * 9 - 2400)).toBeLessThanOrEqual(10);
+  });
+
+  it("NE2 · lo guardado antes (gramos por fecha, % y g/kg) sigue leyéndose", async () => {
+    const { readPrefs } = await import("@/lib/rules/prefs");
+    const old = readPrefs({ nutritionDayTargets: { "2026-12-01": { kcal: 2000, proteinG: 100, carbsG: 250, fatG: 55 } }, macroMode: "gkg" });
+    expect(old.nutritionDayTargets["2026-12-01"]).toMatchObject({ kcal: 2000 });
+    const nu = readPrefs({ nutritionDayTargets: { "2026-12-01": { kcal: { mode: "auto" }, protein: { unit: "min", value: 0 }, carbs: { unit: "g", value: 300 }, fat: { unit: "pct", value: 25 } } } });
+    expect(nu.nutritionDayTargets["2026-12-01"]).toHaveProperty("protein");
+    expect(readPrefs({}).macroFloors.proteinGKg).toBe(1.6);
+    expect(readPrefs({}).macroPlan.flex).toBe("carbs");
+  });
 });

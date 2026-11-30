@@ -104,6 +104,59 @@ const prot = await page.getByText("Proteína").first().locator("xpath=..").inner
 if (!/140/.test(prot)) errors.push(`proteína del día «${prot.replace(/\s+/g, " ")}» (2 g/kg × 70 kg = 140)`);
 log("macros en % (suma 100) y en g/kg");
 
+// 5b · NE2 · Plan por días: cada macro en su unidad, el resto de las kcal a hidratos, copiar a todos y plan de una fecha
+const protToday = async () => {
+  const txt = await page.locator("main").innerText();
+  return Number(txt.match(/Proteína\s+[\d.,]+\s*\/\s*(\d+)\s*g/)?.[1] ?? NaN);
+};
+await page.goto(B + "/nutrition/gasto");
+await page.getByRole("radio", { name: "Plan por días" }).click();
+await page.getByTestId("week-plan").waitFor({ timeout: 8000 }).catch(() => errors.push("plan por días: no aparece el editor"));
+const tue = page.getByTestId("plan-day-2");
+await tue.locator("summary").click();
+await tue.getByRole("radiogroup", { name: "Unidad de Proteína plan-2" }).getByRole("radio", { name: "g/kg" }).click();
+await tue.locator('input[aria-label="Proteína plan-2"]').fill("2");
+await tue.getByRole("radiogroup", { name: "Unidad de Grasa plan-2" }).getByRole("radio", { name: "%" }).click();
+const res = await tue.getByTestId("plan-2-result").innerText();
+const m = res.match(/([\d.]+) kcal · P (\d+) · H (\d+) · G (\d+)/);
+if (!m) errors.push(`plan: resultado «${res}» no reconocido`);
+else {
+  const [kc, p, h, g] = [Number(m[1].replace(".", "")), Number(m[2]), Number(m[3]), Number(m[4])];
+  if (p !== 140) errors.push(`plan: proteína ${p} (2 g/kg × 70 kg = 140)`);
+  if (Math.abs(g - Math.round((kc * 0.25) / 9)) > 1) errors.push(`plan: grasa ${g} g (25 % de ${kc} kcal)`);
+  if (Math.abs(p * 4 + h * 4 + g * 9 - kc) > 10) errors.push(`plan: macros no cuadran con ${kc} kcal`);
+}
+await tue.getByTestId("plan-copy-all").click();
+await page.getByTestId("plan-save").click();
+await page.getByText("Plan de la semana guardado").waitFor({ timeout: 8000 }).catch(() => errors.push("plan: no confirma el guardado"));
+await noOverflow("plan por días");
+errors.push(...(await a11y(page, "energía plan por días")));
+await page.goto(B + "/nutrition");
+await page.getByTestId("energy-breakdown").waitFor({ timeout: 8000 });
+if ((await protToday()) !== 140) errors.push(`plan copiado a todos: proteína de hoy ${await protToday()} (se esperaba 140)`);
+log("plan por días: g/kg, % y copiar a todos");
+
+// El resto va a la grasa: los hidratos quedan en su mínimo y la grasa absorbe
+await page.goto(B + "/nutrition/gasto");
+await page.getByRole("radiogroup", { name: "El resto de las kcal va a" }).getByRole("radio", { name: "Grasa" }).click();
+await page.getByTestId("plan-save").click();
+await page.getByText("Plan de la semana guardado").waitFor({ timeout: 8000 });
+log("el resto de las kcal va a la grasa");
+
+// Un día concreto, con su propia unidad (prevalece) y «volver al automático»
+await page.goto(B + "/nutrition");
+await page.getByTestId("day-target-edit").click();
+const sheet = page.getByTestId("day-fields");
+await sheet.waitFor({ timeout: 8000 }).catch(() => errors.push("día: el editor por unidades no aparece"));
+await sheet.getByRole("radiogroup", { name: "Unidad de Proteína day" }).getByRole("radio", { name: "g", exact: true }).click();
+await sheet.locator('input[aria-label="Proteína day"]').fill("180");
+await page.getByTestId("day-target-save").click();
+await page.waitForFunction(() => /Proteína\s+[\d.,]+\s*\/\s*180\s*g/.test(document.querySelector("main")?.innerText ?? ""), null, { timeout: 8000 }).catch(() => errors.push("día: la proteína de hoy no pasa a 180 g"));
+await page.getByTestId("day-target-reset").click();
+await page.waitForFunction(() => /Proteína\s+[\d.,]+\s*\/\s*140\s*g/.test(document.querySelector("main")?.innerText ?? ""), null, { timeout: 8000 }).catch(() => errors.push("día: «volver al automático» no recupera el plan"));
+await noOverflow("día con plan");
+log("día concreto con su unidad y vuelta al automático");
+
 // 6 · Calibración: sin datos, no hay borrador
 await page.goto(B + "/nutrition/gasto");
 if (await page.getByTestId("calibration-draft").count()) errors.push("calibración sin datos: propone un cambio");

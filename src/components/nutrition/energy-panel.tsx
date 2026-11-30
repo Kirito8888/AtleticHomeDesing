@@ -9,6 +9,7 @@ import { Chips } from "@/components/form/chips";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { WeekPlanEditor } from "@/components/nutrition/week-plan-editor";
 import { Switch } from "@/components/ui/switch";
 import { api } from "@/lib/client-api";
 import { formatDec, formatInt } from "@/lib/format";
@@ -18,7 +19,7 @@ import type { SessionKind } from "@/lib/nutrition/macro-rules";
 import { WEEKDAY_LABEL } from "@/lib/nutrition/macro-rules";
 import type { Prefs } from "@/lib/rules/prefs";
 
-type PanelPrefs = Pick<Prefs, "energyModel" | "macroMode" | "macroPct" | "macroGkg">;
+type PanelPrefs = Pick<Prefs, "energyModel" | "macroMode" | "macroPct" | "macroGkg" | "macroPlan" | "macroFloors">;
 
 const NEAT = [
   { value: 1.3, label: "Sedentaria" },
@@ -26,6 +27,7 @@ const NEAT = [
   { value: 1.6, label: "Activa" },
 ];
 const MODES: Array<{ value: MacroMode; label: string }> = [
+  { value: "plan", label: "Plan por días" },
   { value: "rules", label: "Mis reglas" },
   { value: "percent", label: "% semanal" },
   { value: "gkg", label: "g/kg" },
@@ -109,6 +111,8 @@ export function EnergyPanel({ energy, prefs }: { energy: EnergyOverview; prefs: 
           </label>
           <Chips label="Actividad diaria sin entreno" value={prefs.energyModel.neatFactor} onChange={(v) => v && void save({ energyModel: { ...prefs.energyModel, neatFactor: v } })} options={NEAT} />
           <Chips label="Cómo fijar los macros" value={prefs.macroMode} onChange={(v) => v && void save({ macroMode: v })} options={MODES} />
+
+          {prefs.macroMode === "plan" ? <WeekPlanEditor week={energy.week} weightKg={energy.weightKg} plan={prefs.macroPlan} floors={prefs.macroFloors} /> : null}
 
           {prefs.macroMode === "percent" ? (
             <div className="grid gap-2" data-testid="macro-percent">
