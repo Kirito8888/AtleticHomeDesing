@@ -32,6 +32,7 @@ export const dayPlanSchema = z.object({
   protein: macroSpecSchema,
   carbs: macroSpecSchema,
   fat: macroSpecSchema,
+  flex: z.enum(["carbs", "fat", "proportional", "none"]).optional(),
 });
 const floorKind = z.number().min(0).max(12);
 
@@ -159,7 +160,7 @@ export const prefsSchema = z.object({
   /** Bloque NE2 · plan por día de la semana (1 = lunes … 7 = domingo) y a quién va el resto de las kcal. Por defecto: mínimos y el resto a hidratos. */
   macroPlan: z
     .object({
-      flex: z.enum(["carbs", "fat", "proportional"]).default("carbs"),
+      flex: z.enum(["carbs", "fat", "proportional", "none"]).default("carbs"),
       byWeekday: z.partialRecord(z.enum(WEEKDAY_KEYS), dayPlanSchema).default({}),
     })
     .default({ flex: "carbs", byWeekday: {} }),

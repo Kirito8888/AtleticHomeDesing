@@ -82,18 +82,22 @@ log("«/nutrition» muestra el objetivo del día adaptado: 2600 kcal · 350 g de
 const edit = page.getByTestId("day-target-edit");
 await minH(edit, "«Ajustar objetivo de este día»");
 await edit.click();
-await page.getByRole("textbox", { name: "Energía", exact: true }).fill("1900");
-await page.getByRole("textbox", { name: "Hidratos", exact: true }).fill("200");
+// El editor del día ofrece unidades por macro: kcal fijas 1900, proteína 100 g, grasa 70 g y el resto a hidratos
+await page.getByRole("radiogroup", { name: "Energía day" }).getByRole("radio", { name: "Fija" }).click();
+await page.locator('input[aria-label="kcal fijas day"]').fill("1900");
+await page.getByRole("radiogroup", { name: "Unidad de Proteína day" }).getByRole("radio", { name: "g", exact: true }).click();
+await page.getByRole("radiogroup", { name: "Unidad de Grasa day" }).getByRole("radio", { name: "g", exact: true }).click();
+await page.locator('input[aria-label="Grasa day"]').fill("70");
 await noOverflow("hoja de objetivo del día");
 rscCount = 0;
 rscUrls.length = 0;
 await page.getByTestId("day-target-save").click();
 await toast(/Objetivo del día guardado/);
-await page.getByTestId("day-target-source").getByText("Objetivo marcado a mano").waitFor();
+await page.getByTestId("day-target-source").getByText("Plan de macros").waitFor();
 await page.getByText(/\/ 1900 kcal/).first().waitFor();
-await page.getByText(/\/ 200 g/).first().waitFor();
+await page.getByText(/\/ 218 g/).first().waitFor(); // hidratos: (1900 − 100·4 − 70·9) / 4
 if (rscCount) errors.push(`marcar objetivo repintó la página entera (${rscCount} peticiones RSC: ${rscUrls.join(", ")})`);
-log("objetivo manual 1900 kcal · 200 g prevalece sobre la regla (0 RSC)");
+log("plan del día (1900 kcal · hidratos 218 g) prevalece sobre la regla (0 RSC)");
 
 rscCount = 0;
 rscUrls.length = 0;

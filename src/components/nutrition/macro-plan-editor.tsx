@@ -19,12 +19,29 @@ const STEP: Record<Exclude<MacroUnit, "min">, { step: number; max: number; decim
 };
 const DEFAULT_VALUE: Record<MacroUnit, number> = { min: 0, g: 100, gkg: 1.6, kcal: 600, pct: 25 };
 const UNIT_OPTIONS = UNITS.map((u) => ({ value: u, label: UNIT_LABEL[u] }));
+const allPctOf = (p: DayPlan) => p.protein.unit === "pct" && p.carbs.unit === "pct" && p.fat.unit === "pct";
+
+/** Al pasar a «Todo en %»: parte del reparto actual (redondeado a 100) para no empezar de cero. */
+function toAllPct(plan: DayPlan, preview: PlanResult | null): DayPlan {
+  let p = 20;
+  let c = 50;
+  let f = 30;
+  if (preview?.ok && preview.kcal > 0) {
+    p = Math.round((preview.proteinG * 4 * 100) / preview.kcal);
+    f = Math.round((preview.fatG * 9 * 100) / preview.kcal);
+    c = Math.max(0, 100 - p - f);
+  }
+  return { ...plan, protein: { unit: "pct", value: p }, carbs: { unit: "pct", value: c }, fat: { unit: "pct", value: f } };
+}
 
 /**
  * Un día: kcal (auto o fijas) y cada macro en su unidad. El macro que absorbe el resto (`flex`) no se fija: muestra lo
  * que sale. Con `preview` enseña los gramos resultantes y los avisos al momento (misma función pura que el servidor).
  */
-export function DayPlanFields({ plan, onChange, flex, preview, idPrefix, autoKcal }: { plan: DayPlan; onChange: (p: DayPlan) => void; flex: Flex; preview: PlanResult | null; idPrefix: string; autoKcal: number | null }) {
+export function DayPlanFields({ plan, onChange, flex: flexDefault, preview, idPrefix, autoKcal, perDayFlex = false }: { plan: DayPlan; onChange: (p: DayPlan) => void; flex: Flex; preview: PlanResult | null; idPrefix: string; autoKcal: number | null; perDayFlex?: boolean }) {
+  const flex: Flex = plan.flex ?? flexDefault;
+  const allPct = allPctOf(plan);
+  const pctSum = plan.protein.value + plan.carbs.value + plan.fat.value;
   const grams = preview?.ok ? { protein: preview.proteinG, carbs: preview.carbsG, fat: preview.fatG } : null;
   const isFlex = (k: MacroKey) => (flex === "carbs" && k === "carbs") || (flex === "fat" && k === "fat");
   return (
@@ -45,7 +62,39 @@ export function DayPlanFields({ plan, onChange, flex, preview, idPrefix, autoKca
           </div>
         ) : null}
       </Field>
-      {MACROS.map(({ key, label }) => {
+      {perDayFlex && !allPct ? (
+        <Field label="El resto de las kcal va a" hint="«Ninguno»: fijas los tres macros y las kcal salen de su suma.">
+          <Chips label={`Resto ${idPrefix}`} value={flex} onChange={(f) => f && onChange({ ...plan, flex: f })} options={(Object.keys(FLEX_LABEL) as Flex[]).map((f) => ({ value: f, label: FLEX_LABEL[f] }))} />
+        </Field>
+      ) : null}
+      <Field label="Reparto" hint="«Todo en %» pone proteína, hidratos y grasa en porcentaje de las kcal del día; deben sumar 100.">
+        <Chips
+          label={`Reparto ${idPrefix}`}
+          value={allPct ? "pct" : "macro"}
+          onChange={(m) => {
+            if (m === "pct" && !allPct) onChange(toAllPct(plan, preview));
+            if (m === "macro" && allPct) onChange({ ...plan, protein: { unit: "min", value: 0 }, carbs: { unit: "min", value: 0 }, fat: { unit: "min", value: 0 } });
+          }}
+          options={[
+            { value: "macro", label: "Por macro" },
+            { value: "pct", label: "Todo en %" },
+          ]}
+        />
+      </Field>
+      {allPct ? (
+        <div className="grid gap-3" data-testid={`${idPrefix}-allpct`}>
+          {MACROS.map(({ key, label }) => (
+            <Field key={key} label={`${label} (% de las kcal)`}>
+              <Stepper label={`${label} ${idPrefix}`} value={plan[key].value} step={1} max={100} suffix="%" onChange={(x) => x != null && onChange({ ...plan, [key]: { unit: "pct", value: Math.round(x) } })} />
+              {grams ? <p className="mt-1 text-xs text-muted-foreground" data-testid={`${idPrefix}-${key}-g`}>= {grams[key]} g</p> : null}
+            </Field>
+          ))}
+          <p className={pctSum === 100 ? "text-sm text-muted-foreground" : "text-sm text-destructive"} role="status" data-testid={`${idPrefix}-pctsum`}>
+            Suman {pctSum} %{pctSum === 100 ? "" : pctSum < 100 ? ` · faltan ${100 - pctSum} %` : ` · sobran ${pctSum - 100} %`}
+          </p>
+        </div>
+      ) : null}
+      {allPct ? null : MACROS.map(({ key, label }) => {
         const spec = plan[key];
         const flexed = isFlex(key);
         return (
