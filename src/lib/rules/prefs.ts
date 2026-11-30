@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { DEFAULT_FLOORS } from "@/lib/nutrition/macro-plan-shared";
 import { compMealSchema, DEFAULT_COMP_MEALS } from "@/lib/nutrition/kitchen";
 
 /**
@@ -24,6 +25,15 @@ const dayTargetSchema = z.object({
   fatG: z.number().int().min(0).max(1500),
 });
 export type DayTarget = z.infer<typeof dayTargetSchema>;
+/** Bloque NE2 · cada macro en su unidad (mín = «mi mínimo», g, g/kg, kcal, % de las kcal) y las kcal en auto o fijas. */
+const macroSpecSchema = z.object({ unit: z.enum(["min", "g", "gkg", "kcal", "pct"]), value: z.number().min(0).max(10000) });
+export const dayPlanSchema = z.object({
+  kcal: z.union([z.object({ mode: z.literal("auto") }), z.object({ mode: z.literal("fixed"), value: z.number().int().min(0).max(10000) })]),
+  protein: macroSpecSchema,
+  carbs: macroSpecSchema,
+  fat: macroSpecSchema,
+});
+const floorKind = z.number().min(0).max(12);
 
 export const prefsSchema = z.object({
   /** Redondeo de los kg calculados desde %RM. */
@@ -73,7 +83,7 @@ export const prefsSchema = z.object({
   longRunMinMin: z.number().int().min(10).max(600).default(75),
   highLoadRpe: z.number().min(1).max(10).default(8),
   /** Objetivo marcado a mano por fecha (AAAA-MM-DD); prevalece sobre las reglas. */
-  nutritionDayTargets: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), dayTargetSchema).default({}),
+  nutritionDayTargets: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.union([dayTargetSchema, dayPlanSchema])).default({}),
   /** Checklist de la bolsa de competición. */
   checklist: z.array(z.string().min(1).max(60)).max(40).default(["Licencia / DNI", "Dorsal e imperdibles", "Clavos y llave", "Jabalinas / implementos", "Ropa de calentamiento", "Agua y comida", "Cinta métrica"]),
   /** Objetivos de la temporada (líneas en la gráfica de marcas). */
@@ -141,11 +151,26 @@ export const prefsSchema = z.object({
     })
     .default({ enabled: false, neatFactor: 1.45, calibration: 1, calibrationAcceptedAt: null }),
   /** Bloque NE · cómo se fijan los macros: reglas actuales, % de las kcal del día o g/kg. */
-  macroMode: z.enum(["rules", "percent", "gkg"]).default("rules"),
+  macroMode: z.enum(["rules", "percent", "gkg", "plan"]).default("rules"),
   macroPct: z
     .object({ proteinPct: z.number().int().min(0).max(100), carbsPct: z.number().int().min(0).max(100), fatPct: z.number().int().min(0).max(100) })
     .refine((v) => v.proteinPct + v.carbsPct + v.fatPct === 100, { message: "Los porcentajes deben sumar 100" })
     .default({ proteinPct: 20, carbsPct: 50, fatPct: 30 }),
+  /** Bloque NE2 · plan por día de la semana (1 = lunes … 7 = domingo) y a quién va el resto de las kcal. Por defecto: mínimos y el resto a hidratos. */
+  macroPlan: z
+    .object({
+      flex: z.enum(["carbs", "fat", "proportional"]).default("carbs"),
+      byWeekday: z.partialRecord(z.enum(WEEKDAY_KEYS), dayPlanSchema).default({}),
+    })
+    .default({ flex: "carbs", byWeekday: {} }),
+  /** Bloque NE2 · «mis mínimos»: proteína y grasa en g/kg e hidratos en g/kg según el tipo de día. */
+  macroFloors: z
+    .object({
+      proteinGKg: z.number().min(0.8).max(3).default(DEFAULT_FLOORS.proteinGKg),
+      fatGKg: z.number().min(0.3).max(2).default(DEFAULT_FLOORS.fatGKg),
+      carbsGKg: z.object({ rest: floorKind.default(DEFAULT_FLOORS.carbsGKg.rest), easy: floorKind.default(DEFAULT_FLOORS.carbsGKg.easy), strength: floorKind.default(DEFAULT_FLOORS.carbsGKg.strength), high: floorKind.default(DEFAULT_FLOORS.carbsGKg.high), long: floorKind.default(DEFAULT_FLOORS.carbsGKg.long) }).default(DEFAULT_FLOORS.carbsGKg),
+    })
+    .default(DEFAULT_FLOORS),
   macroGkg: z
     .object({
       proteinGKg: z.number().min(0.8).max(3),
