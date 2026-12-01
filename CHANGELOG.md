@@ -2,6 +2,23 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.3.0 — Energía y macros, y fichas de atletas sin cuenta (01/12/2026)
+
+**Con migración aditiva:** `20271001080000_v3_3_features` (columna `User.managedById` con `onDelete: Restrict` y tabla `ManagedAthlete`).
+
+**Funciones**
+- **Energía y macros (NE):** Nutrición → «Gasto» calcula tu basal (con la masa magra de tu último ISAK si tiene ≤ 90 días, o con peso, talla, edad y sexo) y el objetivo de cada día = basal × actividad + las kcal de tus sesiones. Macros por reglas, por % o por g/kg. Sin IA; si falta un dato dice cuál. La calibración solo cambia con «Aceptar».
+- **Plan de macros por días (NE2):** cada día con cada macro en mínimo, gramos, g/kg, kcal o %; bajo el mínimo avisa y deja; si las kcal no cubren los mínimos, suben. Todo en % o «sin resto» disponibles desde el estado por defecto.
+- **Fichas de atletas sin cuenta (E1–E3):** la entrenadora lleva a atletas que no tienen cuenta con un alias, año o categoría, disciplina, grupo y notas (nunca nombre real, email, teléfono ni salud). Cartera única en `/coach/athletes` con cuentas y fichas, búsqueda, filtro por grupo, estado del plan y archivadas aparte. Permiso: planificación, carga, sesiones e informes; nunca recuperación, y una ficha archivada es solo lectura.
+- **Importar un Word de mesociclo en la ficha (E4, parcial):** lee las tablas de series, reps, RIR, descanso y tempo; la cabecera con el nombre no se importa. Siempre queda como borrador.
+
+**Otros**
+- **Arreglo del cierre:** el campo «kcal del reloj» del formulario de sesión pasa a «Más detalles»; a la vista empujaba el temporizador de descanso bajo la cabecera al llegar al final de la página (`e2e:v210a`).
+- CI más rápida (de ~17–20 min a ~8–9 min) y `cross-spawn` 7.1.2 (dependencia transitiva, en el lock) por un aviso de `npm audit`.
+- **Pendiente para versiones siguientes:** resto de E4 (PDF en la ficha, plan manual y plantilla, listas mixtas), E5–E11 (entrega a la atleta, seguimiento, panel, cuotas, paso a cuenta, respuesta por enlace y **RGPD de las fichas: exportar y borrar**). **Hasta E11 no se deben cargar datos reales de atletas sin cuenta.**
+
+**Verificación del cierre:** vitest 302 ficheros / 2172 tests, `e2e.sh all` (65/65), Semgrep (0 hallazgos), licencias (372), `npm audit` (0), contraste de tokens y `test-migration.sh` (antes = después, esquema idéntico a `schema.prisma`).
+
 ## v3.2.0 — Entreno sin red, clubes con eventos, gasto adaptativo y rediseños (25/11/2026)
 
 **Con migración aditiva:** `20270901080000_v3_2_features` (tablas `OrgEvent` y `OrgEventResponse`, enum `RsvpAnswer`, `OrgFee.eventId`, y `clientKey` único por usuaria en `Macros` y `HydrationLog`). Hay que actualizar con `update.sh`. Pasos en [`docs/migracion-v3-0-a-v3-2.md`](docs/migracion-v3-0-a-v3-2.md). Sin dependencias ni variables nuevas.

@@ -54,7 +54,7 @@ Escáner de códigos de barras (OFF) · alimentos propios · recetas · agua (`H
 | 20 barreras de peso | NC8 | | 49 Pro Plus | descartado |
 
 ## Tandas y versiones (el número final lo decide la usuaria al cerrar)
-Antes de NC1: **cierre de v3.3** (NE, NE2, E1–E4), para que la migración nueva sea la de v3.4. E5 y E9, que iban a ampliar la de v3.3, ampliarán entonces la de la versión en la que entren.
+**Cierre de v3.3 hecho (3.3.0, 01/12/2026: NE, NE2, E1–E3 y E4 parcial)**, así que la migración nueva es la de v3.4 (la crea NC1). El resto de E4 y E5–E11 pasaron a versiones siguientes; E5 y E9 ampliarán la migración de la versión en la que entren.
 
 | Tanda | Bloques | Versión propuesta | Migración |
 |---|---|---|---|
