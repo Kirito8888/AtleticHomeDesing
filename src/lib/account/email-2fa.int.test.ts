@@ -59,12 +59,13 @@ describe.skipIf(!HAS_DB)("cambiar email con 2FA (BD real)", () => {
     const u = await user("bad", true);
     const original = u.email;
     at(CODE_T);
+    // perezosas: si se crearan todas a la vez, las que rechazan antes de que se espere salen como «unhandled»
     const fails = [
-      svc.changeEmail(u.id, "mala-contraseña", `x1-${t}@test.dev`, {}, { code: "050471" }),
-      svc.changeEmail(u.id, PASSWORD, `x2-${t}@test.dev`, {}, {}),
-      svc.changeEmail(u.id, PASSWORD, `x3-${t}@test.dev`, {}, { code: "000000" }),
+      () => svc.changeEmail(u.id, "mala-contraseña", `x1-${t}@test.dev`, {}, { code: "050471" }),
+      () => svc.changeEmail(u.id, PASSWORD, `x2-${t}@test.dev`, {}, {}),
+      () => svc.changeEmail(u.id, PASSWORD, `x3-${t}@test.dev`, {}, { code: "000000" }),
     ];
-    for (const f of fails) await expect(f).rejects.toMatchObject({ status: 403, message: svc.REAUTH_FAILED });
+    for (const f of fails) await expect(f()).rejects.toMatchObject({ status: 403, message: svc.REAUTH_FAILED });
     expect(await emailOf(u.id)).toBe(original);
   });
 
