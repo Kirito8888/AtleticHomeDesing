@@ -214,6 +214,13 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.3
+
+- **Energía y macros** (Nutrición → «Gasto»): ver las entradas «Basal, macros y sesiones» y «Plan por días» de la v3.2 más abajo; desde la v3.3 el editor de un día sale siempre, también sin objetivo general, y admite «Todo en %» y «El resto va a… Ninguno».
+- **Mis atletas** (entrenadoras): `/coach/athletes` junta a las atletas con cuenta y a las fichas «sin cuenta». «Nueva ficha» pide solo un **alias** (no pongas el nombre real), año o categoría, disciplina, grupo y la casilla de conformidad. Verás el estado del plan («Plan hasta…», «acaba en N días», «Sin plan activo»). Archivar deja la ficha en solo lectura.
+- **Importar un Word de mesociclo** en una ficha: sube el .docx y revisa el borrador; la cabecera con el nombre no se importa. Nada entra en el plan hasta que lo aceptas.
+- **Aún no disponible:** exportar o borrar una ficha entera, enlaces para que la atleta vea su plan y el resto de la Suite. No cargues datos reales de atletas sin cuenta hasta entonces.
+
 ## Novedades de la v3.2
 
 - **Entreno sin red:** en el gimnasio sin cobertura sigue anotando series, comidas, agua y hábitos: se guardan en el móvil y se envían solos al volver la red (o con «Enviar ahora»). Si cierras la pestaña, el formulario de sesión te ofrece «Recuperar» el borrador (dura 24 h). Al pulsar «Salir» se borra lo pendiente: avisa antes.
