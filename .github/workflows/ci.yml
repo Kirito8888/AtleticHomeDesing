@@ -1,10 +1,13 @@
 name: CI
 
 on:
+  # Solo main en push: en las ramas de trabajo ya corre `pull_request` (con las dos, cada push lanzaba la CI dos veces,
+  # porque `github.ref` cambia entre ambos eventos y la concurrencia no las cancelaba entre sí).
   push:
-    # main y las ramas de trabajo (se valida antes de abrir el PR)
-    branches: [main, "claude/**"]
+    branches: [main]
   pull_request:
+  # Para lanzarla a mano en una rama sin PR (Actions → CI → Run workflow).
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -14,6 +17,33 @@ permissions:
   contents: read
 
 jobs:
+  # Qué ha cambiado: un PR solo de documentación no levanta las E2E y el stack Docker solo corre si se toca lo que
+  # entra en la imagen o en el despliegue. En push a main y a mano corre todo. Sin acciones de terceros: git diff.
+  changes:
+    name: Cambios
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+      docker: ${{ steps.diff.outputs.docker }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: diff
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"; echo "docker=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git fetch -q --depth=1 origin "$BASE_REF"
+          files=$(git diff --name-only FETCH_HEAD HEAD)
+          printf '%s\n' "$files"
+          # Código = cualquier cosa que no sea documentación (*.md, docs/). CLAUDE.md, README, NOTICE y LICENSE los
+          # vigilan tests unitarios, que corren siempre en «check».
+          if printf '%s\n' "$files" | grep -qvE '(^docs/|\.md$|^$)'; then code=true; else code=false; fi
+          if printf '%s\n' "$files" | grep -qE '^(Dockerfile|docker-compose|\.dockerignore|deploy/|scripts/(update|ops/|ci/)|prisma/|package(-lock)?\.json$|next\.config|\.github/workflows/ci\.yml$)'; then docker=true; else docker=false; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "docker=$docker" >> "$GITHUB_OUTPUT"
+          echo "code=$code docker=$docker"
+
   check:
     name: Lint, tipos, tests y build
     runs-on: ubuntu-24.04
@@ -53,10 +83,13 @@ jobs:
       # Reglas públicas: informe (no bloquea) para revisar hallazgos nuevos sin romper la CI por falsos positivos.
       - run: semgrep scan --config p/typescript --config p/react --config p/nextjs --config p/secrets --metrics=off --exclude src/generated src prisma || true
 
+  # Las E2E y Docker ya no esperan a «check» (corren en paralelo): ahorra sus ~4 min del camino crítico. Si «check»
+  # falla, el PR sale rojo igual; la concurrencia cancela lo viejo en cada push.
   e2e:
     name: E2E (UI + seguridad)
     runs-on: ubuntu-24.04
-    needs: check
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     env:
       DATABASE_URL: postgresql://lifeos:lifeos@localhost:5432/lifeos?schema=public
       AUTH_SECRET: ci-only-not-a-secret
@@ -93,9 +126,8 @@ jobs:
       - run: npm ci
       - run: npx prisma migrate deploy && npx prisma db seed
       # v1.10 · OCR (Tesseract y pdftoppm) para sus tests y las E2E
+      # v1.10 · OCR para las E2E (los tests de integración van en su propio job, «integration»)
       - run: sh scripts/ci/apt-install.sh tesseract-ocr tesseract-ocr-spa poppler-utils
-      # Con DATABASE_URL se ejecutan también los tests de integración (*.int.test.ts: ingesta, pg-boss, push, extractos y plan importado)
-      - run: npm test
       - run: npm run build
       - name: Preparar el servidor standalone
         run: cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
@@ -150,12 +182,24 @@ jobs:
             server-*.log
             e2e/screenshots/
 
-  # Resto de suites E2E (v2.x y salto), en paralelo con «e2e»: un solo build y un solo servidor para todas.
-  # Corre todas aunque una falle y al final rompe si alguna falló (resumen OK/FALLA por suite).
+  # Resto de suites E2E (v2.x y salto), en 3 trozos paralelos de ~4 min (repartidos por su duración real en la CI,
+  # 01/12/2026). Cada trozo: su BD, su build y su servidor. Corre todas las de su trozo aunque una falle y al final rompe
+  # si alguna falló (resumen OK/FALLA por suite). Una suite nueva se añade al trozo que menos tarde.
   e2e-extra:
-    name: E2E (suites v2.x)
+    name: E2E (suites v2.x · ${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    needs: check
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: "1/3"
+            suites: "v20b v20d v23b v23c v24a v24c v25a v25b v25e v25h quest v30g"
+          - shard: "2/3"
+            suites: "v20a v20c v21a v22b v24b v25c v25f v25j v25l v25n v26pack a11y"
+          - shard: "3/3"
+            suites: "salto v20e v21b v21c v22a v23a v23d v25d v25g v25i v25k v25m v25o"
     env:
       DATABASE_URL: postgresql://lifeos:lifeos@localhost:5432/lifeos?schema=public
       AUTH_SECRET: ci-only-not-a-secret
@@ -194,12 +238,14 @@ jobs:
       - name: Preparar el servidor standalone
         run: cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
       - name: Suites E2E v2.x (registro abierto)
+        env:
+          SUITES: ${{ matrix.suites }}
         run: |
           LIFEOS_FAKE_AI=1 AI_LOCAL_BASE_URLS=http://127.0.0.1:39999/v1 ALLOW_REGISTRATION=true PORT=3000 node .next/standalone/server.js > server-extra.log 2>&1 &
           SERVER=$!
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 1; done
           fail=""
-          for s in salto v20a v20b v20c v20d v20e v21a v21b v21c v22a v22b v23a v23b v23c v23d v24a v24b v24c v25a v25b v25c v25d v25e v25f v25g v25h v25i v25j v25k v25l v25m v25n v25o quest v26pack v30g a11y; do
+          for s in $SUITES; do
             echo "::group::e2e:$s"
             if npm run -s "e2e:$s" > "e2e-$s.log" 2>&1; then echo "OK e2e:$s"; else echo "FALLA e2e:$s"; fail="$fail $s"; fi
             tail -20 "e2e-$s.log"
@@ -211,16 +257,55 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-extra-logs
+          name: e2e-extra-logs-${{ strategy.job-index }}
           path: |
             server-*.log
             e2e-*.log
             e2e/screenshots/
 
+  # Tests de integración (*.int.test.ts) con BD: antes iban dentro de «e2e» y alargaban el camino crítico.
+  integration:
+    name: Tests de integración (BD)
+    runs-on: ubuntu-24.04
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    env:
+      DATABASE_URL: postgresql://lifeos:lifeos@localhost:5432/lifeos?schema=public
+      AUTH_SECRET: ci-only-not-a-secret
+      SCHEDULER_ENABLED: "false"
+      TOTP_ENCRYPTION_KEY: Y2ktb25seS0zMi1ieXRlcy1rZXktZm9yLXRvdHAhISE=
+      VAPID_PUBLIC_KEY: BJ12Ybt-28O9IW2mu3X0U_6wCoqBaUTzVASwoOk8wWidqzWk5PnUV3Mi8lekFvqhStgSUNLj1X882CARKCPFPJg
+      VAPID_PRIVATE_KEY: WR6TKd8X0HhDbnzMaiYLa1-Ye5SPRYYjarLHcVna1Is
+      VAPID_SUBJECT: mailto:ci@example.com
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Espejo de Docker Hub
+        run: |
+          sudo sh -c '[ -s /etc/docker/daemon.json ] || echo "{}" > /etc/docker/daemon.json'
+          sudo jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' /etc/docker/daemon.json | sudo tee /etc/docker/daemon.json.new >/dev/null
+          sudo mv /etc/docker/daemon.json.new /etc/docker/daemon.json && sudo systemctl restart docker
+      - name: Base de datos
+        run: |
+          for i in 1 2 3; do docker pull -q pgvector/pgvector:pg17 && break; sleep $((i * 10)); done
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER=lifeos -e POSTGRES_PASSWORD=lifeos -e POSTGRES_DB=lifeos pgvector/pgvector:pg17
+          for i in $(seq 60); do docker exec db pg_isready -U lifeos -h 127.0.0.1 >/dev/null 2>&1 && break; sleep 1; done
+          docker exec db pg_isready -U lifeos -h 127.0.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy && npx prisma db seed
+      # OCR (Tesseract y pdftoppm) para los tests de ingesta y extractos
+      - run: sh scripts/ci/apt-install.sh tesseract-ocr tesseract-ocr-spa poppler-utils
+      # Solo los de integración: los unitarios ya corren en «check».
+      - run: npx vitest run .int.test
+
   docker:
     name: Stack Docker (healthcheck, copias y update.sh)
     runs-on: ubuntu-24.04
-    needs: check
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # Docker Hub limita las descargas anónimas desde los runners compartidos (toomanyrequests): se usa
