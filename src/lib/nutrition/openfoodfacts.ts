@@ -5,6 +5,8 @@
 // OFF exige un User-Agent identificable: "App/versión (contacto)".
 // =============================================================================
 
+import { nutrientsFromOff, type NutrientMap } from "./nutrients";
+
 export const OFF_FIELDS = [
   "code",
   "product_name",
@@ -34,6 +36,8 @@ export interface OffNutriments {
   magnesium_100g?: number;
   sodium_100g?: number;
   potassium_100g?: number;
+  /** v3.4 NC1 · El resto de nutrientes (`<clave>_100g`, en g): los lee `nutrientsFromOff`. */
+  [key: string]: unknown;
 }
 
 export interface OffProduct {
@@ -71,6 +75,8 @@ export interface NormalizedFood {
   sodiumPer100g: number | null;
   potassiumPer100g: number | null;
   nutriScore: string | null;
+  /** v3.4 NC1 · Todos los nutrientes que trae OFF, por 100 g, con las claves y unidades del catálogo (ausente = sin datos). */
+  nutrients: NutrientMap;
 }
 
 function num(v: unknown): number | null {
@@ -115,6 +121,8 @@ export function normalizeOffProduct(p: OffProduct): NormalizedFood | null {
     sodiumPer100g: scaled(n.sodium_100g, 1000) ?? scaled(n.salt_100g != null ? n.salt_100g / 2.5 : undefined, 1000),
     potassiumPer100g: scaled(n.potassium_100g, 1000),
     nutriScore: grade && /^[A-E]$/.test(grade) ? grade : null,
+    // Hidratos tal cual: en la UE la etiqueta ya excluye la fibra (nunca se resta a OFF)
+    nutrients: nutrientsFromOff(n),
   };
 }
 

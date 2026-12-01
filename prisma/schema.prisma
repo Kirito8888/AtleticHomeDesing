@@ -1334,6 +1334,9 @@ model FoodProduct {
   // v1.10 · alimento propio de un usuario (null = catálogo común) y última sincronización con OFF
   ownerId          String?
   syncedAt         DateTime?
+  /// v3.4 NC1 · Nutrientes por 100 g con las claves y unidades de `lib/nutrition/nutrients.ts` (solo los que trae la fuente:
+  /// clave ausente = «sin datos», nunca 0). Las columnas de arriba se mantienen; se leen juntas con `foodNutrients`.
+  nutrients        Json?
 
   entries       Macros[]
   templateItems MealTemplateItem[]
@@ -1386,6 +1389,12 @@ model Macros {
   createdAt     DateTime @default(now())
   /// v3.2 J · Idempotencia de la bandeja sin conexión (uuid del cliente); null = anotado sin bandeja.
   clientKey     String?
+  /// v3.4 NC1 · Azúcares de la toma (g); null = el alimento no lo trae.
+  sugarsG       Float?
+  /// v3.4 NC1 · Foto de los nutrientes de la toma (cantidad comida, claves de `nutrients.ts`); se lee con `entryNutrients`.
+  nutrients     Json?
+  /// v3.4 NC1 · Hora de la toma (opcional). El día sigue siendo `date` (Madrid).
+  eatenAt       DateTime?
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   foodProduct FoodProduct? @relation(fields: [foodProductId], references: [id], onDelete: SetNull)

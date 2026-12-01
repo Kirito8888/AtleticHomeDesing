@@ -57,7 +57,7 @@ export function MicroTargetsForm({ custom, refs }: { custom: Partial<Record<Micr
 const FIELDS: Array<[string, string, boolean]> = [
   ["kcalPer100g", "Energía (kcal)", true],
   ["proteinPer100g", "Proteínas (g)", true],
-  ["carbsPer100g", "Hidratos (g)", true],
+  ["carbsPer100g", "Hidratos netos (g)", true],
   ["sugarsPer100g", "de los cuales azúcares (g)", false],
   ["fatPer100g", "Grasas (g)", true],
   ["satFatPer100g", "de las cuales saturadas (g)", false],
@@ -90,6 +90,7 @@ export function OwnFoodForm({ draft, onSaved }: { draft?: OwnFoodDraft; onSaved?
           if (v != null) body[k] = v;
           else if (req) body[k] = 0;
         }
+        if (f.get("labelIncludesFiber") === "on") body.labelIncludesFiber = true;
         setBusy(true);
         try {
           await api("/api/nutrition/foods", { body });
@@ -120,6 +121,11 @@ export function OwnFoodForm({ draft, onSaved }: { draft?: OwnFoodDraft; onSaved?
           </Field>
         ))}
       </div>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" name="labelIncludesFiber" className="size-5" />
+        La etiqueta incluye la fibra en los hidratos (p. ej. de EE. UU.): réstala
+      </label>
+      <p className="text-xs text-muted-foreground">En las etiquetas europeas los hidratos ya vienen sin la fibra: déjala sin marcar.</p>
       <Button type="submit" disabled={busy} className="justify-self-start">
         Guardar alimento
       </Button>

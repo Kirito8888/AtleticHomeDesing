@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
 import { removeSealed } from "@/lib/files/sealed-files";
 import { prisma } from "@/lib/prisma";
@@ -63,7 +63,7 @@ async function restoreSession(userId: string, s: Row) {
 
 async function restoreMeal(userId: string, m: Row) {
   const product = m.foodProductId ? await prisma.foodProduct.findUnique({ where: { id: String(m.foodProductId) }, select: { id: true } }) : null;
-  await prisma.macros.create({ data: { ...(m as Prisma.MacrosUncheckedCreateInput), userId, foodProductId: product ? String(m.foodProductId) : null } });
+  await prisma.macros.create({ data: { ...(m as Prisma.MacrosUncheckedCreateInput), nutrients: (m.nutrients as Prisma.InputJsonValue | null) ?? Prisma.DbNull, userId, foodProductId: product ? String(m.foodProductId) : null } });
 }
 
 async function restoreTransaction(userId: string, t: Row) {

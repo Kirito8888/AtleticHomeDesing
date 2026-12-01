@@ -1,6 +1,7 @@
 import "server-only";
 
 import { env } from "@/lib/env";
+import { backfillOffNutrients, upsertOffFood } from "@/lib/nutrition/off-store";
 import { createOffClient, OffError, type NormalizedFood } from "@/lib/nutrition/openfoodfacts";
 import { prisma } from "@/lib/prisma";
 import { log } from "@/lib/log";
@@ -27,10 +28,8 @@ const defaultClient = (): Client => createOffClient({ baseUrl: env().OFF_BASE_UR
 async function saveProducts(foods: NormalizedFood[], now: Date) {
   let n = 0;
   for (const f of foods) {
-    if (!f.barcode) continue;
-    const data = { ...f, source: "openfoodfacts", syncedAt: now, fetchedAt: now };
-    await prisma.foodProduct.upsert({ where: { barcode: f.barcode }, create: data, update: data });
-    n++;
+    // v3.4 NC1: un código que ya es de un alimento propio (o de otra fuente) no se pisa
+    if (await upsertOffFood(f, { syncedAt: now, now })) n++;
   }
   return n;
 }
@@ -47,6 +46,8 @@ export function catalogErrorText(e: unknown): string {
 
 export async function runCatalogSyncJob(opts: { client?: Client; maxPages?: number; delayMs?: number; now?: Date; sleep?: (ms: number) => Promise<void> } = {}) {
   if (!env().OFF_SYNC_ENABLED) return { pages: 0, products: 0 };
+  // v3.4 NC1: los ya guardados con su respuesta original reciben los nutrientes sin gastar peticiones a OFF
+  await backfillOffNutrients();
   const client = opts.client ?? defaultClient();
   const maxPages = opts.maxPages ?? 50;
   const delayMs = opts.delayMs ?? 6500;

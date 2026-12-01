@@ -5,10 +5,11 @@ import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
 import { addDays, dateOnly, isoDate, toIsoDay, today } from "@/lib/dates";
 import { env } from "@/lib/env";
+import { entryNutrients, foodNutrients, legacyEntryColumns, netCarbs, type NutrientMap, scaleNutrients } from "@/lib/nutrition/nutrients";
+import { upsertOffFood } from "@/lib/nutrition/off-store";
 import { createOffClient, macrosForQuantity, OffError, type NormalizedFood } from "@/lib/nutrition/openfoodfacts";
 import { prisma } from "@/lib/prisma";
 import { getPrefs, updatePrefs } from "@/lib/rules/prefs-service";
-import { microsForQuantity } from "@/lib/nutrition/micros";
 
 import { carbDay } from "./carbs";
 import { DEFAULT_DAY_PLAN, type DayPlan, type Flex, type Floors, type FloorsG, isDayPlan, planFor } from "./energy-plan";
@@ -23,17 +24,10 @@ function off() {
   return createOffClient({ baseUrl: e.OFF_BASE_URL, userAgent: e.OFF_USER_AGENT });
 }
 
-function toDb(food: NormalizedFood, raw?: unknown): Prisma.FoodProductCreateInput {
-  return { ...food, raw: raw === undefined ? undefined : (raw as Prisma.InputJsonValue), fetchedAt: new Date() };
-}
-
+/** Guarda los resultados de OFF; los códigos que ya son de un alimento propio se quedan fuera (no se pisan ni se muestran). */
 async function cacheProducts(foods: NormalizedFood[]) {
-  const withCode = foods.filter((f) => f.barcode);
-  return Promise.all(
-    withCode.map((f) =>
-      prisma.foodProduct.upsert({ where: { barcode: f.barcode! }, create: toDb(f), update: toDb(f) }),
-    ),
-  );
+  const saved = await Promise.all(foods.filter((f) => f.barcode).map((f) => upsertOffFood(f)));
+  return saved.filter((p): p is NonNullable<typeof p> => p != null);
 }
 
 /**
@@ -95,11 +89,15 @@ export const ownFoodSchema = z.object({
   magnesiumPer100g: z.number().min(0).max(10_000).nullish(),
   sodiumPer100g: z.number().min(0).max(40_000).nullish(),
   potassiumPer100g: z.number().min(0).max(40_000).nullish(),
+  /** v3.4 NC1 · La etiqueta da los hidratos con la fibra incluida (p. ej. de EE. UU.): se resta para guardarlos netos. */
+  labelIncludesFiber: z.boolean().optional(),
 });
 
 export async function createOwnFood(userId: string, input: z.infer<typeof ownFoodSchema>) {
-  const sodium = input.sodiumPer100g ?? (input.saltPer100g != null ? Math.round((input.saltPer100g / 2.5) * 1000) : null);
-  return prisma.foodProduct.create({ data: { ...input, sodiumPer100g: sodium, ownerId: userId, source: "own" } });
+  const { labelIncludesFiber, ...food } = input;
+  const sodium = food.sodiumPer100g ?? (food.saltPer100g != null ? Math.round((food.saltPer100g / 2.5) * 1000) : null);
+  const carbs = netCarbs(food.carbsPer100g, food.fiberPer100g, labelIncludesFiber);
+  return prisma.foodProduct.create({ data: { ...food, carbsPer100g: carbs, sodiumPer100g: sodium, ownerId: userId, source: "own" } });
 }
 
 export async function deleteOwnFood(userId: string, id: string) {
@@ -111,10 +109,14 @@ export async function getFoodByBarcode(barcode: string) {
   const cached = await prisma.foodProduct.findUnique({ where: { barcode } });
   // El catálogo por código es común: un alimento propio (con dueña) nunca se sirve ni se sobrescribe aquí
   if (cached?.ownerId) throw new ApiError(404, "Producto no encontrado");
-  if (cached && cached.fetchedAt > addDays(new Date(), -CACHE_TTL_DAYS)) return cached;
+  // Solo OFF se refresca; un producto guardado antes de NC1 (sin nutrientes) se vuelve a pedir una vez
+  if (cached && (cached.source !== "openfoodfacts" || (cached.fetchedAt > addDays(new Date(), -CACHE_TTL_DAYS) && cached.nutrients != null))) return cached;
   try {
     const { food, raw } = await off().product(barcode);
-    return prisma.foodProduct.upsert({ where: { barcode }, create: toDb(food, raw), update: toDb(food, raw) });
+    const saved = await upsertOffFood(food, { raw });
+    if (saved) return saved;
+    if (cached) return cached;
+    throw new ApiError(404, "Producto no encontrado");
   } catch (err) {
     if (err instanceof OffError) {
       if (cached) return cached; // mejor un dato algo antiguo que ninguno
@@ -129,6 +131,9 @@ export const mealTypeEnum = z.enum(["BREAKFAST", "MID_MORNING", "LUNCH", "SNACK"
 /** v3.2 J · uuid del cliente: reenviar la misma toma desde la bandeja no la duplica. */
 export const clientKeySchema = z.string().trim().min(1).max(120).optional();
 
+/** v3.4 NC1 · Hora de la toma (instante ISO con zona); opcional. El día sigue siendo `date`. */
+export const eatenAtSchema = z.iso.datetime({ offset: true }).transform((v) => new Date(v)).optional();
+
 export const createEntrySchema = z.union([
   z.object({
     date: isoDate,
@@ -138,6 +143,7 @@ export const createEntrySchema = z.union([
     quantityG: z.number().positive().max(5000),
     ironRich: z.boolean().optional(),
     clientKey: clientKeySchema,
+    eatenAt: eatenAtSchema,
   }).refine((d) => d.foodProductId || d.barcode, "Indica foodProductId o barcode"),
   z.object({
     date: isoDate,
@@ -149,8 +155,10 @@ export const createEntrySchema = z.union([
     carbsG: z.number().min(0).max(1000),
     fatG: z.number().min(0).max(1000),
     fiberG: z.number().min(0).max(500).nullish(),
+    sugarsG: z.number().min(0).max(1000).nullish(),
     ironRich: z.boolean().optional(),
     clientKey: clientKeySchema,
+    eatenAt: eatenAtSchema,
   }),
 ]);
 
@@ -188,6 +196,8 @@ async function insertEntry(userId: string, input: z.infer<typeof createEntrySche
   // Los alimentos propios de otra persona no existen para ti
   if (!product || (product.ownerId && product.ownerId !== userId)) throw new ApiError(404, "Producto no encontrado");
   if (product.kcalPer100g == null) throw new ApiError(422, "El producto no tiene datos nutricionales; regístralo manualmente");
+  // Foto de los nutrientes de la toma (solo los que trae el alimento: lo que falta queda «sin datos»)
+  const nutrients = scaleNutrients(foodNutrients(product), input.quantityG);
   return prisma.macros.create({
     data: {
       userId,
@@ -196,12 +206,23 @@ async function insertEntry(userId: string, input: z.infer<typeof createEntrySche
       foodProductId: product.id,
       quantityG: input.quantityG,
       ...macrosForQuantity(product, input.quantityG),
-      ...microsForQuantity(product, input.quantityG),
+      ...legacyEntryColumns(nutrients),
+      nutrients: nutrients as Prisma.InputJsonValue,
+      eatenAt: input.eatenAt,
       ironRich: input.ironRich ?? false,
       clientKey: input.clientKey,
     },
     include: entryInclude,
   });
+}
+
+/** v3.4 NC1 · Azúcar y fibra del día con cuántas tomas traen el dato; sin ninguna, `value: null` («sin datos»). */
+export function dayExtras(list: NutrientMap[]) {
+  const sum = (k: "sugars" | "fiber") => {
+    const known = list.filter((m) => m[k] != null);
+    return { value: known.length ? Math.round(known.reduce((a, m) => a + (m[k] ?? 0), 0) * 10) / 10 : null, known: known.length, of: list.length };
+  };
+  return { sugarsG: sum("sugars"), fiberG: sum("fiber") };
 }
 
 /** Diario de un día: entradas, totales y objetivo efectivo (manual > regla por sesión > regla por día > base). */
@@ -300,6 +321,7 @@ export async function getDay(userId: string, day: string) {
     { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 },
   );
   const r1 = (x: number) => Math.round(x * 10) / 10;
+  const extra = dayExtras(entries.map((e) => entryNutrients(e)));
   return {
     date: day,
     isTrainingDay: trained > 0,
@@ -308,6 +330,8 @@ export async function getDay(userId: string, day: string) {
     target: { source: resolved.source, kind: resolved.kind, label: resolved.label },
     entries,
     totals: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, r1(v)])),
+    /** v3.4 NC1 · Azúcar y fibra del día: suma de lo conocido y en cuántas tomas hay dato (null = sin datos, nunca 0). */
+    extra,
     goal: resolved.goal,
     energy,
     planCtx,
