@@ -8,6 +8,7 @@ import { env } from "@/lib/env";
 import { entryNutrients, foodNutrients, legacyEntryColumns, netCarbs, type NutrientMap, scaleNutrients } from "@/lib/nutrition/nutrients";
 import { upsertOffFood } from "@/lib/nutrition/off-store";
 import { createOffClient, macrosForQuantity, OffError, type NormalizedFood } from "@/lib/nutrition/openfoodfacts";
+import { LAB_SOURCES } from "@/lib/nutrition/reference/sources";
 import { prisma } from "@/lib/prisma";
 import { getPrefs, updatePrefs } from "@/lib/rules/prefs-service";
 
@@ -38,17 +39,28 @@ async function cacheProducts(foods: NormalizedFood[]) {
 export async function searchLocalFoods(userId: string | null, query: string, take = 20) {
   const words = query.split(/\s+/).filter((w) => w.length > 1).slice(0, 6);
   if (!words.length) return [];
-  return prisma.foodProduct.findMany({
-    where: {
-      OR: [{ ownerId: null }, ...(userId ? [{ ownerId: userId }] : [])],
-      AND: words.map((w) => ({
-        OR: [{ name: { contains: w, mode: "insensitive" as const } }, { brand: { contains: w, mode: "insensitive" as const } }],
-      })),
-    },
-    take,
-    // Primero los propios y los que tienen datos completos
-    orderBy: [{ ownerId: { sort: "asc", nulls: "last" } }, { kcalPer100g: { sort: "asc", nulls: "last" } }, { name: "asc" }],
-  });
+  const match = words.map((w) => ({
+    OR: [
+      { name: { contains: w, mode: "insensitive" as const } },
+      { brand: { contains: w, mode: "insensitive" as const } },
+      // NC1B: el nombre original de la fuente (inglés) también cuenta, aunque haya traducción
+      { originalName: { contains: w, mode: "insensitive" as const } },
+    ],
+  }));
+  const lab = { source: { in: [...LAB_SOURCES] }, ownerId: null };
+  // Orden: propios → genéricos de laboratorio (CIQUAL/USDA) → resto (OFF). Dos consultas para que el límite no deje fuera a los genéricos.
+  const [first, rest] = await Promise.all([
+    prisma.foodProduct.findMany({ where: { OR: [lab, ...(userId ? [{ ownerId: userId }] : [])], AND: match }, take: 60, omit: { raw: true } }),
+    prisma.foodProduct.findMany({
+      where: { ownerId: null, source: { notIn: [...LAB_SOURCES] }, AND: match },
+      take,
+      omit: { raw: true },
+      orderBy: [{ kcalPer100g: { sort: "asc", nulls: "last" } }, { name: "asc" }],
+    }),
+  ]);
+  // Propios primero; luego los de laboratorio con el nombre más corto (el más genérico) delante
+  first.sort((a, b) => Number(Boolean(b.ownerId)) - Number(Boolean(a.ownerId)) || a.name.length - b.name.length || a.name.localeCompare(b.name));
+  return [...first, ...rest].slice(0, take);
 }
 
 /**

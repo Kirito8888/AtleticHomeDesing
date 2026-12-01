@@ -51,6 +51,8 @@ Generado con \`npm run notices\`.
 | Fuente | Uso | Licencia / condiciones |
 |---|---|---|
 | [Open Food Facts](https://world.openfoodfacts.org) | Alimentos y códigos de barras (copia local de los productos usados) | Base de datos: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) · imágenes: [CC BY-SA](https://creativecommons.org/licenses/by-sa/3.0/deed.es). © colaboradores de Open Food Facts |
+| [ANSES-CIQUAL](https://ciqual.anses.fr) | Alimentos genéricos «datos de laboratorio» (importación opcional, copia local) | [Licence Ouverte / Etalab 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Fuente: ANSES, table de composition nutritionnelle des aliments Ciqual |
+| [USDA FoodData Central](https://fdc.nal.usda.gov) | Alimentos genéricos «datos de laboratorio» (Foundation Foods y SR Legacy; importación opcional, copia local) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Fuente: U.S. Department of Agriculture, Agricultural Research Service |
 | [Open-Meteo](https://open-meteo.com) | Tiempo en la pista y el día de la competición | Datos: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Uso gratuito no comercial |
 | Fuentes Geist y Geist Mono (Vercel) | Tipografía | [SIL Open Font License 1.1](https://openfontlicense.org) |
 | Iconos [Lucide](https://lucide.dev) | Interfaz | ISC |

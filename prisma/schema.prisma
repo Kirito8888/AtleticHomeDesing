@@ -1337,6 +1337,13 @@ model FoodProduct {
   /// v3.4 NC1 · Nutrientes por 100 g con las claves y unidades de `lib/nutrition/nutrients.ts` (solo los que trae la fuente:
   /// clave ausente = «sin datos», nunca 0). Las columnas de arriba se mantienen; se leen juntas con `foodNutrients`.
   nutrients        Json?
+  /// v3.4 NC1B · Alimentos de referencia (`source` = ciqual | usda; sin dueña ni código): identificador en la fuente
+  /// (alim_code / fdcId), versión importada (para la atribución), nombre original y estado del nombre en español
+  /// (original | draft | reviewed; null en OFF y propios).
+  sourceRef        String?
+  sourceVersion    String?
+  originalName     String?
+  nameStatus       String?
 
   entries       Macros[]
   templateItems MealTemplateItem[]
@@ -1345,6 +1352,7 @@ model FoodProduct {
   @@index([name])
   @@index([brand])
   @@index([ownerId])
+  @@unique([source, sourceRef])
   // v2.9 · O13: la búsqueda local usa ILIKE '%palabra%' (pg_trgm)
   @@index([name(ops: raw("gin_trgm_ops"))], map: "FoodProduct_name_trgm_idx", type: Gin)
   @@index([brand(ops: raw("gin_trgm_ops"))], map: "FoodProduct_brand_trgm_idx", type: Gin)

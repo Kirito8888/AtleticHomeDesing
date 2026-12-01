@@ -19,6 +19,8 @@
     "test": "vitest run",
     "db:seed": "prisma db seed",
     "user": "tsx prisma/scripts/user-admin.ts",
+    "ref:import": "tsx scripts/nutrition/import-reference.mts",
+    "e2e:referencia": "tsx e2e/referencia.mts",
     "a11y:contrast": "tsx scripts/a11y/contrast.mts",
     "e2e": "node e2e/smoke.mjs",
     "e2e:a11y": "tsx e2e/a11y-suite.mts",

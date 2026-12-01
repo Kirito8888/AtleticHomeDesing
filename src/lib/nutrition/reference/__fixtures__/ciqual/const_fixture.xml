@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FIXTURE SINTÉTICO: formato de CIQUAL, valores inventados. No son datos de ANSES. -->
+<TABLE>
+<CONST><const_code> 328 </const_code><const_nom_fr>Energie (kcal/100 g)</const_nom_fr><const_nom_eng>Energy, Regulation EU No 1169/2011 (kcal/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 25000 </const_code><const_nom_fr>Protéines (g/100 g)</const_nom_fr><const_nom_eng>Protein (g/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 31000 </const_code><const_nom_fr>Glucides (g/100 g)</const_nom_fr><const_nom_eng>Carbohydrate (g/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 40000 </const_code><const_nom_fr>Lipides (g/100 g)</const_nom_fr><const_nom_eng>Fat (g/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 34100 </const_code><const_nom_fr>Fibres (g/100 g)</const_nom_fr><const_nom_eng>Fibres (g/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 32000 </const_code><const_nom_fr>Sucres (g/100 g)</const_nom_fr><const_nom_eng>Sugars (g/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 10110 </const_code><const_nom_fr>Sodium (mg/100 g)</const_nom_fr><const_nom_eng>Sodium (mg/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 10200 </const_code><const_nom_fr>Calcium (mg/100 g)</const_nom_fr><const_nom_eng>Calcium (mg/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 10260 </const_code><const_nom_fr>Fer (mg/100 g)</const_nom_fr><const_nom_eng>Iron (mg/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 56400 </const_code><const_nom_fr>Vitamine D (µg/100 g)</const_nom_fr><const_nom_eng>Vitamin D (µg/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 55100 </const_code><const_nom_fr>Vitamine C (mg/100 g)</const_nom_fr><const_nom_eng>Vitamin C (mg/100 g)</const_nom_eng></CONST>
+<CONST><const_code> 99999 </const_code><const_nom_fr>Zinc (g/100 g)</const_nom_fr><const_nom_eng>Zinc (g/100 g)</const_nom_eng></CONST>
+</TABLE>

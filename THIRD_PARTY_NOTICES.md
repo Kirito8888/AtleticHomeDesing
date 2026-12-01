@@ -11,6 +11,8 @@ Generado con `npm run notices`.
 | Fuente | Uso | Licencia / condiciones |
 |---|---|---|
 | [Open Food Facts](https://world.openfoodfacts.org) | Alimentos y códigos de barras (copia local de los productos usados) | Base de datos: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) · imágenes: [CC BY-SA](https://creativecommons.org/licenses/by-sa/3.0/deed.es). © colaboradores de Open Food Facts |
+| [ANSES-CIQUAL](https://ciqual.anses.fr) | Alimentos genéricos «datos de laboratorio» (importación opcional, copia local) | [Licence Ouverte / Etalab 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Fuente: ANSES, table de composition nutritionnelle des aliments Ciqual |
+| [USDA FoodData Central](https://fdc.nal.usda.gov) | Alimentos genéricos «datos de laboratorio» (Foundation Foods y SR Legacy; importación opcional, copia local) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Fuente: U.S. Department of Agriculture, Agricultural Research Service |
 | [Open-Meteo](https://open-meteo.com) | Tiempo en la pista y el día de la competición | Datos: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Uso gratuito no comercial |
 | Fuentes Geist y Geist Mono (Vercel) | Tipografía | [SIL Open Font License 1.1](https://openfontlicense.org) |
 | Iconos [Lucide](https://lucide.dev) | Interfaz | ISC |
@@ -18,9 +20,9 @@ Generado con `npm run notices`.
 Las marcas de terceros que se mencionan (Garmin, Strava, Apple Health, Google, etc.) pertenecen
 a sus titulares; se citan solo para indicar compatibilidad, sin vinculación con ellos.
 
-## Bibliotecas de producción (371)
+## Bibliotecas de producción (372)
 
-Resumen: MIT (269) · Apache-2.0 (32) · ISC (27) · BSD-3-Clause (16) · LGPL-3.0-or-later (10) · BSD-2-Clause (4) · Apache-2.0 AND LGPL-3.0-or-later (3) · 0BSD (2) · Apache-2.0 AND LGPL-3.0-or-later AND MIT (1) · CC-BY-4.0 (1) · BSD (1) · (MIT OR GPL-3.0-or-later) (1) · (MIT AND Zlib) (1) · (MIT OR CC0-1.0) (1) · MIT AND ISC (1) · MPL-2.0 (1)
+Resumen: MIT (269) · Apache-2.0 (33) · ISC (27) · BSD-3-Clause (16) · LGPL-3.0-or-later (10) · BSD-2-Clause (4) · Apache-2.0 AND LGPL-3.0-or-later (3) · 0BSD (2) · Apache-2.0 AND LGPL-3.0-or-later AND MIT (1) · CC-BY-4.0 (1) · BSD (1) · (MIT OR GPL-3.0-or-later) (1) · (MIT AND Zlib) (1) · (MIT OR CC0-1.0) (1) · MIT AND ISC (1) · MPL-2.0 (1)
 
 | Paquete | Versión | Licencia |
 |---|---|---|
@@ -60,15 +62,15 @@ Resumen: MIT (269) · Apache-2.0 (32) · ISC (27) · BSD-3-Clause (16) · LGPL-3
 | @img/sharp-win32-ia32 | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later |
 | @img/sharp-win32-x64 | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later |
 | @levischuck/tiny-cbor | 0.2.11 | MIT |
-| @next/env | 16.4.3 | MIT |
-| @next/swc-darwin-arm64 | 16.4.3 | MIT |
-| @next/swc-darwin-x64 | 16.4.3 | MIT |
-| @next/swc-linux-arm64-gnu | 16.4.3 | MIT |
-| @next/swc-linux-arm64-musl | 16.4.3 | MIT |
-| @next/swc-linux-x64-gnu | 16.4.3 | MIT |
-| @next/swc-linux-x64-musl | 16.4.3 | MIT |
-| @next/swc-win32-arm64-msvc | 16.4.3 | MIT |
-| @next/swc-win32-x64-msvc | 16.4.3 | MIT |
+| @next/env | 16.4.6 | MIT |
+| @next/swc-darwin-arm64 | 16.4.6 | MIT |
+| @next/swc-darwin-x64 | 16.4.6 | MIT |
+| @next/swc-linux-arm64-gnu | 16.4.6 | MIT |
+| @next/swc-linux-arm64-musl | 16.4.6 | MIT |
+| @next/swc-linux-x64-gnu | 16.4.6 | MIT |
+| @next/swc-linux-x64-musl | 16.4.6 | MIT |
+| @next/swc-win32-arm64-msvc | 16.4.6 | MIT |
+| @next/swc-win32-x64-msvc | 16.4.6 | MIT |
 | @noble/hashes | 2.4.0 | MIT |
 | @nodable/entities | 3.1.0 | MIT |
 | @node-rs/argon2 | 2.2.2 | MIT |
@@ -240,6 +242,7 @@ Resumen: MIT (269) · Apache-2.0 (32) · ISC (27) · BSD-3-Clause (16) · LGPL-3
 | debug | 4.4.3 | MIT |
 | decamelize | 1.2.0 | MIT |
 | decimal.js-light | 2.5.1 | MIT |
+| detect-libc | 2.1.2 | Apache-2.0 |
 | detect-node-es | 1.1.0 | MIT |
 | dijkstrajs | 1.0.3 | MIT |
 | dingbat-to-unicode | 1.0.2 | BSD-2-Clause |
@@ -250,7 +253,7 @@ Resumen: MIT (269) · Apache-2.0 (32) · ISC (27) · BSD-3-Clause (16) · LGPL-3
 | eventemitter3 | 5.0.4 | MIT |
 | extend | 3.0.2 | MIT |
 | fast-xml-builder | 1.3.1 | MIT |
-| fast-xml-parser | 5.11.2 | MIT |
+| fast-xml-parser | 5.12.0 | MIT |
 | fetch-blob | 3.2.0 | MIT |
 | fflate | 0.8.3 | MIT |
 | find-up | 4.1.0 | MIT |
@@ -270,7 +273,7 @@ Resumen: MIT (269) · Apache-2.0 (32) · ISC (27) · BSD-3-Clause (16) · LGPL-3
 | inherits | 2.0.4 | ISC |
 | internmap | 2.0.3 | ISC |
 | is-fullwidth-code-point | 3.0.0 | MIT |
-| is-unsafe | 2.0.2 | MIT |
+| is-unsafe | 2.0.3 | MIT |
 | isarray | 1.0.0 | MIT |
 | jose | 6.2.12 | MIT |
 | json-bigint | 1.0.0 | MIT |
@@ -288,7 +291,7 @@ Resumen: MIT (269) · Apache-2.0 (32) · ISC (27) · BSD-3-Clause (16) · LGPL-3
 | minimist | 1.2.8 | MIT |
 | ms | 2.1.3 | MIT |
 | nanoid | 3.3.20 | MIT |
-| next | 16.4.3 | MIT |
+| next | 16.4.6 | MIT |
 | next-auth | 5.0.0-beta.32 | ISC |
 | next-themes | 0.4.6 | MIT |
 | node-domexception | 1.0.0 | MIT |
@@ -365,7 +368,7 @@ Resumen: MIT (269) · Apache-2.0 (32) · ISC (27) · BSD-3-Clause (16) · LGPL-3
 | string_decoder | 1.1.1 | MIT |
 | string-width | 4.2.3 | MIT |
 | strip-ansi | 6.0.1 | MIT |
-| strnum | 2.4.2 | MIT |
+| strnum | 2.5.1 | MIT |
 | styled-jsx | 5.1.6 | MIT |
 | tagged-tag | 1.0.0 | MIT |
 | tailwind-merge | 3.7.0 | MIT |
@@ -387,7 +390,7 @@ Resumen: MIT (269) · Apache-2.0 (32) · ISC (27) · BSD-3-Clause (16) · LGPL-3
 | web-streams-polyfill | 3.3.3 | MIT |
 | which-module | 2.0.1 | ISC |
 | wrap-ansi | 6.2.0 | MIT |
-| ws | 8.22.0 | MIT |
+| ws | 8.23.1 | MIT |
 | xml-naming | 0.3.0 | MIT |
 | xmlbuilder | 10.1.1 | MIT |
 | xtend | 4.0.2 | MIT |

@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/client-api";
 import { sendOrQueue } from "@/lib/offline/outbox";
 import { formatNum } from "@/lib/format";
+import { attribution, isLabSource, LAB_BADGE } from "@/lib/nutrition/reference/sources";
 import { sortRecentsForMeal, type RecentFood } from "@/lib/nutrition/recent-foods-rank";
 
 interface Food {
@@ -31,6 +32,16 @@ interface Food {
   carbsPer100g: number | null;
   fatPer100g: number | null;
   nutriScore: string | null;
+  /** NC1B: fuente (openfoodfacts | own | ciqual | usda), versión importada y nombre original de los de laboratorio */
+  source?: string | null;
+  sourceVersion?: string | null;
+  originalName?: string | null;
+  nameStatus?: string | null;
+}
+
+/** Insignia solo para CIQUAL y USDA (nunca OFF, propios ni recetas). */
+function LabBadge() {
+  return <span className="inline-block rounded-sm border border-primary/40 px-1.5 text-xs font-medium text-foreground">{LAB_BADGE}</span>;
 }
 
 function useDebounced<T>(value: T, ms: number) {
@@ -181,6 +192,14 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
               <div className="text-xs text-muted-foreground">
                 {picked.brand ?? (custom ? "Manual" : "—")} · {formatNum(picked.kcalPer100g)} kcal/100 g{picked.nutriScore ? ` · Nutri-Score ${picked.nutriScore}` : ""}
               </div>
+              {isLabSource(picked.source) ? (
+                <div className="mt-1 grid gap-0.5 text-xs text-muted-foreground" data-testid="lab-source">
+                  <LabBadge />
+                  <span>{attribution(picked.source, picked.sourceVersion)}</span>
+                  {picked.originalName && picked.originalName !== picked.name ? <span>Nombre original: {picked.originalName}</span> : null}
+                  {picked.nameStatus === "draft" ? <span>Nombre traducido automáticamente (pendiente de revisión)</span> : null}
+                </div>
+              ) : null}
             </div>
             <Field label="Cantidad">
               <Stepper label="Cantidad en gramos" value={grams} onChange={setGrams} step={10} max={5000} suffix="g" />
@@ -326,7 +345,7 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
                         <button type="button" onClick={() => pick(r)} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left hover:bg-accent">
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-medium">{r.name}</span>
-                            <span className="block truncate text-xs text-muted-foreground">{r.brand ?? "—"}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{isLabSource(r.source) ? <LabBadge /> : (r.brand ?? "—")}</span>
                           </span>
                           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.kcalPer100g != null ? `${formatNum(r.kcalPer100g)} kcal` : "s/d"}</span>
                         </button>
