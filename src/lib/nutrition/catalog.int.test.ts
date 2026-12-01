@@ -54,6 +54,7 @@ describe.skipIf(!HAS_DB)("catálogo de alimentos v1.10 (BD real)", () => {
     sodiumPer100g: 240,
     potassiumPer100g: null,
     nutriScore: "A",
+    nutrients: {},
   });
 
   it("sincroniza por páginas, espera entre peticiones, se reanuda y no repite la semana siguiente", async () => {

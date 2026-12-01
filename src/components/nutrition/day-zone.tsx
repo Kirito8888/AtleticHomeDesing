@@ -15,10 +15,36 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ZoneProvider, useZoneData } from "@/components/zone-refresh";
 import { addDays, dateOnly, today, toIsoDay } from "@/lib/dates";
-import { capitalizeFirst, formatDate, formatNum } from "@/lib/format";
+import { capitalizeFirst, formatDate, formatNum, formatTime } from "@/lib/format";
 import { DayTargetSheet } from "@/components/nutrition/day-target-sheet";
 import { CARB_DAY_LABEL } from "@/lib/nutrition/carbs";
 import type { NutritionDayView } from "@/lib/nutrition/day-view";
+import { entryNutrients, formatNutrient, NUTRIENT_GROUPS, NUTRIENT_KEYS, nutrientDef } from "@/lib/nutrition/nutrients";
+
+/** v3.4 NC1 · Nutrientes de una toma (los que trae su alimento); sin ninguno, «sin datos». */
+function EntryNutrients({ entry }: { entry: Parameters<typeof entryNutrients>[0] }) {
+  const n = entryNutrients(entry);
+  const keys = NUTRIENT_KEYS.filter((k) => n[k] != null);
+  if (!keys.length) return <p className="pb-2 text-xs text-muted-foreground">Nutrientes: sin datos (este alimento solo trae kcal y macros).</p>;
+  return (
+    <div className="grid gap-2 pb-2 text-xs">
+      {NUTRIENT_GROUPS.map((g) => {
+        const ks = keys.filter((k) => nutrientDef(k).group === g.id);
+        if (!ks.length) return null;
+        return (
+          <dl key={g.id} className="grid grid-cols-[1fr_auto] gap-x-3" aria-label={g.label}>
+            {ks.map((k) => (
+              <div key={k} className="contents">
+                <dt className="text-muted-foreground">{nutrientDef(k).label}</dt>
+                <dd className="tabular-nums">{formatNutrient(n[k]!, nutrientDef(k).unit)}</dd>
+              </div>
+            ))}
+          </dl>
+        );
+      })}
+    </div>
+  );
+}
 
 /** Zona de `/nutrition` (O16): todo lo que cambia al registrar o quitar; se recarga con `GET /api/nutrition/day-view`. */
 export function NutritionDayZone({ initial, date, showIron }: { initial: NutritionDayView; date: string; showIron: boolean }) {
@@ -71,7 +97,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
             [
               ["Energía", totals.kcal, day.goal?.kcal, "kcal"],
               ["Proteína", totals.proteinG, day.goal?.proteinG, "g"],
-              ["Hidratos", totals.carbsG, day.goal?.carbsG, "g"],
+              ["Hidratos (netos)", totals.carbsG, day.goal?.carbsG, "g"],
               ["Grasa", totals.fatG, day.goal?.fatG, "g"],
             ] as const
           ).map(([label, value, goal, unit]) => (
@@ -88,6 +114,28 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
               {goal ? <Progress value={(value / goal) * 100} aria-label={label} /> : null}
             </div>
           ))}
+          <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm sm:col-span-2">
+            {(
+              [
+                ["Azúcar", day.extra.sugarsG, "day-sugars"],
+                ["Fibra", day.extra.fiberG, "day-fiber"],
+              ] as const
+            ).map(([label, x, id]) => (
+              <div key={id} className="flex gap-1" data-testid={id}>
+                <dt>{label}</dt>
+                <dd className="tabular-nums">
+                  {x.value == null ? (
+                    <span className="text-muted-foreground">sin datos</span>
+                  ) : (
+                    <>
+                      <span className="font-semibold">{formatNum(x.value)} g</span>
+                      {x.known < x.of ? <span className="text-xs text-muted-foreground"> (en {x.known} de {x.of})</span> : null}
+                    </>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
           {!day.goal ? <p className="text-xs text-muted-foreground sm:col-span-2">Define tu objetivo diario en Ajustes para ver el progreso.</p> : null}
         </CardContent>
       </Card>
@@ -139,14 +187,21 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                     {list.map((e) => {
                       const name = e.foodProduct?.name ?? e.customName ?? "Alimento";
                       return (
-                        <li key={e.id} className="flex items-center gap-2 text-sm">
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate">{name}</div>
-                            <div className="text-xs text-muted-foreground tabular-nums">
-                              {formatNum(e.quantityG, 1)} g · P {formatNum(e.proteinG)} · H {formatNum(e.carbsG)} · G {formatNum(e.fatG)}
-                            </div>
-                          </div>
-                          <span className="shrink-0 tabular-nums">{Math.round(e.kcal)}</span>
+                        <li key={e.id} className="flex items-start gap-2 text-sm">
+                          <details className="group min-w-0 flex-1" data-testid="entry-nutrients">
+                            <summary className="min-h-11 cursor-pointer list-none py-1 [&::-webkit-details-marker]:hidden">
+                              <div className="truncate">
+                                {e.eatenAt ? <span className="text-muted-foreground tabular-nums">{formatTime(e.eatenAt)} · </span> : null}
+                                {name}
+                              </div>
+                              <div className="text-xs text-muted-foreground tabular-nums">
+                                {formatNum(e.quantityG, 1)} g · P {formatNum(e.proteinG)} · H {formatNum(e.carbsG)} · G {formatNum(e.fatG)}
+                              </div>
+                              <span className="sr-only">Ver nutrientes</span>
+                            </summary>
+                            <EntryNutrients entry={e} />
+                          </details>
+                          <span className="shrink-0 py-1 tabular-nums">{Math.round(e.kcal)}</span>
                           {showIron ? <IronToggle id={e.id} name={name} initial={e.ironRich} /> : null}
                           <DeleteEntry id={e.id} name={name} />
                         </li>

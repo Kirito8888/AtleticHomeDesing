@@ -1,7 +1,9 @@
 import "server-only";
 
+import { Prisma } from "@/generated/prisma/client";
 import type { MealType } from "@/generated/prisma/enums";
 import { ApiError } from "@/lib/api";
+import { foodNutrients, legacyEntryColumns, scaleNutrients } from "@/lib/nutrition/nutrients";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
@@ -19,16 +21,19 @@ const copyFields = {
   fiberG: true,
 } as const;
 
+/** v3.4 NC1 · Al copiar una toma se copia también su foto de nutrientes (la hora no: es otro día). */
+const copyEntryFields = { ...copyFields, sugarsG: true, nutrients: true, ironMg: true, calciumMg: true, vitDUg: true, b12Ug: true, magnesiumMg: true, sodiumMg: true, potassiumMg: true } as const;
+
 /** Copia las entradas de una comida de `fromDay` a `toDay` (p. ej. "repetir el desayuno de ayer"). */
 export async function copyMeal(userId: string, fromDay: string, toDay: string, mealType: MealType, toMealType = mealType) {
   const entries = await prisma.macros.findMany({
     where: { userId, date: dateOnly(fromDay), mealType },
     orderBy: { createdAt: "asc" },
-    select: copyFields,
+    select: copyEntryFields,
   });
   if (!entries.length) throw new ApiError(404, "No hay nada registrado en esa comida");
   const { count } = await prisma.macros.createMany({
-    data: entries.map((e) => ({ ...e, userId, date: dateOnly(toDay), mealType: toMealType })),
+    data: entries.map((e) => ({ ...e, nutrients: e.nutrients ?? Prisma.DbNull, userId, date: dateOnly(toDay), mealType: toMealType })),
   });
   return { copied: count };
 }
@@ -63,14 +68,17 @@ export async function saveMealTemplate(userId: string, name: string, day: string
 
 /** Vuelca una plantilla en `day`, en su toma o en `mealType` si se indica. */
 export async function applyMealTemplate(userId: string, templateId: string, day: string, mealType?: MealType) {
-  const tpl = await prisma.mealTemplate.findFirst({ where: { id: templateId, userId }, include: { items: true } });
+  const tpl = await prisma.mealTemplate.findFirst({ where: { id: templateId, userId }, include: { items: { include: { foodProduct: true } } } });
   if (!tpl) throw new ApiError(404, "Comida favorita no encontrada");
   const target = mealType ?? tpl.mealType ?? "OTHER";
   const { count } = await prisma.macros.createMany({
-    data: tpl.items.map(({ id: _id, templateId: _t, ...item }) => {
+    data: tpl.items.map(({ id: _id, templateId: _t, foodProduct, ...item }) => {
       void _id;
       void _t;
-      return { ...item, userId, date: dateOnly(day), mealType: target };
+      // v3.4 NC1: la plantilla no guarda nutrientes; se sacan del alimento (si sigue existiendo) para la cantidad de la plantilla
+      const n = foodProduct ? scaleNutrients(foodNutrients(foodProduct), item.quantityG) : null;
+      const cols = n ? legacyEntryColumns(n) : null;
+      return { ...item, ...(n && cols ? { ...cols, fiberG: item.fiberG ?? cols.fiberG, ironMg: item.ironMg ?? cols.ironMg, nutrients: n as Prisma.InputJsonValue } : {}), userId, date: dateOnly(day), mealType: target };
     }),
   });
   return { added: count, mealType: target };
