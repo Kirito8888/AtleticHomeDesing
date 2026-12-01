@@ -32,7 +32,7 @@ Escáner de códigos de barras (OFF) · alimentos propios · recetas · agua (`H
 ## Mapa: punto de la lista → bloque
 | Punto | Bloque | | Punto | Bloque |
 |---|---|---|---|---|
-| 1 base verificada | NC1B (CIQUAL + USDA) | | 21 2FA | NC0 (ya existe; falta al cambiar el email) |
+| 1 base verificada | NC1B (CIQUAL + USDA) | | 21 2FA | NC0 (hecho: también al cambiar el email) |
 | 2 micros | NC1 + NC4 | | 22 privacidad | ya existe (política) |
 | 3 netos y azúcar | NC1 | | 29 foto | NC11 (mejora: ingredientes no visibles) |
 | 4 escáner + etiqueta | ya existe + NC3 (foto de la etiqueta) | | 30 asesor | NC11 |
@@ -72,7 +72,7 @@ Mínimo útil si hay que recortar: **NC1 → NC1B → NC2 → NC4 → NC7 → NC
 Para cada bloque: typecheck, lint, tests de lo tocado y su E2E (390 px). Commit y push. Actualizar `docs/estado.md`,
 `CLAUDE.md` (regla fija si el bloque la crea), `doctor.sh` si hay rutas nuevas y la casilla de este fichero.
 
-- [ ] **NC0 · 2FA al cambiar el email (parche).** Si la cuenta tiene 2FA, `POST /api/account/email` pide también el código TOTP o una llave (passkey), además de la contraseña. Mensaje único si falla, sin decir qué parte falló. Test de integración y caso E2E.
+- [x] **NC0 · 2FA al cambiar el email (parche).** Si la cuenta tiene 2FA, `POST /api/account/email` pide también el código TOTP o una llave (passkey), además de la contraseña. Mensaje único si falla, sin decir qué parte falló. Test de integración y caso E2E.
 - [ ] **NC1 · Nutrientes ampliados, netos y hora (esquema; Opus).** Catálogo `nutrients.ts`; `FoodProduct.nutrients`, `Macros.nutrients`, `Macros.sugarsG`, `Macros.eatenAt`; mapeo desde los `nutriments` de OFF (también al re-sincronizar los ya guardados, sin pisar los propios); ayudante de lectura único; regla de netos de la UE; vista de micros que muestra todos los nutrientes con datos y dice «sin datos» (nunca 0) cuando falta. `lib/ai/**` no importa el catálogo de referencias por sexo si deriva de salud. E2E `e2e:nutrientes`.
 - [ ] **NC1B · Importar CIQUAL y USDA (datos de laboratorio).** Script idempotente `scripts/nutrition/import-reference.ts` que descarga los ficheros oficiales en bloque (CIQUAL y USDA Foundation + SR Legacy; nunca páginas web), los mapea al catálogo de NC1 y los guarda en `FoodProduct` con `source = ciqual|usda`, sin código de barras y sin dueña. **Los datos no se suben al repo** (solo un fixture mínimo para tests). Nombres en español: traducción única con la IA local, como borrador revisable y con el nombre original guardado; sin IA local, se queda el nombre original. Búsqueda: primero los genéricos de laboratorio, luego OFF. Atribución visible («Fuente: ANSES-CIQUAL <año>», «Fuente: USDA FoodData Central») en la ficha del alimento, en `/legal` y en `NOTICE`, y `third-party-notices` actualizado. Insignia «datos de laboratorio» solo para estas fuentes. Comando en `doctor.sh`/manual de despliegue para ejecutarlo en el servidor. E2E `e2e:referencia` (con el fixture).
 - [ ] **NC2 · Diario: multiselección, copiar/pegar, hora y menú «+».** Seleccionar varias tomas → copiar, mover a otra comida o día, o borrar (con deshacer). Copiar una comida o un día entero a otra fecha. Hora opcional por toma. Menú «+» único: alimento, escáner, foto, receta, agua, ejercicio, biometría y ayuno (los que existan). Funciona sin red con la bandeja (`clientKey`). E2E `e2e:diario`.

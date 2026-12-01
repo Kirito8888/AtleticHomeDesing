@@ -129,6 +129,20 @@ describe.skipIf(!HAS_DB)("passkeys (BD real)", () => {
     expect(options.authenticatorSelection).toMatchObject({ residentKey: "required", userVerification: "required" });
   });
 
+  it("re-confirmación (cambiar el email): solo vale el reto ligado a la usuaria y con una llave suya", async () => {
+    await expect(pk.reauthOptions(userB)).rejects.toMatchObject({ status: 400 }); // sin llaves
+    const own = await pk.reauthOptions(userA);
+    expect(own.options.allowCredentials?.map((c) => c.id)).toEqual([credId]);
+    // la llave de A no sirve para B, y el reto de A no se puede usar como B
+    expect(await pk.verifyLogin(own.challengeId, assertion(own.options.challenge, { counter: 1000 }), undefined, userB)).toBeNull();
+    // un reto de inicio de sesión (sin dueña) no vale para re-confirmar
+    const anon = await pk.loginOptions();
+    expect(await pk.verifyLogin(anon.challengeId, assertion(anon.options.challenge, { counter: 1000 }), undefined, userA)).toBeNull();
+    // el reto bueno, con la llave de A, confirma a A
+    const ok = await pk.reauthOptions(userA);
+    expect(await pk.verifyLogin(ok.challengeId, assertion(ok.options.challenge, { counter: 1000 }), undefined, userA)).toBe(userA);
+  });
+
   it("listar y borrar: solo las propias; borrar deja rastro en la auditoría", async () => {
     expect((await pk.listPasskeys(userB))).toEqual([]);
     const id = (await pk.listPasskeys(userA))[0].id;

@@ -1,5 +1,6 @@
 "use client";
 
+import { startAuthentication } from "@simplewebauthn/browser";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -83,6 +84,18 @@ export function ChangePasswordForm() {
 
 export function ChangeEmailForm({ email }: { email: string }) {
   const { busy, run } = useAccountAction();
+  async function withPasskey(form: HTMLFormElement) {
+    const f = new FormData(form);
+    try {
+      const res = await fetch("/api/account/reauth-options", { method: "POST" });
+      if (!res.ok) throw new Error("No se pudo confirmar tu identidad");
+      const { challengeId, options } = await res.json();
+      const response = await startAuthentication({ optionsJSON: options });
+      await run("/api/account/email", "POST", { email: str(f, "email"), currentPassword: str(f, "currentPassword"), passkey: { challengeId, response } }, "Email cambiado. Entra con el nuevo.");
+    } catch {
+      toast.error("No se pudo confirmar tu identidad");
+    }
+  }
   return (
     <form
       className="grid gap-3"
@@ -92,7 +105,7 @@ export function ChangeEmailForm({ email }: { email: string }) {
         await run(
           "/api/account/email",
           "POST",
-          { email: str(f, "email"), currentPassword: str(f, "currentPassword") },
+          { email: str(f, "email"), currentPassword: str(f, "currentPassword"), code: str(f, "code") || undefined },
           "Email cambiado. Entra con el nuevo.",
         );
       }}
@@ -103,8 +116,14 @@ export function ChangeEmailForm({ email }: { email: string }) {
       <Field label="Contraseña actual" htmlFor="email-pw">
         <Input id="email-pw" name="currentPassword" type="password" autoComplete="current-password" required />
       </Field>
+      <Field label="Código de dos pasos" htmlFor="email-code" hint="Solo si tienes la verificación en dos pasos activada: código de la app o de recuperación.">
+        <Input id="email-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={20} />
+      </Field>
       <Button type="submit" variant="outline" disabled={busy}>
         Cambiar email
+      </Button>
+      <Button type="button" variant="ghost" disabled={busy} onClick={(e) => void withPasskey(e.currentTarget.form!)}>
+        Confirmar con llave de acceso
       </Button>
     </form>
   );

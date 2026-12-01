@@ -46,7 +46,7 @@ async function newPage() {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`pageerror ${page.url()}: ${e.message}`));
   page.on("console", (m) => {
-    if (m.type() === "error" && !/404/.test(m.text())) errors.push(`console ${page.url()}: ${m.text()}`);
+    if (m.type() === "error" && !/404/.test(m.text()) && !(/\/settings/.test(page.url()) && /403/.test(m.text()))) errors.push(`console ${page.url()}: ${m.text()}`);
   });
   return page;
 }
@@ -309,12 +309,38 @@ await b.waitForFunction(async () => Boolean(await caches.match("/finance")), nul
     if (!(await a.getByText(t).count())) fail(`falta "${t}" en la actividad reciente`);
   }
 
+  // Cambiar el email con 2FA: contraseña + código. Mismo mensaje si falla la contraseña, el código o falta el código
+  execFileSync("psql", [process.env.DATABASE_URL.replace(/\?.*/, ""), "-qc", 'truncate "RateLimitHit"'], { stdio: "ignore" }); // los cubos de contraseña/2FA ya se gastaron antes
+  const email2 = `chg-${email}`;
+  const tryChange = async (pw, code) => {
+    await go(a, "/settings");
+    await a.fill("#email-new", email2);
+    await a.fill("#email-pw", pw);
+    await a.fill("#email-code", code);
+    await a.getByRole("button", { name: "Cambiar email", exact: true }).click();
+    await a.waitForTimeout(800);
+    return (await a.locator("[data-sonner-toast]").allTextContents()).join(" | ");
+  };
+  const msgs = [await tryChange(password, ""), await tryChange(password, "000000"), await tryChange("contraseña-mal", codes[2])];
+  for (const m of msgs) if (!m.includes("No se pudo confirmar tu identidad")) fail(`cambio de email con 2FA incompleto sin el mensaje único: ${m}`);
+  if (/\/login/.test(a.url())) fail("un cambio de email rechazado cerró la sesión");
+  await tryChange(password, codes[2]); // código de recuperación válido: cambia y cierra sesiones
+  await a.waitForURL(/\/login/, { timeout: 10000 }).catch(() => fail("el cambio de email con 2FA correcto no cerró la sesión"));
+
   // Recuperación por terminal: desactiva el 2FA y cierra las sesiones
-  adminCli("disable-2fa", email);
+  adminCli("disable-2fa", email2);
   await go(a, "/settings");
   if (!/\/login/.test(a.url())) fail("disable-2fa debía cerrar las sesiones abiertas");
-  await login(a, email, password);
+  await login(a, email2, password);
   await a.waitForURL((u) => !u.pathname.startsWith("/login")); // ya sin código
+  // Sin 2FA basta la contraseña: vuelve al email original
+  await go(a, "/settings");
+  await a.fill("#email-new", email);
+  await a.fill("#email-pw", password);
+  await a.getByRole("button", { name: "Cambiar email", exact: true }).click();
+  await a.waitForURL(/\/login/, { timeout: 10000 }).catch(() => fail("sin 2FA el cambio de email solo con contraseña no funcionó"));
+  await login(a, email, password);
+  await a.waitForURL((u) => !u.pathname.startsWith("/login"));
   log("2FA: QR, código, rechazo de erróneos y reutilizados, recuperación de un solo uso, auditoría y disable-2fa");
 }
 
@@ -367,6 +393,7 @@ await b.waitForFunction(async () => Boolean(await caches.match("/finance")), nul
 
 // 8. Borrar cuenta
 {
+  execFileSync("psql", [process.env.DATABASE_URL.replace(/\?.*/, ""), "-qc", 'truncate "RateLimitHit"'], { stdio: "ignore" }); // el cubo de contraseña lo gastó el cambio de email
   await go(a, "/settings");
   await a.fill("#del-pw", password);
   await a.fill("#del-confirm", "ELIMINAR");

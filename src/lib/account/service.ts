@@ -6,6 +6,9 @@ import path from "node:path";
 
 import { ApiError } from "@/lib/api";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { verifyLogin } from "@/lib/auth/passkey";
+import { verifySecondFactor } from "@/lib/security/totp";
+import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { env } from "@/lib/env";
 import { getCycle } from "@/lib/health/cycle-service";
 import { prisma } from "@/lib/prisma";
@@ -27,6 +30,17 @@ export async function verifyCurrentPassword(userId: string, password: string): P
   }
 }
 
+async function verifyProof(userId: string, proof: SecondFactorProof): Promise<boolean> {
+  const r = await rateLimitPersistent(`reauth:${userId}`, LIMITS.reauth.limit, LIMITS.reauth.windowMs);
+  if (!r.ok) throw new ApiError(429, "Demasiados intentos. Espera unos minutos.");
+  if (proof.passkey) {
+    return (await verifyLogin(proof.passkey.challengeId, proof.passkey.response, proof.origin, userId)) === userId;
+  }
+  if (!proof.code) return false;
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, totpSecret: true, totpLastStep: true } });
+  return u ? (await verifySecondFactor(u, proof.code)) !== false : false;
+}
+
 /** Cambia la contraseña e invalida todas las sesiones abiertas (incluida la actual). */
 export async function changePassword(userId: string, currentPassword: string, newPassword: string, ctx: AuditContext = {}) {
   await verifyCurrentPassword(userId, currentPassword);
@@ -37,8 +51,31 @@ export async function changePassword(userId: string, currentPassword: string, ne
   await recordEvent(userId, "PASSWORD_CHANGED", ctx);
 }
 
-export async function changeEmail(userId: string, currentPassword: string, email: string, ctx: AuditContext = {}) {
-  await verifyCurrentPassword(userId, currentPassword);
+/** Mensaje único al cambiar el email con 2FA: no dice si falló la contraseña o el segundo factor. */
+export const REAUTH_FAILED = "No se pudo confirmar tu identidad";
+
+export type SecondFactorProof = { code?: string; passkey?: { challengeId: string; response: AuthenticationResponseJSON }; origin?: string };
+
+/** ¿Tiene la cuenta segundo factor (TOTP o llaves de acceso)? */
+export async function hasSecondFactor(userId: string): Promise<boolean> {
+  const [u, keys] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { totpEnabledAt: true } }),
+    prisma.passkey.count({ where: { userId } }),
+  ]);
+  return u?.totpEnabledAt != null || keys > 0;
+}
+
+/**
+ * Cambia el email. Sin 2FA basta la contraseña. Con 2FA exige además un código TOTP (o de recuperación)
+ * o una llave de acceso; cualquier fallo da el mismo 403 (`REAUTH_FAILED`), sin decir qué parte falló.
+ */
+export async function changeEmail(userId: string, currentPassword: string, email: string, ctx: AuditContext = {}, proof: SecondFactorProof = {}) {
+  if (await hasSecondFactor(userId)) {
+    const ok = await verifyCurrentPassword(userId, currentPassword).then(() => true, (e) => (e instanceof ApiError && e.status === 403 ? false : Promise.reject(e)));
+    if (!ok || !(await verifyProof(userId, proof))) throw new ApiError(403, REAUTH_FAILED);
+  } else {
+    await verifyCurrentPassword(userId, currentPassword);
+  }
   const taken = await prisma.user.findFirst({ where: { email, NOT: { id: userId } }, select: { id: true } });
   if (taken) throw new ApiError(409, "Ese email no está disponible");
   const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });

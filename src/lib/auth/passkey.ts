@@ -108,13 +108,30 @@ export async function loginOptions(requestOrigin?: string) {
   return { challengeId: id, options };
 }
 
-/** Comprueba la firma de la llave y devuelve el usuario dueño (o null). */
-export async function verifyLogin(challengeId: string, response: AuthenticationResponseJSON, requestOrigin?: string) {
+/** Reto para volver a confirmar una operación sensible (p. ej. cambiar el email): ligado a la usuaria y solo con sus llaves. */
+export async function reauthOptions(userId: string, requestOrigin?: string) {
+  const { rpID } = relyingParty(requestOrigin);
+  const keys = await prisma.passkey.findMany({ where: { userId }, select: { credentialId: true, transports: true } });
+  if (!keys.length) throw new ApiError(400, "No hay llaves de acceso en la cuenta");
+  const options = await generateAuthenticationOptions({
+    rpID,
+    userVerification: "required",
+    allowCredentials: keys.map((k) => ({ id: k.credentialId, transports: k.transports as AuthenticatorTransportFuture[] })),
+  });
+  const { id } = await saveChallenge("LOGIN", options.challenge, userId);
+  return { challengeId: id, options };
+}
+
+/**
+ * Comprueba la firma de la llave y devuelve el usuario dueño (o null).
+ * Con `expectedUserId` (re-confirmación) el reto debe ser de esa usuaria y la llave también.
+ */
+export async function verifyLogin(challengeId: string, response: AuthenticationResponseJSON, requestOrigin?: string, expectedUserId?: string) {
   const { rpID, origin } = relyingParty(requestOrigin);
-  const expectedChallenge = await takeChallenge(challengeId, "LOGIN", null).catch(() => null);
+  const expectedChallenge = await takeChallenge(challengeId, "LOGIN", expectedUserId ?? null).catch(() => null);
   if (!expectedChallenge) return null;
   const pk = await prisma.passkey.findUnique({ where: { credentialId: response.id } });
-  if (!pk) return null;
+  if (!pk || (expectedUserId && pk.userId !== expectedUserId)) return null;
   const v = await verifyAuthenticationResponse({
     response,
     expectedChallenge,
