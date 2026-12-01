@@ -53,7 +53,8 @@ for (let i = 2; i < 9; i++) psql(`insert into "FoodProduct" (id, barcode, name, 
 // 1 · Anotar los dos desde la búsqueda
 await page.goto(B + "/nutrition");
 for (const name of [vit, bare]) {
-  await page.getByRole("button", { name: "Alimento" }).first().click();
+  await page.getByTestId("add-menu").click();
+  await page.getByRole("button", { name: "Alimento" }).click();
   await page.getByRole("tab", { name: "Buscar" }).click();
   await page.getByLabel("Buscar alimento").fill(tok);
   await page.getByRole("button", { name: new RegExp(name) }).click();

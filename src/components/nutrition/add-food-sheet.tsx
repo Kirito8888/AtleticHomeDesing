@@ -53,9 +53,19 @@ function useDebounced<T>(value: T, ms: number) {
   return v;
 }
 
-export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, triggerClassName }: { date: string; menus?: MealTemplateSummary[]; recents?: RecentFood[]; triggerLabel?: string; triggerClassName?: string }) {
+type AddTab = "menus" | "recents" | "search";
+
+/**
+ * Con `open`/`onOpenChange` lo controla el menú «+» del diario (sin botón propio); sin ellos lleva su botón (p. ej. «Hoy»).
+ * `initialMode`/`initialTab` dicen por dónde se abre (escáner, menús…).
+ */
+export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, triggerClassName, open: openProp, onOpenChange, initialMode = "search", initialTab }: { date: string; menus?: MealTemplateSummary[]; recents?: RecentFood[]; triggerLabel?: string; triggerClassName?: string; open?: boolean; onOpenChange?: (o: boolean) => void; initialMode?: "search" | "scan"; initialTab?: AddTab }) {
   const refresh = useZoneRefresh();
-  const [open, setOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const [openState, setOpenState] = useState(false);
+  const open = controlled ? openProp : openState;
+  const setOpen = (o: boolean) => (controlled ? onOpenChange?.(o) : setOpenState(o));
+  const [time, setTime] = useState("");
   const [meal, setMeal] = useState<string>(defaultMeal);
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim(), 450);
@@ -68,7 +78,8 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
   const [grams, setGrams] = useState<number | null>(100);
   const [busy, setBusy] = useState(false);
   // Escanear y «a mano» son vías secundarias dentro de «Buscar» (una sola acción principal por vista).
-  const [mode, setMode] = useState<"search" | "scan" | "manual">("search");
+  const [mode, setMode] = useState<"search" | "scan" | "manual">(initialMode);
+  const [tab, setTab] = useState<AddTab | null>(null);
   const sortedMenus = sortForMeal(menus, meal);
   const sortedRecents = sortRecentsForMeal(recents, meal);
 
@@ -147,11 +158,12 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
   async function add(body: Record<string, unknown>) {
     setBusy(true);
     try {
-      const r = await sendOrQueue("/api/nutrition/entries", { date, mealType: meal, ...body }, `Comida: ${String(body.customName ?? picked?.name ?? "alimento")}`, "POST", { idempotent: true });
+      const r = await sendOrQueue("/api/nutrition/entries", { date, mealType: meal, ...(time ? { time } : {}), ...body }, `Comida: ${String(body.customName ?? picked?.name ?? "alimento")}`, "POST", { idempotent: true });
       toast.success(r === "queued" ? "Sin conexión: se añadirá al volver la cobertura" : "Añadido");
       setPicked(null);
       setCustom(null);
       setMode("search");
+      setTime("");
       setOpen(false);
       if (r === "sent") refresh();
     } catch (e) {
@@ -164,12 +176,14 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
   const f = (k: FormData, n: string) => Number(String(k.get(n) ?? "0").replace(",", ".")) || 0;
 
   return (
-    <Sheet open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setPicked(null); setCustom(null); setMode("search"); } }}>
-      <SheetTrigger asChild>
-        <Button size={triggerClassName ? "default" : "sm"} className={triggerClassName}>
-          <Plus /> {triggerLabel ?? "Alimento"}
-        </Button>
-      </SheetTrigger>
+    <Sheet open={open} onOpenChange={(o) => { setOpen(o); if (o) { setMode(initialMode); setTab(initialTab ?? null); } else { setPicked(null); setCustom(null); setMode("search"); } }}>
+      {controlled ? null : (
+        <SheetTrigger asChild>
+          <Button size={triggerClassName ? "default" : "sm"} className={triggerClassName}>
+            <Plus /> {triggerLabel ?? "Alimento"}
+          </Button>
+        </SheetTrigger>
+      )}
       <SheetContent>
         <SheetHeader>
           <SheetTitle>Añadir alimento</SheetTitle>
@@ -183,6 +197,9 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
               </option>
             ))}
           </Select>
+        </Field>
+        <Field label="Hora (opcional)" htmlFor="meal-time">
+          <Input id="meal-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         </Field>
 
         {picked ? (
@@ -220,7 +237,7 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
             </div>
           </div>
         ) : (
-          <Tabs defaultValue={recents.length ? "recents" : menus.length ? "menus" : "search"}>
+          <Tabs value={tab ?? (recents.length ? "recents" : menus.length ? "menus" : "search")} onValueChange={(v) => setTab(v as AddTab)}>
             <TabsList className="h-auto min-h-11 w-full">
               <TabsTrigger value="menus" className="min-h-11">Menús</TabsTrigger>
               <TabsTrigger value="recents" className="min-h-11">Recientes</TabsTrigger>

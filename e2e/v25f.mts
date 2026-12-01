@@ -138,7 +138,8 @@ log("fechas y cifras en formato español");
   // Otro día (sin registros): «+ Alimento» → toma Cena → pestaña Menús → un toque vuelca todo.
   const empty = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date(Date.now() + 5 * 864e5));
   await page.goto(`${B}/nutrition?date=${empty}`);
-  await page.getByRole("button", { name: /Alimento/ }).first().click();
+  await page.getByTestId("add-menu").click();
+  await page.getByRole("dialog").getByRole("button", { name: /Alimento/ }).click();
   await page.getByRole("dialog").getByLabel("Comida").selectOption("DINNER");
   await page.getByRole("tab", { name: "Menús" }).click();
   errors.push(...(await a11y(page, "menús en añadir alimento")));
@@ -153,7 +154,8 @@ log("menús de comidas: guardar, cargar en una toma y desde «+ Alimento» en un
 {
   const empty = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date(Date.now() + 8 * 864e5));
   await page.goto(`${B}/nutrition?date=${empty}`);
-  await page.getByRole("button", { name: /Alimento/ }).first().click();
+  await page.getByTestId("add-menu").click();
+  await page.getByRole("dialog").getByRole("button", { name: /Alimento/ }).click();
   const dlg = page.getByRole("dialog");
   await dlg.getByRole("heading", { name: "Recientes / Habituales" }).waitFor();
   errors.push(...(await a11y(page, "recientes en añadir alimento")));
@@ -193,7 +195,8 @@ log("recientes: lista en «+ Alimento» y alta con la cantidad habitual en un to
   await page.getByTestId("nutrition-today").tap();
   await page.waitForURL((u) => u.pathname === "/nutrition" && !u.search);
   // «+ Alimento»: pestañas Menús / Recientes / Buscar; una sola acción rellena visible; todo ≥ 44 px
-  await page.getByRole("button", { name: /Alimento/ }).first().click();
+  await page.getByTestId("add-menu").click();
+  await page.getByRole("dialog").getByRole("button", { name: /Alimento/ }).click();
   const dlg = page.getByRole("dialog");
   const tabs = await dlg.getByRole("tab").allInnerTexts();
   if (tabs.join("|") !== "Menús|Recientes|Buscar") errors.push(`«+ Alimento»: pestañas «${tabs.join("|")}»`);

@@ -14,7 +14,7 @@ import { SESSION_SNAPSHOT_INCLUDE, sessionInputFromSnapshot } from "./session-sn
  * recalculan TSS, marcas y carga). Los justificantes cifrados se quedan en disco hasta vaciar.
  */
 export const TRASH_DAYS = 7;
-type Kind = "SESSION" | "MEAL" | "TRANSACTION";
+type Kind = "SESSION" | "MEAL" | "MEALS" | "TRANSACTION";
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -33,6 +33,17 @@ export async function trashMeal(userId: string, id: string) {
   const item = await prisma.trashItem.create({ data: { userId, kind: "MEAL", label: `${foodProduct?.name ?? m.customName ?? "Comida"} · ${fmt(m.date)}`, data: json(row) }, select: { id: true } });
   await prisma.macros.delete({ where: { id } });
   return item;
+}
+
+/** v3.4 NC2 · Varias tomas del diario en una sola entrada de la papelera (un «Deshacer» las recupera todas). */
+export async function trashMeals(userId: string, ids: string[]) {
+  return prisma.$transaction(async (tx) => {
+    const rows = await tx.macros.findMany({ where: { userId, id: { in: ids } }, orderBy: { createdAt: "asc" } });
+    if (!rows.length) throw new ApiError(404, "Entradas no encontradas");
+    const item = await tx.trashItem.create({ data: { userId, kind: "MEALS", label: `${rows.length} ${rows.length === 1 ? "toma" : "tomas"} · ${fmt(rows[0].date)}`, data: json(rows) }, select: { id: true } });
+    await tx.macros.deleteMany({ where: { userId, id: { in: rows.map((r) => r.id) } } });
+    return item;
+  });
 }
 
 export async function trashTransaction(userId: string, id: string) {
@@ -66,6 +77,15 @@ async function restoreMeal(userId: string, m: Row) {
   await prisma.macros.create({ data: { ...(m as Prisma.MacrosUncheckedCreateInput), nutrients: (m.nutrients as Prisma.InputJsonValue | null) ?? Prisma.DbNull, userId, foodProductId: product ? String(m.foodProductId) : null } });
 }
 
+async function restoreMeals(userId: string, rows: Row[]) {
+  const ids = rows.map((r) => String(r.id));
+  if (await prisma.macros.count({ where: { id: { in: ids } } })) throw new ApiError(409, "Alguna de esas tomas ya existe");
+  const products = new Set((await prisma.foodProduct.findMany({ where: { id: { in: rows.map((r) => r.foodProductId).filter(Boolean).map(String) } }, select: { id: true } })).map((p) => p.id));
+  await prisma.macros.createMany({
+    data: rows.map((m) => ({ ...(m as Prisma.MacrosUncheckedCreateInput), nutrients: (m.nutrients as Prisma.InputJsonValue | null) ?? Prisma.DbNull, userId, foodProductId: m.foodProductId && products.has(String(m.foodProductId)) ? String(m.foodProductId) : null })),
+  });
+}
+
 async function restoreTransaction(userId: string, t: Row) {
   const { postings, receipts, ...row } = t as Row & { postings: Row[]; receipts: Row[] };
   const accounts = await prisma.financialAccount.count({ where: { userId, id: { in: postings.map((p) => String(p.accountId)) } } });
@@ -90,6 +110,7 @@ export async function restoreTrash(userId: string, id: string) {
   const data = item.data as Row;
   if (item.kind === "SESSION") await restoreSession(userId, data);
   else if (item.kind === "MEAL") await restoreMeal(userId, data);
+  else if (item.kind === "MEALS") await restoreMeals(userId, item.data as unknown as Row[]);
   else await restoreTransaction(userId, data);
   await prisma.trashItem.delete({ where: { id } });
   return { kind: item.kind as Kind, label: item.label };

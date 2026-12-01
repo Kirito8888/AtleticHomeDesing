@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client-api";
 
-const KIND = { SESSION: "Sesión", MEAL: "Comida", TRANSACTION: "Movimiento" } as const;
+const KIND = { SESSION: "Sesión", MEAL: "Comida", MEALS: "Comidas", TRANSACTION: "Movimiento" } as const;
 
 /** v1.8 · Papelera: recuperar lo borrado en los últimos 7 días. */
 export function TrashList({ items }: { items: Array<{ id: string; kind: string; label: string; deletedAt: string; daysLeft: number }> }) {

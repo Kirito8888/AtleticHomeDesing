@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { api } from "@/lib/client-api";
+import { sendOrQueue } from "@/lib/offline/outbox";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 
 type Meal = keyof typeof MEAL_LABEL;
@@ -74,10 +75,11 @@ export function RepeatYesterday({ date, yesterday }: { date: string; yesterday: 
             variant="outline"
             disabled={busy}
             onClick={() =>
-              run(
-                () => api("/api/nutrition/meals/copy", { body: { fromDate: yesterday.fromDay, toDate: date, mealType: m.mealType } }),
-                `${MEAL_LABEL[m.mealType]} de ayer añadido`,
-              )
+              // v3.4 NC2 · por la bandeja y con clave: sin red se copia al volver, y un doble toque no duplica
+              run(async () => {
+                const r = await sendOrQueue("/api/nutrition/meals/copy", { fromDate: yesterday.fromDay, toDate: date, mealType: m.mealType }, `Repetir ${MEAL_LABEL[m.mealType].toLowerCase()} de ayer`, "POST", { idempotent: true });
+                if (r === "queued") throw new Error("Sin conexión: se copiará al volver la cobertura");
+              }, `${MEAL_LABEL[m.mealType]} de ayer añadido`)
             }
           >
             <Repeat /> {MEAL_LABEL[m.mealType]} · {m.kcal} kcal

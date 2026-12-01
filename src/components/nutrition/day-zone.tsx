@@ -1,11 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { AddFoodSheet } from "@/components/nutrition/add-food-sheet";
+import { AddMenu } from "@/components/nutrition/add-menu";
+import { BulkBar, EntriesMenu, EntryTime } from "@/components/nutrition/diary-bulk-ui";
 import { DeleteEntry, IronToggle } from "@/components/nutrition/delete-entry";
-import { FoodPhoto } from "@/components/nutrition/food-ai";
 import { LoadTemplate, MenuManager, RepeatYesterday, SaveMealFavorite } from "@/components/nutrition/meal-shortcuts";
 import { MEAL_LABEL } from "@/components/nutrition/meals";
 import { WaterCard } from "@/components/nutrition/water-card";
@@ -16,6 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { ZoneProvider, useZoneData } from "@/components/zone-refresh";
 import { addDays, dateOnly, today, toIsoDay } from "@/lib/dates";
 import { capitalizeFirst, formatDate, formatNum, formatTime } from "@/lib/format";
+import { madridTimeOf } from "@/lib/nutrition/entry-time-client";
 import { DayTargetSheet } from "@/components/nutrition/day-target-sheet";
 import { CARB_DAY_LABEL } from "@/lib/nutrition/carbs";
 import type { NutritionDayView } from "@/lib/nutrition/day-view";
@@ -55,10 +57,16 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
   const next = toIsoDay(addDays(dateOnly(date), 1));
   const isToday = date === toIsoDay(today());
   const meals = Object.keys(MEAL_LABEL) as Array<keyof typeof MEAL_LABEL>;
+  // v3.4 NC2 · selección de tomas (copiar, mover, borrar con deshacer)
+  const [selecting, setSelecting] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const toggle = (ids: string[], on: boolean) => setSel((p) => { const n = new Set(p); for (const i of ids) { if (on) n.add(i); else n.delete(i); } return n; });
+  const startSelect = (ids: string[]) => { setSelecting(true); setSel(new Set(ids)); };
+  const stopSelect = () => { setSelecting(false); setSel(new Set()); };
 
   return (
     <ZoneProvider reload={reload}>
-      <PageHeader title="Nutrición" action={<AddFoodSheet date={date} menus={favorites} recents={recents} />} />
+      <PageHeader title="Nutrición" action={<AddMenu date={date} menus={favorites} recents={recents} />} />
       <div className="mb-4 flex items-center justify-between">
         <Button asChild variant="ghost" size="icon" aria-label="Día anterior">
           <Link href={`?date=${prev}`}>
@@ -165,6 +173,12 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
         <WaterCard date={date} ml={water.ml} target={water.target} hot={water.hot} hasSession={water.hasSession} maxTemp={water.maxTemp} />
       </div>
       <RepeatYesterday date={date} yesterday={yesterday} />
+      {day.entries.length ? (
+        <div className="mb-2 flex items-center justify-end gap-1 text-xs text-muted-foreground">
+          <span>Todo el día</span>
+          <EntriesMenu title="Todo el día" ids={day.entries.map((e) => e.id)} date={date} onSelect={() => startSelect(day.entries.map((e) => e.id))} testId="day-menu" />
+        </div>
+      ) : null}
 
       <div className="grid gap-3">
         {meals
@@ -175,9 +189,13 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
             return (
               <Card key={m} className="gap-2 py-3">
                 <CardHeader className="flex flex-row items-center justify-between px-4">
-                  <CardTitle className="text-sm">{MEAL_LABEL[m]}</CardTitle>
+                  <CardTitle className="flex items-center gap-1 text-sm">
+                    {selecting ? <input type="checkbox" className="size-5" aria-label={`Seleccionar ${MEAL_LABEL[m]}`} checked={list.every((e) => sel.has(e.id))} onChange={(ev) => toggle(list.map((e) => e.id), ev.target.checked)} /> : null}
+                    {MEAL_LABEL[m]}
+                  </CardTitle>
                   <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
                     {Math.round(kcal)} kcal
+                    <EntriesMenu title={MEAL_LABEL[m]} ids={list.map((e) => e.id)} date={date} onSelect={() => startSelect(list.map((e) => e.id))} testId={`meal-menu-${m}`} />
                     <LoadTemplate date={date} mealType={m} templates={favorites} />
                     <SaveMealFavorite date={date} mealType={m} existing={favorites.map((f) => f.name)} />
                   </span>
@@ -188,6 +206,11 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                       const name = e.foodProduct?.name ?? e.customName ?? "Alimento";
                       return (
                         <li key={e.id} className="flex items-start gap-2 text-sm">
+                          {selecting ? (
+                            <label className="grid size-11 shrink-0 place-items-center">
+                              <input type="checkbox" className="size-5" aria-label={`Seleccionar ${name}`} checked={sel.has(e.id)} onChange={(ev) => toggle([e.id], ev.target.checked)} />
+                            </label>
+                          ) : null}
                           <details className="group min-w-0 flex-1" data-testid="entry-nutrients">
                             <summary className="min-h-11 cursor-pointer list-none py-1 [&::-webkit-details-marker]:hidden">
                               <div className="truncate">
@@ -199,11 +222,12 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                               </div>
                               <span className="sr-only">Ver nutrientes</span>
                             </summary>
+                            <EntryTime id={e.id} name={name} initial={e.eatenAt ? madridTimeOf(new Date(e.eatenAt)) : null} />
                             <EntryNutrients entry={e} />
                           </details>
                           <span className="shrink-0 py-1 tabular-nums">{Math.round(e.kcal)}</span>
-                          {showIron ? <IronToggle id={e.id} name={name} initial={e.ironRich} /> : null}
-                          <DeleteEntry id={e.id} name={name} />
+                          {showIron && !selecting ? <IronToggle id={e.id} name={name} initial={e.ironRich} /> : null}
+                          {selecting ? null : <DeleteEntry id={e.id} name={name} />}
                         </li>
                       );
                     })}
@@ -235,7 +259,6 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
               </Link>
             ))}
           </nav>
-          <FoodPhoto date={date} />
           <MenuManager date={date} favorites={favorites} />
         </div>
       </details>
@@ -246,6 +269,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
         </a>{" "}
         (ODbL), © sus colaboradores.
       </p>
+      {selecting ? <BulkBar ids={[...sel]} date={date} onClear={stopSelect} /> : null}
     </ZoneProvider>
   );
 }

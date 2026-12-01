@@ -148,6 +148,7 @@ log("molestia registrada (rodilla, dolor 7)");
 
 // 6. Nutrición manual
 await go(B + "/nutrition");
+await page.getByTestId("add-menu").click();
 await page.getByRole("button", { name: "Alimento" }).click();
 await page.getByRole("tab", { name: "Buscar" }).click();
 await page.getByRole("button", { name: "Añadir a mano" }).click();
@@ -155,7 +156,7 @@ await page.fill("#m-name", "Arroz con pollo"); await page.fill("#m-qty", "350");
 await page.fill("#m-p", "42"); await page.fill("#m-c", "80"); await page.fill("#m-g", "12");
 await page.getByRole("tabpanel").getByRole("button", { name: "Añadir" }).click();
 await toast("Añadido");
-await page.getByText("Arroz con pollo").waitFor();
+await page.getByTestId("entry-nutrients").getByText("Arroz con pollo").waitFor();
 await shot("06-nutrition");
 log("comida manual registrada");
 // Menú: ★ en la toma → Sheet con nombre → se carga de un toque
