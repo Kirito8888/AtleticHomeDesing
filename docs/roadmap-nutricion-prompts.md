@@ -22,6 +22,11 @@ Lee CLAUDE.md y docs/roadmap-nutricion.md (NC0). Si la cuenta tiene 2FA, POST /a
 Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC1. Crea la migración 20271101080000_v3_4_features (antes snapshot.sh). Decisiones ya tomadas en el roadmap: catálogo en código, nutrients Json en FoodProduct y Macros, columnas actuales intactas con un ayudante de lectura único, netos según la UE (nunca restar fibra a OFF), Macros.sugarsG y Macros.eatenAt. Al re-sincronizar con OFF no se pisan los alimentos propios. Donde falte el dato: «sin datos», nunca 0. Terminado = un producto OFF con vitaminas las muestra en /nutrition/micros y en la toma; uno sin ellas dice «sin datos»; azúcar y fibra visibles en el día. E2E nueva: e2e:nutrientes (390 px). No me preguntes salvo bloqueo.
 ```
 
+### NC1B · Importar CIQUAL y USDA (Opus para el plan, Sonnet para implementar)
+```
+Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC1B. Script idempotente que descarga en bloque los ficheros oficiales de CIQUAL (Etalab 2.0) y USDA FoodData Central (Foundation + SR Legacy, CC0), los mapea al catálogo de NC1 y los guarda como FoodProduct source=ciqual|usda, sin dueña ni código. Nada de los datos va al repo: solo un fixture mínimo. Nombres en español con la IA local como borrador revisable (sin ella, el nombre original). En la búsqueda, primero los genéricos de laboratorio. Atribución en la ficha, /legal y NOTICE; licencias al día. Insignia «datos de laboratorio» solo para estas dos fuentes. Ningún coste ni clave de pago. E2E: e2e:referencia. No me preguntes salvo bloqueo.
+```
+
 ### NC2 · Diario: multiselección, copiar/pegar, hora y menú «+»
 ```
 Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC2. Multiselección de tomas (copiar, mover de comida o día, borrar con deshacer), copiar una comida o un día entero a otra fecha, hora opcional por toma (eatenAt de NC1) y un único menú «+» con las entradas que ya existen. Sin red: va por la bandeja con clientKey (no romper v3.2 J). Terminado = en 390 px copio la cena de ayer a hoy en ≤ 3 toques y deshago un borrado múltiple. E2E: e2e:diario. No me preguntes salvo bloqueo.

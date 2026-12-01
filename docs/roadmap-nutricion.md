@@ -8,13 +8,13 @@
 ## Decisiones de la usuaria (01/12/2026)
 | # | Decisión |
 |---|---|
-| D1 | **La base de alimentos sigue siendo OpenFoodFacts** (más los alimentos propios). No se importa CIQUAL, USDA ni BEDCA. Consecuencia aceptada: **nada se presenta como «verificado»**. Los micronutrientes dependen de lo que OFF trae (muchos productos sin datos) y la absorción de calcio (oxalato y fitato) no es viable. |
+| D1 | **Base de alimentos = OpenFoodFacts (productos con código de barras) + CIQUAL + USDA FoodData Central (alimentos genéricos con análisis de laboratorio)**, a condición de que sean gratis (corregida el 01/12/2026: la usuaria primero dijo «solo OFF» y luego aceptó estas dos por ser gratuitas). CIQUAL: Licencia Abierta Etalab 2.0, hay que citar «ANSES-CIQUAL» y la fecha de la tabla. USDA FDC: dominio público (CC0). **Ningún coste:** descarga en bloque oficial, sin claves de pago. **BEDCA, no** (condiciones de reutilización poco claras). Solo lo que viene de CIQUAL o USDA se marca como «datos de laboratorio»; OFF y los alimentos propios nunca. Absorción de calcio: sigue sin ser viable (no hay oxalato ni fitato sistemáticos). |
 | D2 | **Recetas «importadas»: se pega el texto y la IA local hace un borrador.** No se descarga ninguna URL; la regla «nunca scraping» se mantiene. |
 | D3 | Servidor en **v3.2.0** (dato de la usuaria, 01/12/2026). Se empieza con nutrición; E5–E11 de la Suite de entrenadora van después de la Tanda 2. **[Suponiendo]** la respuesta no fijaba el orden; corregir aquí si no era eso. |
 | D4 | **Pro: rol nutricionista, planes de comida a clientas, alérgenos y notas. Sin chat.** |
 
 ## Decisiones de diseño (de Claude; cambiar aquí si la usuaria dice otra cosa)
-- **Nutrientes ampliados:** catálogo en código (`lib/nutrition/nutrients.ts`: clave, nombre, unidad, grupo, clave de OFF y referencia EFSA por sexo, mín/máx) + `FoodProduct.nutrients` y `Macros.nutrients` (JSON por 100 g y foto de la toma). Las columnas actuales (hierro, calcio, etc.) se mantienen por compatibilidad: la lectura va por un único ayudante que combina ambas fuentes. Son unos 45 nutrientes, los que OFF puede traer; la cifra de 92 no es alcanzable con OFF.
+- **Nutrientes ampliados:** catálogo en código (`lib/nutrition/nutrients.ts`: clave, nombre, unidad, grupo, clave de OFF y referencia EFSA por sexo, mín/máx) + `FoodProduct.nutrients` y `Macros.nutrients` (JSON por 100 g y foto de la toma). Las columnas actuales (hierro, calcio, etc.) se mantienen por compatibilidad: la lectura va por un único ayudante que combina ambas fuentes. El catálogo cubre la unión de OFF, CIQUAL y USDA (del orden de 60–90 nutrientes); cada alimento solo muestra los que su fuente trae.
 - **Hidratos netos:** en la UE la etiqueta **ya excluye la fibra** [Seguro]. Atlenza muestra «Hidratos (netos)» tal cual, más azúcar y fibra por separado. **Nunca resta la fibra a datos de OFF de la UE**; solo en alimentos propios con la casilla «la etiqueta incluye la fibra» (etiqueta de EE. UU.).
 - **Hora de cada toma:** `Macros.eatenAt` (opcional). El día sigue siendo el de Madrid (`date`).
 - **Puntuaciones:** deterministas y sin IA. Las de salud femenina y masculina usan **solo la dieta** y el sexo del perfil, **nunca** el ciclo ni la salud cifrada.
@@ -32,12 +32,12 @@ Escáner de códigos de barras (OFF) · alimentos propios · recetas · agua (`H
 ## Mapa: punto de la lista → bloque
 | Punto | Bloque | | Punto | Bloque |
 |---|---|---|---|---|
-| 1 base verificada | descartado (D1); OFF + propios | | 21 2FA | NC0 (ya existe; falta al cambiar el email) |
+| 1 base verificada | NC1B (CIQUAL + USDA) | | 21 2FA | NC0 (ya existe; falta al cambiar el email) |
 | 2 micros | NC1 + NC4 | | 22 privacidad | ya existe (política) |
 | 3 netos y azúcar | NC1 | | 29 foto | NC11 (mejora: ingredientes no visibles) |
 | 4 escáner + etiqueta | ya existe + NC3 (foto de la etiqueta) | | 30 asesor | NC11 |
 | 5 copiar y multiselección | NC2 | | 31 gráficos propios | NC5 |
-| 6 alimentos propios | ya existe + NC3 (todos los nutrientes) | | 32 puntuaciones | NC6 (sin absorción de calcio, D1) |
+| 6 alimentos propios | ya existe + NC3 (todos los nutrientes) | | 32 puntuaciones | NC6 (sin absorción de calcio) |
 | 7 recetas | ya existe | | 33 importar receta | NC3 (texto pegado, D2) |
 | 8 objetivos | ya existe + NC4 (micros) | | 34 recurrentes | NC7 |
 | 9 agua | ya existe | | 35 macros por día | ya existe (NE2) |
@@ -59,14 +59,14 @@ Antes de NC1: **cierre de v3.3** (NE, NE2, E1–E4), para que la migración nuev
 | Tanda | Bloques | Versión propuesta | Migración |
 |---|---|---|---|
 | 0 | NC0 parche 2FA al cambiar el email | parche de v3.3 | no |
-| 1 · Cimientos del diario | NC1, NC2, NC3 | v3.4 | `20271101080000_v3_4_features` (la crea NC1) |
+| 1 · Cimientos del diario | NC1, NC1B, NC2, NC3 | v3.4 | `20271101080000_v3_4_features` (la crea NC1) |
 | 2 · Análisis | NC4, NC5, NC6 | v3.4 | NC4 la amplía si hacen falta objetivos de micros |
 | 3 · Hábitos | NC7, NC8 | v3.5 | `20271201080000_v3_5_features` (la crea NC7) |
 | 4 · Biometría y Apple | NC9, NC10 | v3.5 | la amplían NC9 y NC10 |
 | 5 · IA local y documentos | NC11 | v3.5 | no |
 | 6 · Profesional | NC12, NC13, NC14 | v3.6 | `…_v3_6_features` (la crea NC12) |
 
-Mínimo útil si hay que recortar: **NC1 → NC2 → NC4 → NC7 → NC6** (diario completo, informe, recurrentes y ayuno, puntuaciones).
+Mínimo útil si hay que recortar: **NC1 → NC1B → NC2 → NC4 → NC7 → NC6** (diario completo, informe, recurrentes y ayuno, puntuaciones).
 
 ## Bloques
 Para cada bloque: typecheck, lint, tests de lo tocado y su E2E (390 px). Commit y push. Actualizar `docs/estado.md`,
@@ -74,6 +74,7 @@ Para cada bloque: typecheck, lint, tests de lo tocado y su E2E (390 px). Commit 
 
 - [ ] **NC0 · 2FA al cambiar el email (parche).** Si la cuenta tiene 2FA, `POST /api/account/email` pide también el código TOTP o una llave (passkey), además de la contraseña. Mensaje único si falla, sin decir qué parte falló. Test de integración y caso E2E.
 - [ ] **NC1 · Nutrientes ampliados, netos y hora (esquema; Opus).** Catálogo `nutrients.ts`; `FoodProduct.nutrients`, `Macros.nutrients`, `Macros.sugarsG`, `Macros.eatenAt`; mapeo desde los `nutriments` de OFF (también al re-sincronizar los ya guardados, sin pisar los propios); ayudante de lectura único; regla de netos de la UE; vista de micros que muestra todos los nutrientes con datos y dice «sin datos» (nunca 0) cuando falta. `lib/ai/**` no importa el catálogo de referencias por sexo si deriva de salud. E2E `e2e:nutrientes`.
+- [ ] **NC1B · Importar CIQUAL y USDA (datos de laboratorio).** Script idempotente `scripts/nutrition/import-reference.ts` que descarga los ficheros oficiales en bloque (CIQUAL y USDA Foundation + SR Legacy; nunca páginas web), los mapea al catálogo de NC1 y los guarda en `FoodProduct` con `source = ciqual|usda`, sin código de barras y sin dueña. **Los datos no se suben al repo** (solo un fixture mínimo para tests). Nombres en español: traducción única con la IA local, como borrador revisable y con el nombre original guardado; sin IA local, se queda el nombre original. Búsqueda: primero los genéricos de laboratorio, luego OFF. Atribución visible («Fuente: ANSES-CIQUAL <año>», «Fuente: USDA FoodData Central») en la ficha del alimento, en `/legal` y en `NOTICE`, y `third-party-notices` actualizado. Insignia «datos de laboratorio» solo para estas fuentes. Comando en `doctor.sh`/manual de despliegue para ejecutarlo en el servidor. E2E `e2e:referencia` (con el fixture).
 - [ ] **NC2 · Diario: multiselección, copiar/pegar, hora y menú «+».** Seleccionar varias tomas → copiar, mover a otra comida o día, o borrar (con deshacer). Copiar una comida o un día entero a otra fecha. Hora opcional por toma. Menú «+» único: alimento, escáner, foto, receta, agua, ejercicio, biometría y ayuno (los que existan). Funciona sin red con la bandeja (`clientKey`). E2E `e2e:diario`.
 - [ ] **NC3 · Alimentos propios completos, foto de la etiqueta y receta desde texto.** Formulario con todos los nutrientes del catálogo (plegados por grupo) y la casilla de fibra de EE. UU. Si el código no está en OFF: foto de la etiqueta → IA local → borrador revisable (nada se guarda sin aceptar; la foto no se guarda). Receta desde texto pegado → IA local → borrador con ingredientes enlazados a alimentos. Con `LOCAL_AI_ONLY` y la IA local apagada: 503 con mensaje claro y el formulario manual sigue. E2E `e2e:propios`.
 - [ ] **NC4 · Objetivos de micros, informe de 7 días e historial.** Objetivos por nutriente (por defecto EFSA por sexo; editables; mín./máx.). Informe de los últimos 7 días (media frente a objetivo, días sin registro excluidos y dichos). Cualquier rango de fechas en el historial. Determinista, sin IA. E2E `e2e:informe`.
