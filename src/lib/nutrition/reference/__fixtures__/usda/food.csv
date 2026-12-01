@@ -1,0 +1,5 @@
+"fdc_id","data_type","description","food_category_id","publication_date"
+"900001","sr_legacy_food","Rice, white, long-grain, regular, cooked","20","2019-04-01"
+"900002","foundation_food","Lentils, mature seeds, cooked, boiled","16","2024-10-31"
+"900003","sub_sample_food","Lentils, sub sample","16","2024-10-31"
+"900004","sr_legacy_food","Egg, whole, raw, fresh","1","2019-04-01"

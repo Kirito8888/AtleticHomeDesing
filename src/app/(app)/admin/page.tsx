@@ -3,7 +3,9 @@ import Link from "next/link";
 import { InviteForm, PendingInvitations, UserList } from "@/components/admin/admin-panel";
 import { MetricsCard } from "@/components/admin/metrics-card";
 import { CatalogCard } from "@/components/admin/catalog-card";
+import { ReferenceCard } from "@/components/admin/reference-card";
 import { catalogStatus } from "@/lib/nutrition/catalog-sync";
+import { referenceOverview } from "@/lib/nutrition/reference/names";
 import { metricsSummary } from "@/lib/admin/metrics";
 import { serverStatus } from "@/lib/admin/status";
 import { telegramConfigured } from "@/lib/admin/telegram";
@@ -36,7 +38,7 @@ export default async function AdminPage() {
       </>
     );
   }
-  const [users, invitations, problems, status, catalog] = await Promise.all([listUsersForAdmin(), listInvitations(), checkHealth(), serverStatus(), catalogStatus()]);
+  const [users, invitations, problems, status, catalog, reference] = await Promise.all([listUsersForAdmin(), listInvitations(), checkHealth(), serverStatus(), catalogStatus(), referenceOverview()]);
   const mem = process.memoryUsage();
   const now = new Date();
   return (
@@ -107,6 +109,14 @@ export default async function AdminPage() {
               brands={catalog.brands}
               states={catalog.states.map((s) => ({ brand: s.brand, page: s.page, total: s.total, products: s.products, error: s.error, finishedAt: s.finishedAt?.toISOString() ?? null }))}
             />
+          </CardContent>
+        </Card>
+        <Card className="gap-3 py-4 lg:col-span-2">
+          <CardHeader className="px-4">
+            <CardTitle className="text-base">Alimentos de laboratorio (CIQUAL y USDA)</CardTitle>
+          </CardHeader>
+          <CardContent className="px-4">
+            <ReferenceCard counts={reference.counts} versions={reference.versions} drafts={reference.drafts} />
           </CardContent>
         </Card>
       </div>

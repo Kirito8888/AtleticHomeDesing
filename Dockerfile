@@ -29,6 +29,10 @@ WORKDIR /app
 COPY src/lib/auth/scrypt.ts src/lib/auth/constants.ts ./src/lib/auth/
 # v1.9: invitaciones (`npm run user -- invite`) con el mismo formato de token que la app
 COPY src/lib/security/share-token.ts ./src/lib/security/
+# v3.4 NC1B: importación de CIQUAL/USDA (`docker compose --profile tools run --rm migrate npx tsx scripts/nutrition/import-reference.mts`)
+COPY tsconfig.json ./
+COPY src/lib ./src/lib
+COPY scripts/nutrition ./scripts/nutrition
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
 
 # ---------- runner: imagen mínima de producción ----------

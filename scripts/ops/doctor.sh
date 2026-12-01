@@ -25,7 +25,7 @@ PUBLIC_ROUTES=(/login /register /offline /legal/privacidad /legal/condiciones /l
 # Páginas privadas: sin sesión deben redirigir (302/307) a /login; con COOKIE_SESION, 200.
 PRIVATE_PAGES=(/ /coach/athletes /training /nutrition /planning /study /recovery /goals /finance /settings /notifications)
 # API privadas GET: sin sesión deben dar 401.
-PRIVATE_API=(/api/nutrition/energy /api/nutrition/day-plan /api/coach/athletes /api/notifications /api/ai/flashcards/due /api/training/history-import/template /api/coach/recovery-consent /api/training/apple-fitness/pending /api/settings/apple-fitness/token /api/clubs/0/events /api/clubs/0/events/0/ics)
+PRIVATE_API=(/api/nutrition/energy /api/nutrition/day-plan /api/coach/athletes /api/notifications /api/ai/flashcards/due /api/training/history-import/template /api/coach/recovery-consent /api/training/apple-fitness/pending /api/settings/apple-fitness/token /api/clubs/0/events /api/clubs/0/events/0/ics /api/admin/reference-foods)
 # API privadas que solo aceptan POST: un GET sin sesión debe dar 405 (el doctor nunca escribe, así que solo comprueba que existen).
 POST_ONLY_API=(/api/nutrition/energy/calibration /api/training/apple-fitness /api/recovery/apple-health /api/settings/apple-fitness/test /api/training/apple-fitness/import /api/recovery/import/days /api/account/reauth-options)
 # Claves que, vacías o ausentes, impiden arrancar o dejan la web insegura.
@@ -419,6 +419,13 @@ check_ops() {
         fallo "Hay $fallidas migración(es) a medias." "una migración falló al aplicarse: Prisma bloquea las siguientes." "printf 'select migration_name, logs from _prisma_migrations where finished_at is null;\\n' | docker exec -i $DB_CONTAINER sh -c 'psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\"'"
       fi
     fi
+
+    # NC1B · alimentos de laboratorio (CIQUAL/USDA): informativo; sin ellos la búsqueda solo tiene OFF y los propios
+    local lab
+    lab="$(printf '%s\n' "select count(*) from \"FoodProduct\" where source in ('ciqual','usda');" | sql)" || lab=""
+    if [[ "$lab" =~ ^[0-9]+$ ]] && [ "$lab" = 0 ]; then
+      aviso "Aún no hay alimentos de laboratorio (CIQUAL/USDA)." "se importan una vez en el servidor; no son obligatorios." "$DC --profile tools run --rm migrate npx tsx scripts/nutrition/import-reference.mts --dry-run   # simulación; luego sin --dry-run"
+    elif [[ "$lab" =~ ^[0-9]+$ ]]; then ok "Alimentos de laboratorio importados: $lab."; fi
 
     # Copias
     local out

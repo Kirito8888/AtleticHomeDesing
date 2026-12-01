@@ -31,4 +31,11 @@ describe("imagen migrate del Dockerfile", () => {
     }
     expect(missing).toEqual([]);
   });
+
+  it("NC1B: la imagen lleva lo que necesita el script de importación de CIQUAL/USDA", () => {
+    for (const need of ["COPY tsconfig.json", "COPY src/lib ./src/lib", "COPY scripts/nutrition ./scripts/nutrition"]) expect(docker).toContain(need);
+    // el script solo puede importar de src/lib (copiado entero) y del cliente generado
+    const script = readFileSync(path.join(root, "scripts/nutrition/import-reference.mts"), "utf8");
+    for (const m of script.matchAll(/from "(\.\.\/\.\.\/src\/[^"]+)"/g)) expect(m[1]).toMatch(/^\.\.\/\.\.\/src\/(lib|generated)\//);
+  });
 });

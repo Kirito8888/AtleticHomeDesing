@@ -46,6 +46,7 @@ export default async function PrivacyPolicy() {
           El proveedor de IA que tú elijas en Ajustes → IA (Google, OpenAI o compatible, Anthropic, o un modelo local de este servidor; si no eliges ninguno y el servidor tiene clave, Google Gemini, salvo que el servidor esté configurado «solo IA local»: entonces nada sale del servidor), solo si activas Atlenza IA: tus apuntes, preguntas y un resumen numérico sin nombre ni salud. Un proveedor externo puede tratarlos fuera del Espacio Económico Europeo según sus propias condiciones y garantías; un modelo local no los saca del servidor. Tu clave de API se guarda cifrada y no se comparte.
         </li>
         <li>OpenFoodFacts y Open-Meteo reciben solo búsquedas de alimentos y coordenadas de tu pista, sin datos tuyos.</li>
+        <li>Las tablas CIQUAL y USDA (datos de laboratorio) las descarga el servidor de forma ocasional y en bloque; no se envía ningún dato tuyo y tus búsquedas no salen de la instalación.</li>
       </ul>
       <h2>Cuánto tiempo</h2>
       <ul>

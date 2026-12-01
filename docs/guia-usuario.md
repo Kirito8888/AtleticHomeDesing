@@ -221,6 +221,10 @@ Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el 
 - **Importar un Word de mesociclo** en una ficha: sube el .docx y revisa el borrador; la cabecera con el nombre no se importa. Nada entra en el plan hasta que lo aceptas.
 - **Aún no disponible:** exportar o borrar una ficha entera, enlaces para que la atleta vea su plan y el resto de la Suite. No cargues datos reales de atletas sin cuenta hasta entonces.
 
+## Novedades de la v3.4 (en curso)
+
+- **Alimentos de laboratorio:** al buscar un alimento, los genéricos de las tablas oficiales **ANSES-CIQUAL** (Francia) y **USDA FoodData Central** (EE. UU.) salen primero y llevan la insignia «Datos de laboratorio» (nunca los productos de marca ni los tuyos). La ficha dice de dónde viene el dato y, si el nombre está traducido automáticamente, te enseña el original. Los hidratos de USDA se guardan netos (sin la fibra). Lo que una tabla no trae sale como «sin datos», nunca como 0. Administración los importa una vez desde el servidor y revisa los nombres en español en **Administración → Alimentos de laboratorio**.
+
 ## Novedades de la v3.2
 
 - **Entreno sin red:** en el gimnasio sin cobertura sigue anotando series, comidas, agua y hábitos: se guardan en el móvil y se envían solos al volver la red (o con «Enviar ahora»). Si cierras la pestaña, el formulario de sesión te ofrece «Recuperar» el borrador (dura 24 h). Al pulsar «Salir» se borra lo pendiente: avisa antes.

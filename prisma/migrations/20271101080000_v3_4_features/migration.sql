@@ -1,9 +1,16 @@
--- v3.4: solo añade columnas (NC1: nutrientes ampliados, azúcar y hora de la toma)
+-- solo añade tablas y columnas
 -- AlterTable
-ALTER TABLE "FoodProduct" ADD COLUMN     "nutrients" JSONB;
+ALTER TABLE "FoodProduct" ADD COLUMN     "nameStatus" TEXT,
+ADD COLUMN     "nutrients" JSONB,
+ADD COLUMN     "originalName" TEXT,
+ADD COLUMN     "sourceRef" TEXT,
+ADD COLUMN     "sourceVersion" TEXT;
 
 -- AlterTable
 ALTER TABLE "Macros" ADD COLUMN     "eatenAt" TIMESTAMP(3),
 ADD COLUMN     "nutrients" JSONB,
 ADD COLUMN     "sugarsG" DOUBLE PRECISION;
+
+-- CreateIndex
+CREATE UNIQUE INDEX "FoodProduct_source_sourceRef_key" ON "FoodProduct"("source", "sourceRef");
 

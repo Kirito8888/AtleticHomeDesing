@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FIXTURE SINTÉTICO -->
+<TABLE>
+<ALIM><alim_code> 90001 </alim_code><alim_nom_fr>Riz blanc, cuit</alim_nom_fr><alim_nom_eng>Rice, white, cooked</alim_nom_eng></ALIM>
+<ALIM><alim_code> 90002 </alim_code><alim_nom_fr>Lentille verte, cuite</alim_nom_fr><alim_nom_eng>Lentil, green, cooked</alim_nom_eng></ALIM>
+<ALIM><alim_code> 90003 </alim_code><alim_nom_fr>Poulet, blanc, rôti</alim_nom_fr><alim_nom_eng>Chicken, breast, roasted</alim_nom_eng></ALIM>
+<ALIM><alim_code> 90004 </alim_code><alim_nom_fr>Eau minérale</alim_nom_fr><alim_nom_eng>Mineral water</alim_nom_eng></ALIM>
+</TABLE>
