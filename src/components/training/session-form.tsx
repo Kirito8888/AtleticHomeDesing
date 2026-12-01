@@ -360,13 +360,12 @@ export function SessionForm({
         <Chips label="RPE de la sesión" options={RPE} value={rpe} onChange={setRpe} allowDeselect />
       </Field>
 
-      <Field label="kcal del reloj (opcional)" hint="Calorías activas de la sesión. Si las pones, se suman al objetivo del día; si no, se estiman con el pulso o la duración y el esfuerzo.">
-        <Input inputMode="numeric" className="h-11" value={kcal} onChange={(e) => setKcal(e.target.value)} placeholder="p. ej. 520" data-testid="session-kcal" />
-      </Field>
-
       <details data-testid="session-more" className="rounded-md border" open={moreOpen} onToggle={(e) => setMoreOpen((e.currentTarget as HTMLDetailsElement).open)}>
         <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">Más detalles (opcional)</summary>
         <div className="grid gap-5 p-3">
+        <Field label="kcal del reloj (opcional)" hint="Calorías activas de la sesión. Si las pones, se suman al objetivo del día; si no, se estiman con el pulso o la duración y el esfuerzo.">
+          <Input inputMode="numeric" className="h-11" value={kcal} onChange={(e) => setKcal(e.target.value)} placeholder="p. ej. 520" data-testid="session-kcal" />
+        </Field>
         {!planned ? (
           <Field label="Sensaciones al terminar" hint="¿Alguna molestia? Toca la zona y marca el dolor. Avisa en Inicio si hace falta.">
             <FeelingsPicker value={feelings} onChange={setFeelings} />

@@ -199,6 +199,7 @@ log("calibración sin datos: aún calibrando");
 
 // 7 · El formulario de sesión tiene el campo de kcal
 await page.goto(B + "/training/new");
+await page.getByTestId("session-more").locator("summary").click(); // el campo vive en «Más detalles»
 await page.getByTestId("session-kcal").waitFor({ timeout: 8000 }).catch(() => errors.push("el formulario de sesión no tiene el campo de kcal"));
 await noOverflow("sesión nueva");
 log("campo de kcal en la sesión");

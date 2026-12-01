@@ -13,10 +13,11 @@ Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el 
 - **Importar un Word de mesociclo en la ficha (E4, parcial):** lee las tablas de series, reps, RIR, descanso y tempo; la cabecera con el nombre no se importa. Siempre queda como borrador.
 
 **Otros**
+- **Arreglo del cierre:** el campo «kcal del reloj» del formulario de sesión pasa a «Más detalles»; a la vista empujaba el temporizador de descanso bajo la cabecera al llegar al final de la página (`e2e:v210a`).
 - CI más rápida (de ~17–20 min a ~8–9 min) y `cross-spawn` 7.1.2 (dependencia transitiva, en el lock) por un aviso de `npm audit`.
 - **Pendiente para versiones siguientes:** resto de E4 (PDF en la ficha, plan manual y plantilla, listas mixtas), E5–E11 (entrega a la atleta, seguimiento, panel, cuotas, paso a cuenta, respuesta por enlace y **RGPD de las fichas: exportar y borrar**). **Hasta E11 no se deben cargar datos reales de atletas sin cuenta.**
 
-**Verificación del cierre:** vitest 302 ficheros / 2172 tests, `e2e.sh all` (PENDIENTE de confirmar), Semgrep (0 hallazgos), licencias (372), `npm audit` (0), contraste de tokens y `test-migration.sh` (antes = después, esquema idéntico a `schema.prisma`).
+**Verificación del cierre:** vitest 302 ficheros / 2172 tests, `e2e.sh all` (65/65), Semgrep (0 hallazgos), licencias (372), `npm audit` (0), contraste de tokens y `test-migration.sh` (antes = después, esquema idéntico a `schema.prisma`).
 
 ## v3.2.0 — Entreno sin red, clubes con eventos, gasto adaptativo y rediseños (25/11/2026)
 
