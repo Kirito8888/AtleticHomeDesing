@@ -75,7 +75,7 @@ if (!mine) errors.push(`la búsqueda no encuentra el alimento propio (${found.so
 else await api("post", "/api/nutrition/entries", { date: madrid, mealType: "LUNCH", foodProductId: mine.id, quantityG: 200 });
 await go("/nutrition/micros");
 const calcio = ((await page.locator("div.grid.gap-1").filter({ hasText: /^Calcio/ }).first().textContent()) ?? "").replace(/\s+/g, " ");
-if (!/20 mg \/ 950 mg/.test(calcio)) errors.push(`la media de calcio no refleja la comida anotada: «${calcio}»`);
+if (!/20 mg · mín\. 950 mg/.test(calcio)) errors.push(`la media de calcio no refleja la comida anotada: «${calcio}»`);
 // Foto: con la IA simulada propone «arroz blanco cocido» y «pechuga de pollo»
 await api("put", "/api/account/ai-consent", { enabled: true });
 await go("/nutrition");

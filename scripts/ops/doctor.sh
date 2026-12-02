@@ -23,7 +23,7 @@ EXPECTED_MIGRATION="20271101080000_v3_4_features"
 # Páginas públicas (200 sin sesión) y la API de salud.
 PUBLIC_ROUTES=(/login /register /offline /legal/privacidad /legal/condiciones /legal/aviso /legal/accesibilidad)
 # Páginas privadas: sin sesión deben redirigir (302/307) a /login; con COOKIE_SESION, 200.
-PRIVATE_PAGES=(/ /coach/athletes /training /nutrition /planning /study /recovery /goals /finance /settings /notifications)
+PRIVATE_PAGES=(/ /coach/athletes /training /nutrition /nutrition/informe /planning /study /recovery /goals /finance /settings /notifications)
 # API privadas GET: sin sesión deben dar 401.
 PRIVATE_API=(/api/nutrition/energy /api/nutrition/day-plan /api/coach/athletes /api/notifications /api/ai/flashcards/due /api/training/history-import/template /api/coach/recovery-consent /api/training/apple-fitness/pending /api/settings/apple-fitness/token /api/clubs/0/events /api/clubs/0/events/0/ics /api/admin/reference-foods)
 # API privadas que solo aceptan POST: un GET sin sesión debe dar 405 (el doctor nunca escribe, así que solo comprueba que existen).

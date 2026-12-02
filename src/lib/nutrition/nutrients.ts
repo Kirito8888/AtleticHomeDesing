@@ -34,6 +34,12 @@ type Def = {
   ref?: { female: number; male: number } | null;
   /** `min` = conviene llegar; `max` = conviene no pasarse. */
   kind?: "min" | "max";
+  /**
+   * v3.4 NC4 · Nivel máximo tolerable de la EFSA (UL) cuando se aplica a la ingesta total (alimentos incluidos).
+   * No se pone si la EFSA solo lo fija para suplementos o una forma concreta (vitamina A preformada, magnesio, folato,
+   * niacina) ni si no hay cifra (hierro).
+   */
+  ul?: number;
   /** Columnas antiguas: por 100 g en `FoodProduct`, de la toma en `Macros`, clave de `prefs.microTargets`. */
   legacy?: { food?: string; entry?: string; target?: string };
 };
@@ -69,36 +75,36 @@ export const NUTRIENTS = {
   // Vitaminas
   vitaminA: { label: "Vitamina A", unit: "µg", group: "vitamins", off: "vitamin-a", ref: { female: 650, male: 750 }, kind: "min" },
   betaCarotene: { label: "Betacaroteno", unit: "µg", group: "vitamins", off: "beta-carotene" },
-  vitaminD: { label: "Vitamina D", unit: "µg", group: "vitamins", off: "vitamin-d", ref: same(15), kind: "min", legacy: { food: "vitDPer100g", entry: "vitDUg", target: "vitDUg" } },
-  vitaminE: { label: "Vitamina E", unit: "mg", group: "vitamins", off: "vitamin-e", ref: { female: 11, male: 13 }, kind: "min" },
+  vitaminD: { label: "Vitamina D", unit: "µg", group: "vitamins", off: "vitamin-d", ref: same(15), kind: "min", ul: 100, legacy: { food: "vitDPer100g", entry: "vitDUg", target: "vitDUg" } },
+  vitaminE: { label: "Vitamina E", unit: "mg", group: "vitamins", off: "vitamin-e", ref: { female: 11, male: 13 }, kind: "min", ul: 300 },
   vitaminK: { label: "Vitamina K", unit: "µg", group: "vitamins", off: "vitamin-k", ref: same(70), kind: "min" },
   vitaminC: { label: "Vitamina C", unit: "mg", group: "vitamins", off: "vitamin-c", ref: { female: 95, male: 110 }, kind: "min" },
   thiamin: { label: "Tiamina (B1)", unit: "mg", group: "vitamins", off: "vitamin-b1" },
   riboflavin: { label: "Riboflavina (B2)", unit: "mg", group: "vitamins", off: "vitamin-b2", ref: same(1.6), kind: "min" },
   niacin: { label: "Niacina (B3)", unit: "mg", group: "vitamins", off: "vitamin-pp" },
   pantothenicAcid: { label: "Ácido pantoténico (B5)", unit: "mg", group: "vitamins", off: "pantothenic-acid", ref: same(5), kind: "min" },
-  vitaminB6: { label: "Vitamina B6", unit: "mg", group: "vitamins", off: "vitamin-b6", ref: { female: 1.6, male: 1.7 }, kind: "min" },
+  vitaminB6: { label: "Vitamina B6", unit: "mg", group: "vitamins", off: "vitamin-b6", ref: { female: 1.6, male: 1.7 }, kind: "min", ul: 12 },
   biotin: { label: "Biotina (B8)", unit: "µg", group: "vitamins", off: "biotin", ref: same(40), kind: "min" },
   folate: { label: "Folato (B9)", unit: "µg", group: "vitamins", off: "vitamin-b9", ref: same(330), kind: "min" },
   vitaminB12: { label: "Vitamina B12", unit: "µg", group: "vitamins", off: "vitamin-b12", ref: same(4), kind: "min", legacy: { food: "b12Per100g", entry: "b12Ug", target: "b12Ug" } },
   choline: { label: "Colina", unit: "mg", group: "vitamins", off: "choline", ref: same(400), kind: "min" },
   // Minerales
-  calcium: { label: "Calcio", unit: "mg", group: "minerals", off: "calcium", ref: same(950), kind: "min", legacy: { food: "calciumPer100g", entry: "calciumMg", target: "calciumMg" } },
+  calcium: { label: "Calcio", unit: "mg", group: "minerals", off: "calcium", ref: same(950), kind: "min", ul: 2500, legacy: { food: "calciumPer100g", entry: "calciumMg", target: "calciumMg" } },
   phosphorus: { label: "Fósforo", unit: "mg", group: "minerals", off: "phosphorus", ref: same(550), kind: "min" },
   iron: { label: "Hierro", unit: "mg", group: "minerals", off: "iron", ref: { female: 16, male: 11 }, kind: "min", legacy: { food: "ironPer100g", entry: "ironMg", target: "ironMg" } },
   magnesium: { label: "Magnesio", unit: "mg", group: "minerals", off: "magnesium", ref: { female: 300, male: 350 }, kind: "min", legacy: { food: "magnesiumPer100g", entry: "magnesiumMg", target: "magnesiumMg" } },
-  zinc: { label: "Zinc", unit: "mg", group: "minerals", off: "zinc", ref: { female: 8.9, male: 11.7 }, kind: "min" },
-  copper: { label: "Cobre", unit: "mg", group: "minerals", off: "copper", ref: { female: 1.3, male: 1.6 }, kind: "min" },
+  zinc: { label: "Zinc", unit: "mg", group: "minerals", off: "zinc", ref: { female: 8.9, male: 11.7 }, kind: "min", ul: 25 },
+  copper: { label: "Cobre", unit: "mg", group: "minerals", off: "copper", ref: { female: 1.3, male: 1.6 }, kind: "min", ul: 5 },
   manganese: { label: "Manganeso", unit: "mg", group: "minerals", off: "manganese", ref: same(3), kind: "min" },
-  selenium: { label: "Selenio", unit: "µg", group: "minerals", off: "selenium", ref: same(70), kind: "min" },
-  iodine: { label: "Yodo", unit: "µg", group: "minerals", off: "iodine", ref: same(150), kind: "min" },
+  selenium: { label: "Selenio", unit: "µg", group: "minerals", off: "selenium", ref: same(70), kind: "min", ul: 255 },
+  iodine: { label: "Yodo", unit: "µg", group: "minerals", off: "iodine", ref: same(150), kind: "min", ul: 600 },
   // Sodio: ingesta «segura y adecuada» de la EFSA (2019); se vigila que no se pase
   sodium: { label: "Sodio", unit: "mg", group: "minerals", off: "sodium", ref: same(2000), kind: "max", legacy: { food: "sodiumPer100g", entry: "sodiumMg", target: "sodiumMg" } },
   potassium: { label: "Potasio", unit: "mg", group: "minerals", off: "potassium", ref: same(3500), kind: "min", legacy: { food: "potassiumPer100g", entry: "potassiumMg", target: "potassiumMg" } },
   chloride: { label: "Cloruro", unit: "mg", group: "minerals", off: "chloride" },
-  fluoride: { label: "Flúor", unit: "mg", group: "minerals", off: "fluoride" },
+  fluoride: { label: "Flúor", unit: "mg", group: "minerals", off: "fluoride", ul: 7 },
   chromium: { label: "Cromo", unit: "µg", group: "minerals", off: "chromium" },
-  molybdenum: { label: "Molibdeno", unit: "µg", group: "minerals", off: "molybdenum", ref: same(65), kind: "min" },
+  molybdenum: { label: "Molibdeno", unit: "µg", group: "minerals", off: "molybdenum", ref: same(65), kind: "min", ul: 600 },
 } as const satisfies Record<string, Def>;
 
 export type NutrientKey = keyof typeof NUTRIENTS;

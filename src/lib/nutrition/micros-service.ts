@@ -1,7 +1,8 @@
 import "server-only";
 
 import { addDays, dateOnly, today } from "@/lib/dates";
-import { entryNutrients, nutrientSummary, nutrientTargets } from "@/lib/nutrition/nutrients";
+import { effectiveGoals, goalTargets, withGoals } from "@/lib/nutrition/nutrient-goals";
+import { entryNutrients, nutrientSummary } from "@/lib/nutrition/nutrients";
 import { prisma } from "@/lib/prisma";
 import { getPrefs } from "@/lib/rules/prefs-service";
 
@@ -16,7 +17,7 @@ export async function microsOverview(userId: string, days = 7) {
     getPrefs(userId),
     prisma.athleteProfile.findUnique({ where: { userId }, select: { sex: true } }),
   ]);
-  const targets = nutrientTargets(prefs.microTargets, profile?.sex);
-  const rows = nutrientSummary(entries.map((e) => ({ date: e.date, nutrients: entryNutrients(e) })), targets);
-  return { days, entries: entries.length, custom: prefs.microTargets, sex: profile?.sex ?? null, rows };
+  const goals = effectiveGoals(prefs.nutrientGoals, prefs.microTargets, profile?.sex);
+  const rows = withGoals(nutrientSummary(entries.map((e) => ({ date: e.date, nutrients: entryNutrients(e) })), goalTargets(goals)), goals);
+  return { days, entries: entries.length, custom: prefs.nutrientGoals, legacy: prefs.microTargets, goals, sex: profile?.sex ?? null, rows };
 }
