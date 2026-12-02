@@ -100,3 +100,18 @@ describe("arquitectura: los barridos de usuarias excluyen las fichas gestionadas
     expect(offenders.filter((f) => !f.endsWith("src/lib/auth/users.ts"))).toEqual([]);
   });
 });
+
+describe("NC10a · la báscula nunca llega al ISAK ni a la IA", () => {
+  it("pilla un import de lib/health/ffm desde la IA (la MLG sale del ISAK cifrado)", () => {
+    const read = () => 'import { fatFreeMass } from "@/lib/health/ffm-service";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/health/ffm-service"]);
+  });
+
+  it("Apple/Zepp solo escriben en RecoveryMetrics: ni lib/recovery, ni apple-fitness ni integrations importan isak-service ni llaman a saveBodyComposition", () => {
+    const files = ["src/lib/recovery", "src/lib/apple-fitness", "src/lib/integrations"].flatMap((d) => listSources(d));
+    expect(files.length).toBeGreaterThan(5);
+    const bad = files.filter((f) => /isak-service|saveBodyComposition|saveBodyCompositionBatch/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+  });
+});
+

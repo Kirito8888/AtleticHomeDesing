@@ -14,7 +14,7 @@ import { METRIC_LABEL, METRIC_UNIT } from "@/lib/recovery/health-sync";
 
 export type ConflictView = { id: string; date: string; metric: string; currentValue: number; incomingValue: number };
 
-const show = (metric: string, v: number) => `${metric === "RESTING_HR" || metric === "HRV_SDNN" ? Math.round(v) : formatNum(v, metric === "BODY_WEIGHT" ? 1 : 2)} ${METRIC_UNIT[metric]}`;
+const show = (metric: string, v: number) => `${metric === "RESTING_HR" || metric === "HRV_SDNN" ? Math.round(v) : formatNum(v, metric === "BODY_WEIGHT" || metric === "BODY_FAT_PCT" || metric === "LEAN_MASS" ? 1 : 2)} ${METRIC_UNIT[metric]}`;
 
 /** v3.1 B · Valores de Apple Salud distintos de lo que anotaste: no se pisa nada, eliges con cuál quedarte. */
 export function HealthConflicts({ items }: { items: ConflictView[] }) {

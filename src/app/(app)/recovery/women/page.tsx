@@ -51,7 +51,7 @@ export default async function WomenHealthPage() {
           {o.ea.ok ? (
             <div className="grid gap-2 text-sm">
               <p>
-                Media: <span className={o.ea.low ? "font-semibold text-destructive" : "font-semibold"}>{o.ea.mean} kcal/kg MLG</span> · masa libre de grasa {o.ea.ffmKg} kg
+                Media: <span className={o.ea.low ? "font-semibold text-destructive" : "font-semibold"}>{o.ea.mean} kcal/kg MLG</span> · masa libre de grasa {o.ea.ffmKg} kg ({o.ea.approximate ? "aproximada (bioimpedancia): añade una medición ISAK para afinarla" : "del ISAK"})
               </p>
               <ul className="grid grid-cols-2 gap-1 text-xs text-muted-foreground tabular-nums sm:grid-cols-4">
                 {o.ea.days.map((d) => (

@@ -1,5 +1,7 @@
 // Apple Salud y Fitness (export.xml) → totales por día y entrenos. Puro y por trozos:
 // el fichero se lee en el navegador y solo salen los totales diarios y el resumen de cada entreno.
+import { fatPctFrom, leanMassFrom } from "@/lib/integrations/apple-units";
+
 // La VFC de Apple es SDNN, no rMSSD: viaja como `hrvSdnnMs` y nunca se mezcla con la de Atlenza.
 
 export type DayAgg = {
@@ -8,6 +10,9 @@ export type DayAgg = {
   restingHr: number | null;
   hrvSdnnMs: number | null;
   weightKg: number | null;
+  /** NC10a · báscula (bioimpedancia): % de grasa y masa magra del último registro del día. */
+  fatPct: number | null;
+  leanMassKg: number | null;
 };
 
 /** Lo que entiende `workoutSchema` (lib/apple-fitness/payload.ts): fechas «AAAA-MM-DD HH:mm:ss ±hhmm» tal como las da Apple. */
@@ -22,7 +27,7 @@ export type AppleWorkout = {
   hrMax?: number;
 };
 
-type DayAcc = { sleep: Array<[number, number]>; rhr: number[]; hrv: number[]; weight: { ms: number; kg: number } | null };
+type DayAcc = { sleep: Array<[number, number]>; rhr: number[]; hrv: number[]; weight: { ms: number; kg: number } | null; fat: { ms: number; pct: number } | null; lean: { ms: number; kg: number } | null };
 
 export type AppleState = {
   buf: string;
@@ -31,9 +36,11 @@ export type AppleState = {
   /** Entrenos que no se pueden enviar (sin fechas válidas o de menos de 1 minuto). */
   skipped: number;
   records: number;
+  /** NC10a · grasa o masa magra fuera de rango (descartadas). */
+  discarded: number;
 };
 
-export const newAppleState = (): AppleState => ({ buf: "", days: new Map(), workouts: [], skipped: 0, records: 0 });
+export const newAppleState = (): AppleState => ({ buf: "", days: new Map(), workouts: [], skipped: 0, records: 0, discarded: 0 });
 
 const SCAN = /<Record\b[^>]*?\/?>|<Workout\b[^>]*?(?:\/>|>[\s\S]*?<\/Workout>)/g;
 /** Un fichero normal no deja nada pendiente; más de esto sin cerrar es un fichero dañado. */
@@ -82,14 +89,16 @@ function readRecord(st: AppleState, tag: string, from: string | null) {
     type !== "HKCategoryTypeIdentifierSleepAnalysis" &&
     type !== "HKQuantityTypeIdentifierRestingHeartRate" &&
     type !== "HKQuantityTypeIdentifierHeartRateVariabilitySDNN" &&
-    type !== "HKQuantityTypeIdentifierBodyMass"
+    type !== "HKQuantityTypeIdentifierBodyMass" &&
+    type !== "HKQuantityTypeIdentifierBodyFatPercentage" &&
+    type !== "HKQuantityTypeIdentifierLeanBodyMass"
   )
     return;
   const endDate = attr(tag, "endDate");
   if (!endDate) return;
   const day = endDate.slice(0, 10); // el sueño cuenta para el día en que te despiertas
   if (from && day < from) return;
-  const d = st.days.get(day) ?? { sleep: [], rhr: [], hrv: [], weight: null };
+  const d = st.days.get(day) ?? { sleep: [], rhr: [], hrv: [], weight: null, fat: null, lean: null };
   let used = true;
   if (type === "HKCategoryTypeIdentifierSleepAnalysis") {
     // Solo fases de sueño («Asleep…»), no «InBed» ni «Awake»
@@ -111,6 +120,21 @@ function readRecord(st: AppleState, tag: string, from: string | null) {
     } else if (type === "HKQuantityTypeIdentifierHeartRateVariabilitySDNN") {
       if (v >= 1 && v <= 300) d.hrv.push(v);
       else used = false;
+    } else if (type === "HKQuantityTypeIdentifierBodyFatPercentage") {
+      const pct = fatPctFrom(v);
+      const ms = toMs(endDate);
+      if (pct == null) {
+        used = false;
+        st.discarded++;
+      } else if (!d.fat || ms >= d.fat.ms) d.fat = { ms: Number.isNaN(ms) ? 0 : ms, pct };
+    } else if (type === "HKQuantityTypeIdentifierLeanBodyMass") {
+      const unit = (attr(tag, "unit") ?? "kg").toLowerCase();
+      const kg = leanMassFrom(unit === "lb" ? v * 0.45359237 : unit === "g" ? v / 1000 : v);
+      const ms = toMs(endDate);
+      if (kg == null) {
+        used = false;
+        st.discarded++;
+      } else if (!d.lean || ms >= d.lean.ms) d.lean = { ms: Number.isNaN(ms) ? 0 : ms, kg };
     } else {
       const kg = (attr(tag, "unit") ?? "kg").toLowerCase() === "lb" ? v * 0.45359237 : v;
       const ms = toMs(endDate);
@@ -241,8 +265,10 @@ export function appleDays(st: AppleState): DayAgg[] {
       restingHr: d.rhr.length ? Math.round(avg(d.rhr)) : null,
       hrvSdnnMs: d.hrv.length ? round(avg(d.hrv), 1) : null,
       weightKg: d.weight ? round(d.weight.kg, 2) : null,
+      fatPct: d.fat ? d.fat.pct : null,
+      leanMassKg: d.lean ? d.lean.kg : null,
     }))
-    .filter((d) => d.sleepMin > 0 || d.restingHr != null || d.hrvSdnnMs != null || d.weightKg != null)
+    .filter((d) => d.sleepMin > 0 || d.restingHr != null || d.hrvSdnnMs != null || d.weightKg != null || d.fatPct != null || d.leanMassKg != null)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 

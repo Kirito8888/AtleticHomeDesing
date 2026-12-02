@@ -32,7 +32,7 @@ describe("decide", () => {
 describe("payload", () => {
   it("acepta coma, minutos y fecha ISO (día en Madrid)", () => {
     const r = healthPayloadSchema.parse({ date: "2026-11-21T23:30:00-05:00", sleepMin: "450", restingHr: "52,4", weightKg: "62,3" });
-    expect(r).toEqual([{ date: "2026-11-22", sleepHours: 7.5, hrvSdnnMs: null, restingHr: 52, bodyWeightKg: 62.3 }]);
+    expect(r).toEqual([{ date: "2026-11-22", sleepHours: 7.5, hrvSdnnMs: null, restingHr: 52, bodyWeightKg: 62.3, bodyFatPct: null, leanMassKg: null }]);
   });
   it("lote y fusión de días repetidos", () => {
     const r = healthPayloadSchema.parse({ days: [{ date: "2026-11-20", restingHr: 50 }, { date: "2026-11-20", weightKg: 60 }, { date: "2026-11-21", hrvSdnnMs: 40 }] });
@@ -49,7 +49,7 @@ describe("payload", () => {
   });
   it("unidades, coma y sueño con texto (v3.1 C)", () => {
     const r = healthPayloadSchema.parse({ date: "2026-11-21", sleep: "7 h 32 min", restingHr: "52 lpm", weightKg: "62,347 kg", hrvSdnnMs: "48,26 ms" });
-    expect(r).toEqual([{ date: "2026-11-21", sleepHours: 7.5333, hrvSdnnMs: 48.3, restingHr: 52, bodyWeightKg: 62.35 }]);
+    expect(r).toEqual([{ date: "2026-11-21", sleepHours: 7.5333, hrvSdnnMs: 48.3, restingHr: 52, bodyWeightKg: 62.35, bodyFatPct: null, leanMassKg: null }]);
   });
   it("sleepHours: número desnudo = horas; con unidad se respeta", () => {
     expect(healthPayloadSchema.parse({ date: "2026-11-21", sleepHours: 7.5 })[0].sleepHours).toBe(7.5);
@@ -59,7 +59,7 @@ describe("payload", () => {
   });
   it("sueño que cruza medianoche cuenta para el día del despertar", () => {
     const r = healthPayloadSchema.parse({ sleepStart: "2026-11-21T23:40:00", sleepEnd: "2026-11-22T07:10:00" });
-    expect(r).toEqual([{ date: "2026-11-22", sleepHours: 7.5, hrvSdnnMs: null, restingHr: null, bodyWeightKg: null }]);
+    expect(r).toEqual([{ date: "2026-11-22", sleepHours: 7.5, hrvSdnnMs: null, restingHr: null, bodyWeightKg: null, bodyFatPct: null, leanMassKg: null }]);
   });
   it("date distinto del despertar: el sueño va a su día y el resto a date", () => {
     const r = healthPayloadSchema.parse({ date: "2026-11-21", sleepStart: "2026-11-21T23:40:00", sleepEnd: "2026-11-22T07:10:00", weightKg: 62.3 });

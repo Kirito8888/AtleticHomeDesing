@@ -170,20 +170,22 @@ export function exerciseKcal(s: { durationSec: number | null; sessionRpe: number
   return Math.round((met - 1) * weightKg * (s.durationSec / 3600));
 }
 
+import type { Ffm } from "./ffm";
+
 export type EaDay = { date: string; intakeKcal: number | null; exerciseKcal: number };
 export type EaResult =
-  | { ok: true; ffmKg: number; mean: number; days: Array<{ date: string; ea: number }>; low: boolean }
+  | { ok: true; ffmKg: number; ffmSource: "isak" | "bia"; approximate: boolean; mean: number; days: Array<{ date: string; ea: number }>; low: boolean }
   | { ok: false; reason: string };
 
 /** EA = (ingesta − ejercicio) / masa libre de grasa. Media de los días con comida registrada (≥ 4 de 7). */
-export function energyAvailability(days: EaDay[], weightKg: number | null, fatPct: number | null, threshold: number): EaResult {
-  if (!weightKg || fatPct == null) return { ok: false, reason: "Faltan el peso y el % de grasa (Recuperación → Control rápido) para calcular la masa libre de grasa." };
-  const ffmKg = weightKg * (1 - fatPct / 100);
+export function energyAvailability(days: EaDay[], ffm: Ffm | null, threshold: number): EaResult {
+  if (!ffm) return { ok: false, reason: "Falta la masa libre de grasa: una medición ISAK de los últimos 90 días o, si no, el peso y el % de grasa de la báscula (Recuperación)." };
+  const ffmKg = ffm.kg;
   const logged = days.filter((d) => d.intakeKcal != null && d.intakeKcal > 300);
   if (logged.length < 4) return { ok: false, reason: `Registra la comida de al menos 4 de los últimos 7 días (llevas ${logged.length}).` };
   const list = logged.map((d) => ({ date: d.date, ea: r1((d.intakeKcal! - d.exerciseKcal) / ffmKg) }));
   const mean = r1(list.reduce((a, d) => a + d.ea, 0) / list.length);
-  return { ok: true, ffmKg: r1(ffmKg), mean, days: list, low: mean < threshold };
+  return { ok: true, ffmKg: r1(ffmKg), ffmSource: ffm.source, approximate: ffm.approximate, mean, days: list, low: mean < threshold };
 }
 
 export type ScreenResult = { red: ScreenKey[]; amber: ScreenKey[]; level: "red" | "amber" | "ok" };

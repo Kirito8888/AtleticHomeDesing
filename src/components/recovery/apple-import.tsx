@@ -49,7 +49,7 @@ export function AppleImport() {
       }
       const p = { days: appleDays(st), workouts: appleWorkouts(st), skipped: st.skipped };
       setPreview(p);
-      if (!p.days.length && !p.workouts.length) toast.error(`No hay sueño, FC en reposo, VFC, peso ni entrenos desde ${since} en ese fichero`);
+      if (!p.days.length && !p.workouts.length) toast.error(`No hay sueño, FC en reposo, VFC, peso, grasa o masa magra de la báscula ni entrenos desde ${since} en ese fichero`);
     } catch {
       toast.error("No se pudo leer el fichero: elige el export.xml de Salud (dentro del .zip)");
     } finally {
@@ -74,6 +74,8 @@ export function AppleImport() {
               ...(d.restingHr != null ? { restingHr: d.restingHr } : {}),
               ...(d.hrvSdnnMs != null ? { hrvSdnnMs: d.hrvSdnnMs } : {}),
               ...(d.weightKg != null ? { weightKg: d.weightKg } : {}),
+              ...(d.fatPct != null ? { fatPct: d.fatPct } : {}),
+              ...(d.leanMassKg != null ? { leanMassKg: d.leanMassKg } : {}),
             })),
           };
           const r = await api<DaysResult>("/api/recovery/import/days", { body });
@@ -155,6 +157,8 @@ export function AppleImport() {
               {last.restingHr ? ` · ${last.restingHr} lpm` : ""}
               {last.hrvSdnnMs ? ` · VFC ${formatNum(last.hrvSdnnMs)} ms` : ""}
               {last.weightKg ? ` · ${formatNum(last.weightKg)} kg` : ""}
+              {last.fatPct ? ` · ${formatNum(last.fatPct)} % grasa (báscula)` : ""}
+              {last.leanMassKg ? ` · ${formatNum(last.leanMassKg)} kg magra (báscula)` : ""}
             </p>
           ) : null}
           {preview.workouts.length ? (

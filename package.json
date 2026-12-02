@@ -53,6 +53,7 @@
     "e2e:entrenadora": "tsx e2e/entrenadora.mts",
     "e2e:apple": "tsx e2e/apple.mts",
     "e2e:health": "tsx e2e/apple-health.mts",
+    "e2e:bioimpedancia": "tsx e2e/bioimpedancia.mts",
     "e2e:applediag": "tsx e2e/apple-diag.mts",
     "e2e:v25j": "tsx e2e/v25j.mts",
     "e2e:v25k": "tsx e2e/v25k.mts",

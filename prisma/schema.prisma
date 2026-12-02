@@ -946,6 +946,10 @@ model RecoveryMetrics {
   mood           Int? // 1-5
   bodyWeightKg   Float?
   bodyFatPct     Float? // % de grasa de la báscula (solo como tendencia)
+  /// NC10a · Masa magra de la báscula (bioimpedancia), en kg. Nunca es el ISAK (BodyComposition).
+  leanMassKg     Float?
+  /// NC10a · Origen de la grasa y la masa magra: "MANUAL" (anotada a mano) o "APPLE_BIA" (báscula vía Apple Salud).
+  bodyCompSource String?
   // Control rápido (p. ej. el del lunes): dolor 0-10 en el test squeeze y en el talón, salto en cm
   squeezePain    Int?
   heelPain       Int?
@@ -971,6 +975,8 @@ enum HealthMetric {
   HRV_SDNN
   RESTING_HR
   BODY_WEIGHT
+  BODY_FAT_PCT
+  LEAN_MASS
 }
 
 enum HealthConflictStatus {
