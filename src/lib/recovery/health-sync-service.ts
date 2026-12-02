@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { assertNotRestricted } from "@/lib/privacy/service";
 import { ensureLoadsUpToDate, refreshReadinessRange } from "@/lib/training/service";
 
-import { decide, HEALTH_KEYS, type HealthDay, type HealthKey, KEY_OF, METRIC_OF, sameValue } from "./health-sync";
+import { BIA_KEYS, decide, HEALTH_KEYS, type HealthDay, type HealthKey, KEY_OF, METRIC_OF, sameValue } from "./health-sync";
 
 type Sync = Partial<Record<HealthKey, number>>;
 
@@ -75,11 +75,13 @@ export async function ingestHealthDays(userId: string, days: HealthDay[]): Promi
       }
     }
 
+    // NC10a: la báscula se marca como tal; vive solo en RecoveryMetrics, nunca en BodyComposition (ISAK)
+    const biaPatch = BIA_KEYS.some((k) => patch[k] != null) ? { bodyCompSource: "APPLE_BIA" } : {};
     if (Object.keys(patch).length || JSON.stringify(sync) !== JSON.stringify(last)) {
       await prisma.recoveryMetrics.upsert({
         where: { userId_date: { userId, date } },
-        create: { userId, date, ...patch, healthSync: sync as Prisma.InputJsonValue },
-        update: { ...patch, healthSync: sync as Prisma.InputJsonValue },
+        create: { userId, date, ...patch, ...biaPatch, healthSync: sync as Prisma.InputJsonValue },
+        update: { ...patch, ...biaPatch, healthSync: sync as Prisma.InputJsonValue },
       });
     }
     if (Object.keys(patch).length) touched.push(date);
@@ -130,11 +132,12 @@ export async function resolveConflict(userId: string, id: string, keep: "current
     if (!count) throw new ApiError(409, "Este aviso ya estaba resuelto");
     if (keep === "incoming") {
       const row = await tx.recoveryMetrics.findUnique({ where: { userId_date: { userId, date: c.date } } });
+      const bia = BIA_KEYS.includes(key) ? { bodyCompSource: "APPLE_BIA" } : {};
       const sync = { ...((row?.healthSync ?? {}) as Sync), [key]: c.incomingValue };
       await tx.recoveryMetrics.upsert({
         where: { userId_date: { userId, date: c.date } },
-        create: { userId, date: c.date, [key]: c.incomingValue, healthSync: sync as Prisma.InputJsonValue },
-        update: { [key]: c.incomingValue, healthSync: sync as Prisma.InputJsonValue },
+        create: { userId, date: c.date, [key]: c.incomingValue, ...bia, healthSync: sync as Prisma.InputJsonValue },
+        update: { [key]: c.incomingValue, ...bia, healthSync: sync as Prisma.InputJsonValue },
       });
     }
   });

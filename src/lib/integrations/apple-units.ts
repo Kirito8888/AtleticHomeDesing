@@ -8,7 +8,7 @@ import { localDay } from "@/lib/dates";
  * Adivinar la unidad por la magnitud guardaría datos falsos en silencio.
  */
 
-export type Kind = "kcal" | "m" | "km" | "min" | "s" | "bpm" | "ms" | "kg";
+export type Kind = "kcal" | "m" | "km" | "min" | "s" | "bpm" | "ms" | "kg" | "pct";
 
 /** Magnitudes enteras: ahí «1.234» es miles. En km, kg o min el punto es decimal. */
 const INTEGER_KINDS = new Set<Kind>(["kcal", "m", "s", "bpm", "ms"]);
@@ -46,6 +46,7 @@ const UNITS: Record<Kind, UnitTable> = {
   s: { s: 1, seg: 1, segundos: 1, sec: 1, min: 60, mins: 60, minutos: 60, minutes: 60, h: 3600, hr: 3600, hrs: 3600, horas: 3600, hours: 3600 },
   bpm: { lpm: 1, bpm: 1, "count/min": 1, "latidos/min": 1, "latidos/minuto": 1 },
   ms: { ms: 1, s: 1000 },
+  pct: { "%": 1, pct: 1, porciento: 1, percent: 1 },
   kg: { kg: 1, kilos: 1, g: 0.001, gramos: 0.001, lb: 0.45359237, lbs: 0.45359237, libras: 0.45359237 },
 };
 
@@ -157,3 +158,19 @@ export function madridWallToUtc(wallAsUtcMs: number): Date {
 }
 
 export const madridDay = (d: Date) => localDay(d);
+
+/**
+ * NC10a · % de grasa de la báscula. Apple lo da como fracción (unidad «%», valor «0.183»): si el valor es ≤ 1 se multiplica por 100.
+ * Rango válido 3-70 %; fuera de rango → null (se descarta, nunca se corrige).
+ */
+export function fatPctFrom(v: number | null | undefined): number | null {
+  if (v == null || !Number.isFinite(v)) return null;
+  const pct = v <= 1 ? v * 100 : v;
+  return pct >= 3 && pct <= 70 ? Math.round(pct * 10) / 10 : null;
+}
+
+/** NC10a · Masa magra en kg (ya convertida de lb/g). Rango válido 20-150 kg; fuera de rango → null. */
+export function leanMassFrom(kg: number | null | undefined): number | null {
+  if (kg == null || !Number.isFinite(kg)) return null;
+  return kg >= 20 && kg <= 150 ? Math.round(kg * 100) / 100 : null;
+}

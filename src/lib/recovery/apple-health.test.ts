@@ -24,7 +24,7 @@ function parse(text: string, from: string | null = "2026-06-01", step = 37) {
 
 describe("Apple Health · días", () => {
   it("suma solo las fases de sueño y promedia la FC en reposo, aunque el XML llegue troceado", () => {
-    expect(appleDays(parse(xml))).toEqual([{ date: "2026-10-08", sleepMin: 450, restingHr: 54, hrvSdnnMs: null, weightKg: null }]);
+    expect(appleDays(parse(xml))).toEqual([{ date: "2026-10-08", sleepMin: 450, restingHr: 54, hrvSdnnMs: null, weightKg: null, fatPct: null, leanMassKg: null }]);
   });
 
   it("no cuenta dos veces el sueño solapado (reloj + iPhone)", () => {
@@ -44,8 +44,8 @@ describe("Apple Health · días", () => {
 <Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-10-10 07:00:00 +0200" endDate="2026-10-10 07:00:00 +0200" value="5"/>
 </HealthData>`;
     expect(appleDays(parse(t))).toEqual([
-      { date: "2026-10-08", sleepMin: 0, restingHr: null, hrvSdnnMs: 45, weightKg: 62.4 },
-      { date: "2026-10-09", sleepMin: 0, restingHr: null, hrvSdnnMs: null, weightKg: 62.41 },
+      { date: "2026-10-08", sleepMin: 0, restingHr: null, hrvSdnnMs: 45, weightKg: 62.4, fatPct: null, leanMassKg: null },
+      { date: "2026-10-09", sleepMin: 0, restingHr: null, hrvSdnnMs: null, weightKg: 62.41, fatPct: null, leanMassKg: null },
     ]);
   });
 
@@ -92,8 +92,8 @@ describe("Apple Fitness · entrenos del export.xml", () => {
     }
     expect(whole).toHaveLength(3);
     expect(appleDays(parse(text))).toEqual([
-      { date: "2026-10-08", sleepMin: 0, restingHr: 52, hrvSdnnMs: null, weightKg: null },
-      { date: "2026-10-11", sleepMin: 0, restingHr: null, hrvSdnnMs: null, weightKg: 62 },
+      { date: "2026-10-08", sleepMin: 0, restingHr: 52, hrvSdnnMs: null, weightKg: null, fatPct: null, leanMassKg: null },
+      { date: "2026-10-11", sleepMin: 0, restingHr: null, hrvSdnnMs: null, weightKg: 62, fatPct: null, leanMassKg: null },
     ]);
   });
 
@@ -122,5 +122,39 @@ describe("Apple Fitness · entrenos del export.xml", () => {
     expect(activityName(null)).toBe("Otro");
     const st = parse(`<HealthData><Workout workoutActivityType="HKWorkoutActivityTypeYoga" startDate="2026-10-12 10:00:00 +0200" endDate="2026-10-12 10:40:00 +0200"/></HealthData>`);
     expect(() => workoutSchema.parse(appleWorkouts(st)[0])).not.toThrow();
+  });
+});
+
+describe("Apple Health · báscula (NC10a)", () => {
+  const rec = (type: string, value: string, unit: string, end: string) => `<Record type="${type}" unit="${unit}" startDate="${end}" endDate="${end}" value="${value}"/>`;
+  const fat = (v: string, end: string) => rec("HKQuantityTypeIdentifierBodyFatPercentage", v, "%", end);
+  const lean = (v: string, unit: string, end: string) => rec("HKQuantityTypeIdentifierLeanBodyMass", v, unit, end);
+
+  it("grasa como fracción (0.183) → 18,3 %; ya en % se respeta", () => {
+    const d = appleDays(parse(`<HealthData>${fat("0.183", "2026-10-08 07:00:00 +0200")}${fat("21.5", "2026-10-09 07:00:00 +0200")}</HealthData>`));
+    expect(d.map((x) => x.fatPct)).toEqual([18.3, 21.5]);
+  });
+  it("masa magra: lb → kg y kg tal cual", () => {
+    const d = appleDays(parse(`<HealthData>${lean("132.3", "lb", "2026-10-08 07:00:00 +0200")}${lean("60.2", "kg", "2026-10-09 07:00:00 +0200")}</HealthData>`));
+    expect(d[0].leanMassKg).toBeCloseTo(60.01, 1);
+    expect(d[1].leanMassKg).toBe(60.2);
+  });
+  it("fuera de rango se descarta y se cuenta (grasa < 3 o > 70 %, masa magra < 20 o > 150 kg)", () => {
+    const st = parse(`<HealthData>${fat("0.01", "2026-10-08 07:00:00 +0200")}${fat("85", "2026-10-08 08:00:00 +0200")}${lean("12", "kg", "2026-10-08 09:00:00 +0200")}${lean("400", "kg", "2026-10-08 10:00:00 +0200")}</HealthData>`);
+    expect(appleDays(st)).toEqual([]);
+    expect(st.discarded).toBe(4);
+  });
+  it("el último valor del día gana", () => {
+    const d = appleDays(parse(`<HealthData>${fat("0.20", "2026-10-08 20:00:00 +0200")}${fat("0.18", "2026-10-08 07:00:00 +0200")}</HealthData>`));
+    expect(d[0].fatPct).toBe(20);
+  });
+  it("el Atajo: «18,3 %» y 0.183 dan 18,3; fuera de rango se descarta sin rechazar el día", () => {
+    const ok = healthImportSchema.parse({ days: [{ date: "2026-10-08", fatPct: "18,3 %", leanMassKg: "132 lb", weightKg: 70 }] });
+    expect(ok[0]).toMatchObject({ bodyFatPct: 18.3, bodyWeightKg: 70 });
+    expect(ok[0].leanMassKg).toBeCloseTo(59.87, 1);
+    const frac = healthImportSchema.parse({ days: [{ date: "2026-10-08", fatPct: 0.183 }] });
+    expect(frac[0].bodyFatPct).toBe(18.3);
+    const bad = healthImportSchema.parse({ days: [{ date: "2026-10-08", fatPct: 90, weightKg: 70 }] });
+    expect(bad[0]).toMatchObject({ bodyFatPct: null, bodyWeightKg: 70 });
   });
 });

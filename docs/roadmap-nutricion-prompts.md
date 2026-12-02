@@ -1,4 +1,4 @@
-# Prompts · Nutrición completa (NC0–NC14)
+# Prompts · Nutrición completa (NC0–NC14, con NC10a y NE3)
 
 Cómo lanzarlos: sesión nueva → modo Plan → `/model opus` → pegar el prompt → aprobar el plan → `/model sonnet` y modo Auto
 (salvo NC1 y NC12, que se quedan en Opus de principio a fin: esquema y permisos). Un bloque por sesión (`docs/como-trabajar.md`).
@@ -42,9 +42,26 @@ Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC3. Fo
 Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC4. Objetivos por nutriente (por defecto EFSA según el sexo; editables, mín./máx.; si hace falta esquema, amplía la migración de v3.4), informe de los últimos 7 días (media frente al objetivo, excluyendo y nombrando los días sin registro) e historial de cualquier rango de fechas. Todo determinista, sin IA y solo para la dueña. E2E: e2e:informe. No me preguntes salvo bloqueo.
 ```
 
+### NC10a · Báscula (bioimpedancia) separada del ISAK (Opus para el plan)
+
+```
+Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC10a: separar de forma garantizada la composición corporal de la báscula (Zepp → Apple Salud, bioimpedancia) del ISAK. Migración aditiva nueva y aparte 20271115080000_v3_4_nc10a (antes snapshot.sh; no edites ninguna existente): RecoveryMetrics.leanMassKg y bodyCompSource ("MANUAL" | "APPLE_BIA"); HealthMetric + BODY_FAT_PCT y LEAN_MASS; healthSync guarda la última grasa y masa magra de Apple. Importador (Atajo y export.xml, mismo token y dryRun): HKQuantityTypeIdentifierBodyFatPercentage y HKQuantityTypeIdentifierLeanBodyMass, el último del día de Madrid; fracción ≤ 1 → ×100, rango 3-70 %; lb → kg, rango 20-150 kg; fuera de rango se descarta; conflictos si cambié el valor a mano; AppleDelivery solo recuentos. Regla fija: Apple y Zepp → solo RecoveryMetrics; la importación nunca llama a saveBodyComposition; BodyComposition = solo ISAK; la bioimpedancia nunca entra en el basal ni en la disponibilidad energética mientras haya un ISAK de ≤ 90 días. energyProfile: ISAK filtrado por source; sin ISAK de ≤ 90 días, Mifflin. Función compartida de masa libre de grasa (ISAK ≤ 90 días; si no, báscula marcada «aproximada (bioimpedancia)» con aviso) aplicada en women-service y lista para NE3. Gráfica: ISAK como puntos y báscula como media de 7 días con banda ±2 puntos y leyenda «bioimpedancia (báscula)», con tabla accesible; «Las 4 masas» solo ISAK. Campos nuevos ocultos a la entrenadora y fuera de la IA, el informe y el .ics. Tests (parser, BodyComposition sin filas nuevas, energyProfile, disponibilidad, conflicto, aislamiento) y E2E e2e:bioimpedancia (390 px, axe en claro, oscuro y .hc). No me preguntes salvo bloqueo.
+```
+
 ### NC5 · Gráficos personalizados
 ```
-Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC5. Página de gráficos donde elijo series (macros, cualquier nutriente con datos, peso, sueño y lo que exista de biometría) y rango; con su tabla accesible equivalente (como v3.0 T) y la selección guardada en prefs. Lo cifrado solo se dibuja para la dueña. Antes de dibujar, carga la skill dataviz. E2E: e2e:graficos + axe en claro, oscuro y .hc. No me preguntes salvo bloqueo.
+Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC5. Página de gráficos donde elijo series (macros, cualquier nutriente con datos, peso, sueño y lo que exista de biometría) y rango; con su tabla accesible equivalente (como v3.0 T) y la selección guardada en prefs. Lo cifrado solo se dibuja para la dueña. Antes de dibujar, carga la skill dataviz. E2E: e2e:graficos + axe en claro, oscuro y .hc. Respeta la regla de NC10a: la grasa y la masa magra de la báscula (bodyCompSource = "APPLE_BIA") van como serie propia con su banda de ±2 puntos y la leyenda «bioimpedancia (báscula)»; nunca se mezclan ni se unen con los puntos del ISAK. No me preguntes salvo bloqueo.
+```
+
+### NE3 · Disponibilidad energética, lo que queda hoy y desplazamientos
+
+```
+Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NE3 · Disponibilidad energética, lo que queda hoy y desplazamientos.
+1) Disponibilidad energética en Nutrición para cualquier sexo, con la función compartida de NC10a (masa libre de grasa del ISAK de ≤ 90 días; si no, la de la báscula marcada como aproximada): (comido − kcal netas de las sesiones) ÷ masa libre de grasa, por día y media de 7 días; umbrales configurables (por defecto 40 en hombres que entrenan y 45 en mujeres; < 30 = baja). Solo para la dueña; fuera de la IA, la entrenadora, el informe y el .ics.
+2) «Lo que te queda hoy»: con lo ya anotado, recalcula los macros que faltan; si la grasa va por encima, quita hidratos (cada 10 g de grasa = 22,5 g de hidratos), con los límites de hidratos ≥ el mínimo del día (macroFloors) y grasa ≤ 35 % de las kcal; si no cabe, avisa sin recortar por debajo del mínimo.
+3) Desplazamiento en bici: tipo «desplazamiento» que no suma como sesión cuando ya está dentro del factor de actividad, o un factor de actividad distinto por día (bici o coche). Elige uno y justifícalo en el plan.
+4) Doble conteo: en las sesiones con kcal del reloj, resta la parte del factor de actividad de esos minutos, como ya se resta el basal con Keytel.
+Tests unitarios y E2E a 390 px (e2e:disponibilidad). Rama propia y PR. No despliegues. No me preguntes salvo bloqueo.
 ```
 
 ### NC6 · Puntuaciones, buscador por nutriente y sugerencias
@@ -69,7 +86,7 @@ Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC9 (am
 
 ### NC10 · Series de Apple Salud, pasos, glucosa y sueño en el diario
 ```
-Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC10 (amplía la migración de v3.5). Atajo y export.xml (mismo token, dryRun, apple-units.ts, día de Madrid): pasos, FC, VFC SDNN, temperatura, glucosa (mg/dL o mmol/L explícitos, nunca adivinar), frecuencia respiratoria y SpO2. Agregados diarios más muestras de glucosa. Solo los pasos pueden llegar a la IA; el resto sigue las reglas de RECOVERY y la temperatura no se cruza con el ciclo. Gráfico de glucosa del día y sueño en el diario y el panel. AppleDelivery solo con recuentos. doctor.sh si hay rutas nuevas. E2E: e2e:series. No me preguntes salvo bloqueo.
+Lee docs/estado.md, CLAUDE.md y docs/roadmap-nutricion.md. Haz el Bloque NC10 (amplía la migración de v3.5). Atajo y export.xml (mismo token, dryRun, apple-units.ts, día de Madrid): pasos, FC, VFC SDNN, temperatura, glucosa (mg/dL o mmol/L explícitos, nunca adivinar), frecuencia respiratoria y SpO2. Agregados diarios más muestras de glucosa. Solo los pasos pueden llegar a la IA; el resto sigue las reglas de RECOVERY y la temperatura no se cruza con el ciclo. Gráfico de glucosa del día y sueño en el diario y el panel. AppleDelivery solo con recuentos. doctor.sh si hay rutas nuevas. E2E: e2e:series. Además: energía activa (HKQuantityTypeIdentifierActiveEnergyBurned) y basal (HKQuantityTypeIdentifierBasalEnergyBurned) como total de cada día (no solo dentro de los entrenos), sin contar dos veces la energía de las sesiones ya importadas. No sustituyen al gasto del modelo: se muestran al lado para contrastar el factor de actividad. No vuelvas a leer la grasa ni la masa magra: ya lo hace NC10a. No me preguntes salvo bloqueo.
 ```
 
 ### NC11 · Asesor de nutrición, foto mejorada, IA local e informe PDF

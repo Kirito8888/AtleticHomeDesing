@@ -8,6 +8,7 @@ import { pickPatch } from "@/lib/rules/prefs";
 import { dataKeyConfigured, openJson, sealJson } from "@/lib/security/data-key";
 
 import { getCycle } from "./cycle-service";
+import { fatFreeMass } from "./ffm-service";
 import { boneAlert, boneScreen, completedCycles, cyclePerformance, ironWeek, learnedPrediction, type PerfDay } from "./women-plus";
 import { epley } from "@/lib/training/rm";
 import {
@@ -96,14 +97,14 @@ export async function womenOverview(userId: string, today: string) {
     prisma.trainingSession.findMany({ where: { userId, status: "COMPLETED", date: { gte: from, lte: day } }, select: { date: true, durationSec: true, sessionRpe: true, type: true } }),
     Promise.all([
       prisma.recoveryMetrics.findFirst({ where: { userId, bodyWeightKg: { not: null }, date: { lte: day } }, orderBy: { date: "desc" }, select: { bodyWeightKg: true } }),
-      prisma.recoveryMetrics.findFirst({ where: { userId, bodyFatPct: { not: null }, date: { lte: day } }, orderBy: { date: "desc" }, select: { bodyFatPct: true } }),
       prisma.athleteProfile.findUnique({ where: { userId }, select: { bodyWeightKg: true } }),
     ]),
     prisma.calendarEvent.findMany({ where: { userId, startAt: { gte: day, lte: addDays(day, 21) } }, select: { id: true, title: true, startAt: true, type: true } }),
     prisma.trainingSession.findMany({ where: { userId, status: "PLANNED", date: { gte: day, lte: addDays(day, 21) } }, select: { id: true, title: true, date: true } }),
   ]);
-  const weight = body[0]?.bodyWeightKg ?? body[2]?.bodyWeightKg ?? null;
-  const fat = body[1]?.bodyFatPct ?? null;
+  const weight = body[0]?.bodyWeightKg ?? body[1]?.bodyWeightKg ?? null;
+  // NC10a: ISAK de ≤ 90 días; si no, la báscula marcada como aproximada
+  const ffm = await fatFreeMass(userId, toIsoDay(day), weight);
   const intake = new Map(macros.map((m) => [toIsoDay(m.date), m._sum.kcal ?? 0]));
   const eaDays = Array.from({ length: 7 }, (_, i) => {
     const d = toIsoDay(addDays(from, i));
@@ -113,7 +114,7 @@ export async function womenOverview(userId: string, today: string) {
       exerciseKcal: sessions.filter((s) => toIsoDay(s.date) === d).reduce((a, s) => a + exerciseKcal(s, weight ?? 60), 0),
     };
   });
-  const ea = energyAvailability(eaDays, weight, fat, settings.eaMin);
+  const ea = energyAvailability(eaDays, ffm, settings.eaMin);
   const screens = logs.filter((l): l is Extract<HealthLogEntry, { kind: "SCREEN" }> & { id: string } => l.kind === "SCREEN");
   const lastScreen = screens.at(-1) ?? null;
   const screen = lastScreen ? { date: lastScreen.date, ...screenResult(lastScreen.answers) } : null;

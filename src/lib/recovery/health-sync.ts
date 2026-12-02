@@ -1,21 +1,25 @@
 import { z } from "zod";
 
 import { localDay } from "@/lib/dates";
-import { parseAppleInstant, quantity, withBareUnit } from "@/lib/integrations/apple-units";
+import { fatPctFrom, leanMassFrom, parseAppleInstant, quantity, withBareUnit } from "@/lib/integrations/apple-units";
 
 /**
  * v3.1 · Bloque B · Sincronización diaria de Apple Salud (sueño, VFC, FC en reposo, peso). Puro: sin BD.
  * La VFC de Apple es SDNN (no rMSSD): va a su propio campo y nunca se compara con la rMSSD anotada.
  */
 
-export type HealthKey = "sleepHours" | "hrvSdnnMs" | "restingHr" | "bodyWeightKg";
-export const HEALTH_KEYS: HealthKey[] = ["sleepHours", "hrvSdnnMs", "restingHr", "bodyWeightKg"];
+export type HealthKey = "sleepHours" | "hrvSdnnMs" | "restingHr" | "bodyWeightKg" | "bodyFatPct" | "leanMassKg";
+export const HEALTH_KEYS: HealthKey[] = ["sleepHours", "hrvSdnnMs", "restingHr", "bodyWeightKg", "bodyFatPct", "leanMassKg"];
+/** NC10a · Claves de la báscula (bioimpedancia): al escribirlas, `bodyCompSource = "APPLE_BIA"`. Nunca van al ISAK. */
+export const BIA_KEYS: HealthKey[] = ["bodyFatPct", "leanMassKg"];
 
-export const METRIC_OF: Record<HealthKey, "SLEEP_HOURS" | "HRV_SDNN" | "RESTING_HR" | "BODY_WEIGHT"> = {
+export const METRIC_OF: Record<HealthKey, "SLEEP_HOURS" | "HRV_SDNN" | "RESTING_HR" | "BODY_WEIGHT" | "BODY_FAT_PCT" | "LEAN_MASS"> = {
   sleepHours: "SLEEP_HOURS",
   hrvSdnnMs: "HRV_SDNN",
   restingHr: "RESTING_HR",
   bodyWeightKg: "BODY_WEIGHT",
+  bodyFatPct: "BODY_FAT_PCT",
+  leanMassKg: "LEAN_MASS",
 };
 export const KEY_OF = Object.fromEntries(Object.entries(METRIC_OF).map(([k, v]) => [v, k])) as Record<string, HealthKey>;
 
@@ -24,14 +28,16 @@ export const METRIC_LABEL: Record<string, string> = {
   HRV_SDNN: "VFC (SDNN)",
   RESTING_HR: "FC en reposo",
   BODY_WEIGHT: "Peso",
+  BODY_FAT_PCT: "% de grasa (báscula)",
+  LEAN_MASS: "Masa magra (báscula)",
 };
-export const METRIC_UNIT: Record<string, string> = { SLEEP_HOURS: "h", HRV_SDNN: "ms", RESTING_HR: "lpm", BODY_WEIGHT: "kg" };
+export const METRIC_UNIT: Record<string, string> = { SLEEP_HOURS: "h", HRV_SDNN: "ms", RESTING_HR: "lpm", BODY_WEIGHT: "kg", BODY_FAT_PCT: "%", LEAN_MASS: "kg" };
 
 /**
  * Diferencia máxima que se considera «el mismo valor» (v3.1 C: ajustada a la resolución real de cada medida, para no perder
  * cambios reales): sueño ±1 min, peso ±0,05 kg, FC en reposo ±1 lpm, VFC ±1 ms.
  */
-export const TOLERANCE: Record<HealthKey, number> = { sleepHours: 1 / 60, hrvSdnnMs: 1, restingHr: 1, bodyWeightKg: 0.05 };
+export const TOLERANCE: Record<HealthKey, number> = { sleepHours: 1 / 60, hrvSdnnMs: 1, restingHr: 1, bodyWeightKg: 0.05, bodyFatPct: 0.1, leanMassKg: 0.05 };
 
 /** Compara con tolerancia (con holgura de coma flotante). */
 export function sameValue(key: HealthKey, a: number, b: number): boolean {
@@ -105,6 +111,10 @@ export const healthDaySchema = z
     hrvSdnnMs: quantity("ms", 1, 300),
     restingHr: quantity("bpm", 25, 150),
     weightKg: quantity("kg", 25, 300),
+    /** NC10a · % de grasa de la báscula: «18,3 %» o fracción 0.183. Fuera de 3-70 % se descarta (no rechaza el día). */
+    fatPct: quantity("pct", 0, 1000),
+    /** NC10a · masa magra de la báscula (kg; admite lb y g). Fuera de 20-150 kg se descarta. */
+    leanMassKg: quantity("kg", 0, 100_000),
   })
   .transform((d, ctx) => {
     const rawHours = d.sleepHours;
@@ -129,15 +139,17 @@ export const healthDaySchema = z
       hrvSdnnMs: d.hrvSdnnMs != null ? r(d.hrvSdnnMs, 1) : null,
       restingHr: d.restingHr != null ? Math.round(d.restingHr) : null,
       bodyWeightKg: d.weightKg != null ? r(d.weightKg, 2) : null,
+      bodyFatPct: fatPctFrom(d.fatPct),
+      leanMassKg: leanMassFrom(d.leanMassKg),
     };
-    const hasRest = rest.hrvSdnnMs != null || rest.restingHr != null || rest.bodyWeightKg != null;
+    const hasRest = rest.hrvSdnnMs != null || rest.restingHr != null || rest.bodyWeightKg != null || rest.bodyFatPct != null || rest.leanMassKg != null;
     if (sleepHours == null && !hasRest) {
-      ctx.addIssue({ code: "custom", message: "No hay ninguna métrica (sleepHours, hrvSdnnMs, restingHr o weightKg)" });
+      ctx.addIssue({ code: "custom", message: "No hay ninguna métrica válida (sleepHours, hrvSdnnMs, restingHr, weightKg, fatPct o leanMassKg)" });
       return z.NEVER;
     }
     const out: HealthDay[] = [];
     if (sleepHours != null && wake && wake !== date) {
-      out.push({ date: wake, sleepHours, hrvSdnnMs: null, restingHr: null, bodyWeightKg: null });
+      out.push({ date: wake, sleepHours, hrvSdnnMs: null, restingHr: null, bodyWeightKg: null, bodyFatPct: null, leanMassKg: null });
       if (hasRest) out.push({ date, sleepHours: null, ...rest });
     } else out.push({ date, sleepHours, ...rest });
     return out;
@@ -150,6 +162,8 @@ export interface HealthDay {
   hrvSdnnMs: number | null;
   restingHr: number | null;
   bodyWeightKg: number | null;
+  bodyFatPct: number | null;
+  leanMassKg: number | null;
 }
 
 /** Fusiona días repetidos: gana el último valor de cada métrica. */

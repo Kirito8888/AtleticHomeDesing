@@ -27,10 +27,11 @@ describe("disponibilidad energética", () => {
 
   it("media de los días con comida; aviso por debajo del umbral; sin datos lo dice", () => {
     const days = ["01", "02", "03", "04", "05"].map((d) => ({ date: `2026-10-${d}`, intakeKcal: 2000, exerciseKcal: 600 }));
-    const r = energyAvailability(days, 60, 20, 30); // MLG 48 kg → (2000 − 600) / 48 = 29,2
-    expect(r).toMatchObject({ ok: true, ffmKg: 48, mean: 29.2, low: true });
-    expect(energyAvailability(days, 60, null, 30)).toMatchObject({ ok: false });
-    expect(energyAvailability(days.slice(0, 3), 60, 20, 30)).toMatchObject({ ok: false });
+    const bia = { kg: 48, source: "bia" as const, approximate: true, date: "2026-10-05" };
+    const r = energyAvailability(days, bia, 30); // MLG 48 kg → (2000 − 600) / 48 = 29,2
+    expect(r).toMatchObject({ ok: true, ffmKg: 48, mean: 29.2, low: true, approximate: true, ffmSource: "bia" });
+    expect(energyAvailability(days, null, 30)).toMatchObject({ ok: false });
+    expect(energyAvailability(days.slice(0, 3), bia, 30)).toMatchObject({ ok: false });
   });
 
   it("cribado: una respuesta roja basta; dos ámbar = vigilar", () => {

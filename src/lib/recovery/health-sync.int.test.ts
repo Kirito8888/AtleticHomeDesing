@@ -140,7 +140,7 @@ describe.skipIf(!HAS_DB)("Apple Salud (BD real)", () => {
   });
 
   it("entrenadora con RECOVERY + consentimiento lee recuperación, pero no peso, grasa ni lo de Apple", async () => {
-    await prisma.recoveryMetrics.update({ where: { userId_date: { userId: a, date: day(D1) } }, data: { bodyFatPct: 18 } });
+    await prisma.recoveryMetrics.update({ where: { userId_date: { userId: a, date: day(D1) } }, data: { bodyFatPct: 18, leanMassKg: 61.37, bodyCompSource: "APPLE_BIA" } });
     await prisma.consent.create({ data: { userId: a, purpose: "COACH_RECOVERY", version: "2026-11-14", granted: true } });
     await prisma.coachAthlete.create({ data: { coachId: coach, athleteId: a, status: "ACTIVE", scopes: ["RECOVERY"], canPlan: false } });
     current = { id: coach, role: "COACH" };
@@ -149,7 +149,7 @@ describe.skipIf(!HAS_DB)("Apple Salud (BD real)", () => {
     expect(res.status).toBe(200);
     const txt = JSON.stringify(await res.json());
     expect(txt).toContain("restingHr");
-    expect(txt).not.toMatch(/bodyWeightKg|bodyFatPct|healthSync|62\.3|"bodyFat/);
+    expect(txt).not.toMatch(/bodyWeightKg|bodyFatPct|leanMassKg|bodyCompSource|APPLE_BIA|61\.37|healthSync|62\.3|"bodyFat/);
     // Sin consentimiento: nada
     await prisma.consent.deleteMany({ where: { userId: a, purpose: "COACH_RECOVERY" } });
     expect((await GET(new NextRequest(`http://localhost/api/recovery?athleteId=${a}`), undefined as never)).status).toBe(403);

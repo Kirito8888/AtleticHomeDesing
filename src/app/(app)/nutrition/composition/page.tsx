@@ -1,8 +1,9 @@
-import { CompositionEvolution, MassBreakdown, Somatochart } from "@/components/nutrition/body-composition-charts";
+import { CompositionEvolution, FatBySource, MassBreakdown, Somatochart } from "@/components/nutrition/body-composition-charts";
 import { BodyCompositionImport } from "@/components/nutrition/body-composition-import";
 import { BodyCompositionCard, BodyCompositionForm, BodyCompositionHistory } from "@/components/nutrition/body-composition";
 import { PageHeader } from "@/components/page-header";
 import { pageUser } from "@/lib/auth/page";
+import { toIsoDay } from "@/lib/dates";
 import { listBodyComposition } from "@/lib/health/isak-service";
 import { prisma } from "@/lib/prisma";
 import { dataKeyConfigured } from "@/lib/security/data-key";
@@ -20,10 +21,13 @@ export default async function CompositionPage() {
       </>
     );
   }
-  const [records, profile] = await Promise.all([
+  const [records, profile, biaRows] = await Promise.all([
     listBodyComposition(user.id),
     prisma.athleteProfile.findUnique({ where: { userId: user.id }, select: { sex: true, heightCm: true, bodyWeightKg: true } }),
+    // NC10a: la báscula (RecoveryMetrics) es otra serie; nunca entra en BodyComposition ni en «Las 4 masas»
+    prisma.recoveryMetrics.findMany({ where: { userId: user.id, bodyFatPct: { not: null } }, orderBy: { date: "asc" }, select: { date: true, bodyFatPct: true } }),
   ]);
+  const bia = biaRows.map((r) => ({ date: toIsoDay(r.date), fatPct: r.bodyFatPct! }));
   const points = records.map((r) => ({ id: r.id, date: r.date, weightKg: r.input.weightKg, somatotype: r.result.somatotype, masses: r.result.masses }));
   return (
     <>
@@ -37,6 +41,9 @@ export default async function CompositionPage() {
         </BodyCompositionCard>
         <BodyCompositionCard title="Evolución">
           <CompositionEvolution points={points} />
+        </BodyCompositionCard>
+        <BodyCompositionCard title="% de grasa por fuente">
+          <FatBySource points={points} bia={bia} />
         </BodyCompositionCard>
         <BodyCompositionCard title="Nueva medición">
           <BodyCompositionForm defaults={{ sex: profile?.sex === "MALE" ? "M" : "F", heightCm: profile?.heightCm ?? undefined, weightKg: profile?.bodyWeightKg ?? undefined }} />

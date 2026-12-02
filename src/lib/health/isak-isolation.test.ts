@@ -33,7 +33,7 @@ describe("aislamiento de la composición corporal", () => {
         "src/lib/account/export-modules.ts",
         "src/lib/account/restore.ts",
         "src/lib/account/service.ts",
-        "src/lib/nutrition/energy-service.ts", // Bloque NE: masa magra para el basal, solo de la dueña
+        "src/lib/health/ffm-service.ts", // NC10a: masa libre de grasa (basal y disponibilidad energética), solo de la dueña
         "src/lib/security/rotate.ts",
         "src/app/(app)/nutrition/composition/page.tsx",
         "src/components/nutrition/body-composition-charts.tsx",

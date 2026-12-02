@@ -2,6 +2,13 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.4 (en curso, sin cerrar)
+
+**Con migraciones aditivas:** `20271101080000_v3_4_features` (NC1–NC4) y `20271115080000_v3_4_nc10a` (columnas `RecoveryMetrics.leanMassKg` y `bodyCompSource`, y los valores `BODY_FAT_PCT` y `LEAN_MASS` de `HealthMetric`).
+
+**Funciones**
+- **Báscula separada del ISAK (NC10a):** la grasa y la masa magra de tu báscula (Zepp → Apple Salud) se importan por el Atajo o `export.xml` solo como datos de recuperación, con avisos de conflicto si ya las anotaste a mano. Nunca van a tu composición corporal ISAK ni al basal mientras tengas un ISAK de ≤ 90 días. La disponibilidad energética usa ahora tu ISAK y, sin él, la báscula marcada como aproximada. Nueva gráfica «% de grasa por fuente»: ISAK como puntos y báscula como media de 7 días con banda de ±2 puntos.
+
 ## v3.3.0 — Energía y macros, y fichas de atletas sin cuenta (01/12/2026)
 
 **Con migración aditiva:** `20271001080000_v3_3_features` (columna `User.managedById` con `onDelete: Restrict` y tabla `ManagedAthlete`).

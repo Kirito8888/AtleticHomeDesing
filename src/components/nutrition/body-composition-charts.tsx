@@ -5,11 +5,17 @@ import { useState } from "react";
 
 import { compositionSummary } from "@/lib/charts/alt-text";
 import { formatDate, formatNum } from "@/lib/format";
+import { BIA_LABEL, type BiaDay, biaSeries, fatRows } from "@/lib/health/bia-chart";
 import { type CompositionPoint, evolutionSeries, type MassKey, massDeltas, somatochartOutline, trajectory, VIEW } from "@/lib/health/isak-chart";
 
 const EvolutionChart = dynamic(() => import("./composition-evolution-chart").then((m) => m.CompositionEvolutionChart), {
   ssr: false,
   loading: () => <div className="h-52 w-full animate-pulse rounded-md bg-muted/40" aria-hidden="true" />,
+});
+
+const FatSourcesChart = dynamic(() => import("./fat-sources-chart").then((m) => m.FatSourcesChart), {
+  ssr: false,
+  loading: () => <div className="h-56 w-full animate-pulse rounded-md bg-muted/40" aria-hidden="true" />,
 });
 
 const fmt = (n: number) => formatNum(n, 2);
@@ -152,6 +158,50 @@ export function CompositionEvolution({ points }: { points: CompositionPoint[] })
                   <td>{fmt(r.fatPct)}</td>
                   <td>{fmt(r.muscleKg)}</td>
                   <td>{fmt(r.musclePct)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/**
+ * NC10a · % de grasa por fuente: el ISAK son puntos y la báscula (bioimpedancia) una línea de media de 7 días con banda de ±2 puntos.
+ * Cada serie va en su columna y su leyenda; nunca se unen. Con solo báscula se avisa de que es una tendencia, no una medición.
+ */
+export function FatBySource({ points, bia }: { points: CompositionPoint[]; bia: BiaDay[] }) {
+  const isak = points.map((p) => ({ date: p.date, source: "isak" as const, fatPct: Math.round(p.masses.fat.pct * 100) / 100 }));
+  const rows = fatRows(isak, biaSeries(bia));
+  if (!bia.length) return <p className="text-sm text-muted-foreground">Sin datos de báscula: llegan con Apple Salud (grasa corporal).</p>;
+  return (
+    <div className="grid gap-2" data-testid="grasa-por-fuente">
+      <p className="text-sm text-muted-foreground">
+        Puntos: ISAK. Línea discontinua: {BIA_LABEL}, media de 7 días con banda de ±2 puntos de %. La báscula es una tendencia aproximada y no sustituye al ISAK.
+      </p>
+      <FatSourcesChart rows={rows} />
+      <details className="text-sm">
+        <summary className="min-h-11 cursor-pointer py-2">Ver datos de % de grasa por fuente</summary>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left tabular-nums">
+            <caption className="sr-only">Porcentaje de grasa por fecha, ISAK y báscula en columnas separadas</caption>
+            <thead>
+              <tr className="text-xs text-muted-foreground">
+                <th scope="col" className="font-medium">Fecha</th>
+                <th scope="col" className="font-medium">ISAK %</th>
+                <th scope="col" className="font-medium">Báscula, media 7 días %</th>
+                <th scope="col" className="font-medium">Banda ±2</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.date}>
+                  <th scope="row" className="pr-2 font-normal">{r.date}</th>
+                  <td>{r.isakPct != null ? fmt(r.isakPct) : "—"}</td>
+                  <td>{r.biaPct != null ? fmt(r.biaPct) : "—"}</td>
+                  <td>{r.band ? `${fmt(r.band[0])}–${fmt(r.band[1])}` : "—"}</td>
                 </tr>
               ))}
             </tbody>
