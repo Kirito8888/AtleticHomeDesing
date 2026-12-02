@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+
+import { BIA_LABEL } from "@/lib/health/bia-chart";
+
+import { buildPanels, type ChartInput, dailyNutrition, type Metric, nutrientsWithData, panelTable } from "./build";
+import { chartRange, sanitizeRange, sanitizeSelection } from "./series";
+
+const metric = (date: string, o: Partial<Metric> = {}): Metric => ({ date, sleepHours: null, hrvRmssdMs: null, hrvSdnnMs: null, restingHr: null, bodyWeightKg: null, bodyFatPct: null, leanMassKg: null, bodyCompSource: null, readinessScore: null, fatigue: null, stress: null, mood: null, ...o });
+const base = (o: Partial<ChartInput> = {}): ChartInput => ({ from: "2026-11-01", to: "2026-11-07", meals: [], metrics: [], isak: [], ...o });
+
+describe("sanitizeSelection / sanitizeRange", () => {
+  it("descarta ids desconocidos y repetidos y ordena según el catálogo", () => {
+    expect(sanitizeSelection(["sleep", "n:iron", "xx", "macros", "sleep", "n:nope"])).toEqual(["macros", "sleep", "n:iron"]);
+    expect(sanitizeSelection("macros")).toEqual([]);
+  });
+  it("rango fuera del catálogo → 30", () => {
+    expect(sanitizeRange("90")).toBe(90);
+    expect(sanitizeRange("5")).toBe(30);
+  });
+});
+
+describe("dailyNutrition", () => {
+  it("suma por día y deja ausente el nutriente que ninguna toma trae (nunca 0)", () => {
+    const m = dailyNutrition([
+      { date: "2026-11-01", kcal: 100, proteinG: 10, carbsG: 5, fatG: 1, nutrients: { iron: 1.5 } },
+      { date: "2026-11-01", kcal: 200, proteinG: 20, carbsG: 5, fatG: 2, nutrients: { iron: 0.5, fiber: 3 } },
+    ]);
+    const d = m.get("2026-11-01")!;
+    expect(d.kcal).toBe(300);
+    expect(d.nutrients.iron).toBe(2);
+    expect(d.nutrients.calcium).toBeUndefined();
+  });
+  it("solo ofrece nutrientes con datos", () => {
+    expect(nutrientsWithData([{ date: "x", kcal: 1, proteinG: 0, carbsG: 0, fatG: 0, nutrients: { iron: 1 } }])).toEqual(["iron"]);
+    expect(nutrientsWithData([])).toEqual([]);
+  });
+});
+
+describe("buildPanels", () => {
+  it("un día sin tomas es null, no 0; un nutriente sin datos deja el panel vacío", () => {
+    const meals = [{ date: "2026-11-02", kcal: 500, proteinG: 30, carbsG: 50, fatG: 10, nutrients: { iron: 2 } }];
+    const [macros, iron, zinc] = buildPanels(["macros", "n:iron", "n:zinc"], base({ meals }));
+    expect(macros.rows[0]).toMatchObject({ date: "2026-11-01", protein: null });
+    expect(macros.rows[1]).toMatchObject({ protein: 30, carbs: 50, fat: 10 });
+    expect(iron.rows[1].v).toBe(2);
+    expect(zinc.empty).toBe(true);
+    expect(zinc.summary).toBe("Sin datos en este periodo.");
+  });
+  it("la VFC rMSSD y la SDNN van en paneles distintos", () => {
+    const ps = buildPanels(["hrvRmssd", "hrvSdnn"], base({ metrics: [metric("2026-11-01", { hrvRmssdMs: 60, hrvSdnnMs: 45 })] }));
+    expect(ps.map((p) => p.id)).toEqual(["hrvRmssd", "hrvSdnn"]);
+    expect(ps[0].rows[0].v).toBe(60);
+    expect(ps[1].rows[0].v).toBe(45);
+  });
+  it("báscula (APPLE_BIA), anotada a mano e ISAK son series distintas y nunca se mezclan", () => {
+    const metrics = [
+      metric("2026-11-01", { bodyFatPct: 20, bodyCompSource: "APPLE_BIA" }),
+      metric("2026-11-02", { bodyFatPct: 22, bodyCompSource: "APPLE_BIA" }),
+      metric("2026-11-03", { bodyFatPct: 30, bodyCompSource: "MANUAL" }),
+      metric("2026-11-04", { bodyFatPct: 31, bodyCompSource: null }),
+    ];
+    const [p] = buildPanels(["bodyFat"], base({ metrics, isak: [{ date: "2026-11-03", fatPct: 15, leanKg: 60 }] }));
+    const byDate = Object.fromEntries(p.rows.map((r) => [r.date, r]));
+    expect(byDate["2026-11-02"].bia).toBe(21);
+    expect(byDate["2026-11-02"].band).toEqual([19, 23]);
+    // lo anotado a mano no entra en la media ni en la banda de la báscula
+    expect(byDate["2026-11-03"].bia).toBeNull();
+    expect(byDate["2026-11-03"].band).toBeNull();
+    expect(byDate["2026-11-03"].manual).toBe(30);
+    expect(byDate["2026-11-04"].manual).toBe(31);
+    expect(byDate["2026-11-03"].isak).toBe(15);
+    expect(byDate["2026-11-02"].isak).toBeNull();
+    expect(p.series.map((s) => s.label)).toContain(BIA_LABEL);
+    expect(p.series.find((s) => s.key === "isak")!.mark).toBe("points");
+    expect(p.series.find((s) => s.key === "bia")!.mark).toBe("dashed");
+    expect(p.band!.label).toBe("Banda ±2 puntos");
+  });
+  it("la media de la báscula usa los 6 días anteriores al rango", () => {
+    const metrics = [metric("2026-10-30", { bodyFatPct: 18, bodyCompSource: "APPLE_BIA" }), metric("2026-11-01", { bodyFatPct: 20, bodyCompSource: "APPLE_BIA" })];
+    const [p] = buildPanels(["bodyFat"], base({ metrics }));
+    expect(p.rows[0].bia).toBe(19);
+  });
+  it("sin ISAK (isak = null, no es la dueña o no hay clave) no hay serie ISAK y el panel lo dice", () => {
+    const [p] = buildPanels(["bodyFat", "leanMass"], base({ isak: null, metrics: [metric("2026-11-01", { bodyFatPct: 20, bodyCompSource: "APPLE_BIA" })] }));
+    expect(p.rows.every((r) => r.isak === null)).toBe(true);
+    expect(p.note).toMatch(/cifrad/);
+  });
+  it("masa magra: banda de ±2 kg y el ISAK como masa libre de grasa aparte", () => {
+    const [p] = buildPanels(["leanMass"], base({ metrics: [metric("2026-11-01", { leanMassKg: 60, bodyCompSource: "APPLE_BIA" })], isak: [{ date: "2026-11-01", fatPct: 15, leanKg: 62 }] }));
+    expect(p.rows[0]).toMatchObject({ bia: 60, band: [58, 62], isak: 62 });
+    expect(p.band!.label).toBe("Banda ±2 kg");
+  });
+});
+
+describe("panelTable", () => {
+  it("una columna por serie, ISAK y báscula separadas, «—» sin dato y recientes primero", () => {
+    const metrics = [metric("2026-11-01", { bodyFatPct: 20, bodyCompSource: "APPLE_BIA" })];
+    const [p] = buildPanels(["bodyFat"], base({ metrics, isak: [{ date: "2026-11-02", fatPct: 15, leanKg: 60 }] }));
+    const t = panelTable(p);
+    expect(t.columns).toEqual(["Fecha", BIA_LABEL, "ISAK (grasa %)", "Grasa anotada a mano", "Banda ±2 puntos"]);
+    expect(t.rows).toHaveLength(2);
+    expect(t.rows[0].slice(1)).toEqual(["—", "15", "—", "—"]);
+    expect(t.rows[1].slice(2)).toEqual(["—", "—", "18–22"]);
+  });
+});
+
+describe("chartRange", () => {
+  it("preset, invertido, futuro y tope de 366 días", () => {
+    expect(chartRange(undefined, undefined, "2026-11-30", 7)).toEqual({ from: "2026-11-24", to: "2026-11-30", custom: false });
+    expect(chartRange("2026-11-10", "2026-11-01", "2026-11-30", 7)).toMatchObject({ from: "2026-11-01", to: "2026-11-10", custom: true });
+    expect(chartRange(undefined, "2027-01-01", "2026-11-30", 7).to).toBe("2026-11-30");
+    expect(chartRange("2020-01-01", "2026-11-30", "2026-11-30", 7).from).toBe("2025-11-30");
+  });
+});

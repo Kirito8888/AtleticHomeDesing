@@ -12,14 +12,21 @@ export type IsakFatPoint = { date: string; source: "isak"; fatPct: number };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const dayMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
 
-/** Media móvil de 7 días (con los registros de esos 7 días, el propio incluido) y banda de ±2 puntos de %. */
-export function biaSeries(days: BiaDay[]): BiaRow[] {
+export type BandRow = { date: string; mean: number; lo: number; hi: number; n: number };
+
+/** Media móvil de 7 días (con los registros de esos 7 días, el propio incluido) y banda de ±`band` en la unidad de la serie. NC5 la usa también para la masa magra (kg). */
+export function biaBand(days: Array<{ date: string; value: number }>, band = BIA_BAND_PTS): BandRow[] {
   const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
   return sorted.map((d) => {
     const win = sorted.filter((x) => dayMs(x.date) <= dayMs(d.date) && dayMs(x.date) > dayMs(d.date) - 7 * 86_400_000);
-    const mean = win.reduce((a, x) => a + x.fatPct, 0) / win.length;
-    return { date: d.date, source: "bia", meanPct: r1(mean), lo: r1(mean - BIA_BAND_PTS), hi: r1(mean + BIA_BAND_PTS), n: win.length };
+    const mean = win.reduce((a, x) => a + x.value, 0) / win.length;
+    return { date: d.date, mean: r1(mean), lo: r1(mean - band), hi: r1(mean + band), n: win.length };
   });
+}
+
+/** Media móvil de 7 días del % de grasa de la báscula y banda de ±2 puntos de %. */
+export function biaSeries(days: BiaDay[]): BiaRow[] {
+  return biaBand(days.map((d) => ({ date: d.date, value: d.fatPct }))).map((b) => ({ date: b.date, source: "bia", meanPct: b.mean, lo: b.lo, hi: b.hi, n: b.n }));
 }
 
 export type FatRow = { date: string; isakPct: number | null; biaPct: number | null; band: [number, number] | null };

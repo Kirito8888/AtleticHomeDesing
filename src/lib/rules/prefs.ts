@@ -237,6 +237,9 @@ export const prefsSchema = z.object({
     )
     .refine((r) => Object.keys(r).length <= 80, { message: "Demasiados objetivos" })
     .default({}),
+  // --- v3.4 NC5 · «Gráficos»: ids de paneles (se sanean contra el catálogo en `lib/charts/series.ts`, que prefs no importa) y rango ---
+  chartSeries: z.array(z.string().regex(/^[a-zA-Z0-9:_-]{1,48}$/)).max(24).default(["macros", "weight", "sleep"]),
+  chartRange: z.enum(["7", "30", "90", "180", "365"]).default("30"),
 });
 
 export type Prefs = z.infer<typeof prefsSchema>;

@@ -250,6 +250,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                 ["/nutrition/gasto", "Gasto energético"],
                 ["/nutrition/sweat", "Sudoración"],
                 ["/nutrition/informe", "Informe e historial"],
+                ["/nutrition/graficos", "Gráficos"],
                 ["/nutrition/micros", "Micronutrientes y mis alimentos"],
                 ["/nutrition/composition", "Composición corporal"],
               ] as const
