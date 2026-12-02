@@ -149,8 +149,26 @@ export const prefsSchema = z.object({
       neatFactor: z.number().min(1.2).max(1.9).default(1.45),
       calibration: z.number().min(0.85).max(1.15).default(1),
       calibrationAcceptedAt: z.string().max(40).nullable().default(null),
+      /** NE3 · desplazamientos: factor de actividad distinto por día de la semana o por fecha (bici o coche). No suman como sesión. */
+      commute: z
+        .object({
+          bikeFactor: z.number().min(1.2).max(1.9).default(1.6),
+          carFactor: z.number().min(1.2).max(1.9).default(1.3),
+          byWeekday: z.partialRecord(z.enum(WEEKDAY_KEYS), z.enum(["bike", "car"])).default({}),
+          byDate: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.enum(["bike", "car", "base"])).default({}),
+        })
+        .default({ bikeFactor: 1.6, carFactor: 1.3, byWeekday: {}, byDate: {} }),
     })
-    .default({ enabled: false, neatFactor: 1.45, calibration: 1, calibrationAcceptedAt: null }),
+    .default({ enabled: false, neatFactor: 1.45, calibration: 1, calibrationAcceptedAt: null, commute: { bikeFactor: 1.6, carFactor: 1.3, byWeekday: {}, byDate: {} } }),
+  /** NE3 · disponibilidad energética: objetivo por sexo (kcal/kg de masa libre de grasa) y umbral de «baja». Editables. */
+  availability: z
+    .object({
+      targetMale: z.number().min(15).max(60).default(40),
+      targetFemale: z.number().min(15).max(60).default(45),
+      low: z.number().min(10).max(55).default(30),
+    })
+    .refine((v) => v.low < v.targetMale && v.low < v.targetFemale, { message: "El umbral de «baja» debe ser menor que los objetivos" })
+    .default({ targetMale: 40, targetFemale: 45, low: 30 }),
   /** Bloque NE · cómo se fijan los macros: reglas actuales, % de las kcal del día o g/kg. */
   macroMode: z.enum(["rules", "percent", "gkg", "plan"]).default("rules"),
   macroPct: z

@@ -88,9 +88,18 @@ export function keytelKcalPerMin(hr: number, weightKg: number, age: number, sex:
  * kcal **netas** de una sesión (lo que añade al gasto del día, sin contar otra vez el basal de esas horas).
  * Prioridad: kcal del reloj/anotadas (se toman como activas) > Keytel con FC > MET. Sin duración: 0 y aviso.
  */
-export function sessionNetKcal(s: SessionEnergyInput, p: { weightKg: number | null; age: number | null; sex: SexKey | null; bmrKcal: number | null }): SessionEnergy {
+export function sessionNetKcal(s: SessionEnergyInput, p: { weightKg: number | null; age: number | null; sex: SexKey | null; bmrKcal: number | null; neatFactor?: number }): SessionEnergy {
   const base = { id: s.id, title: s.title, planned: s.status === "PLANNED" };
-  if (s.kcal != null && s.kcal > 0 && s.status === "COMPLETED") return { ...base, kcal: Math.round(s.kcal), source: s.kcalFrom, warning: null };
+  if (s.kcal != null && s.kcal > 0 && s.status === "COMPLETED") {
+    // NE3 · sin doble conteo: el factor de actividad del día ya cuenta esos minutos como actividad ligera; se resta su parte
+    const f = p.neatFactor ?? 1;
+    if (f <= 1) return { ...base, kcal: Math.round(s.kcal), source: s.kcalFrom, warning: null };
+    if (!s.durationSec || s.durationSec <= 0 || p.bmrKcal == null) {
+      return { ...base, kcal: Math.round(s.kcal), source: s.kcalFrom, warning: "Sin duración: no se descuenta la actividad diaria de esos minutos." };
+    }
+    const neatPart = (f - 1) * (p.bmrKcal / 1440) * (s.durationSec / 60);
+    return { ...base, kcal: Math.max(0, Math.round(s.kcal - neatPart)), source: s.kcalFrom, warning: null };
+  }
   if (!s.durationSec || s.durationSec <= 0) return { ...base, kcal: 0, source: "none", warning: "Sin duración: no se puede estimar." };
   const min = s.durationSec / 60;
   const w = p.weightKg;
@@ -108,6 +117,22 @@ export function sessionNetKcal(s: SessionEnergyInput, p: { weightKg: number | nu
 export function pickDaySessions(list: SessionEnergy[]): SessionEnergy[] {
   const done = list.filter((s) => !s.planned);
   return done.length ? done : list;
+}
+
+// ---------------------------------------------------------------- desplazamientos (NE3)
+
+export type CommuteMode = "bike" | "car";
+export type CommuteModel = { bikeFactor: number; carFactor: number; byWeekday: Partial<Record<string, CommuteMode>>; byDate: Record<string, CommuteMode | "base"> };
+
+/**
+ * NE3 · factor de actividad del día: la excepción de esa fecha manda sobre el día de la semana, y este sobre el factor
+ * general. «Bici» o «coche» cambian solo la actividad sin entreno (NEAT), nunca suman como sesión.
+ */
+export function neatFactorFor(model: { neatFactor: number; commute?: CommuteModel }, isoDay: string, weekday: number): { factor: number; mode: CommuteMode | "base" } {
+  const c = model.commute;
+  if (!c) return { factor: model.neatFactor, mode: "base" };
+  const mode = c.byDate[isoDay] ?? c.byWeekday[String(weekday)] ?? "base";
+  return { factor: mode === "bike" ? c.bikeFactor : mode === "car" ? c.carFactor : model.neatFactor, mode };
 }
 
 // ---------------------------------------------------------------- día

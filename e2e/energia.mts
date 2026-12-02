@@ -88,7 +88,8 @@ log("objetivo del día calculado, con desglose");
 const before = await goalKcal();
 psql(`insert into "TrainingSession"(id,"userId",date,type,status,title,"durationSec",kcal,"updatedAt") values ('s${Date.now()}','${uid}','${madridToday}','STRENGTH','COMPLETED','Fuerza test',3600,500,now())`);
 const after = await goalKcal();
-if (Math.abs(after - before - 500) > 20) errors.push(`la sesión de 500 kcal cambia el objetivo de ${before} a ${after}`);
+// NE3: sin doble conteo, 500 kcal del reloj en 60 min suman ≈ 500 − 0,45 × basal/24 ≈ 470
+if (Math.abs(after - before - 470) > 20) errors.push(`la sesión de 500 kcal (≈ 470 netas) cambia el objetivo de ${before} a ${after}`);
 await page.getByTestId("energy-breakdown").locator("summary").click();
 if (!(await page.getByTestId("energy-breakdown").getByText(/Fuerza test/).count())) errors.push("el desglose no lista la sesión");
 log(`sesión con 500 kcal: objetivo ${before} → ${after}`);

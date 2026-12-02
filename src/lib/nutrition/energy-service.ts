@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getPrefs, updatePrefs } from "@/lib/rules/prefs-service";
 import { ageAt } from "@/lib/training/reference-curves";
 
-import { bmr, calibrationDraft, type CalibrationDraft, dayEnergy, type DayEnergy, dayMacros, type DayMacros, type SessionEnergy, type SessionEnergyInput, sessionNetKcal, type SexKey, weekSummary, type WeekDay } from "./energy";
+import { bmr, calibrationDraft, type CalibrationDraft, dayEnergy, type DayEnergy, dayMacros, type DayMacros, neatFactorFor, type SessionEnergy, type SessionEnergyInput, sessionNetKcal, type SexKey, weekSummary, type WeekDay } from "./energy";
 import { type DayPlan, type FloorsG, planFor, type PlanResult, resolveDayPlan } from "./energy-plan";
 import { expenditureFor } from "./expenditure-service";
 import { type SessionKind, sessionKind, weekdayOf } from "./macro-rules";
@@ -35,7 +35,11 @@ export async function energyProfile(userId: string) {
 }
 type Profile = Awaited<ReturnType<typeof energyProfile>>;
 
-async function sessionsBetween(userId: string, from: string, to: string, profile: Profile) {
+/** Factor de actividad de un día (NE3: bici/coche por día de la semana o por fecha). */
+export const factorForDay = (model: Parameters<typeof neatFactorFor>[0]) => (day: string) => neatFactorFor(model, day, weekdayOf(day)).factor;
+
+/** Sesiones con kcal netas por día. `factorFor` = factor de actividad a descontar en las kcal del reloj (1 = no descontar: disponibilidad energética). */
+export async function sessionEnergyByDay(userId: string, from: string, to: string, profile: Profile, factorFor: (day: string) => number) {
   const rows = await prisma.trainingSession.findMany({
     where: { userId, date: { gte: dateOnly(from), lte: dateOnly(to) }, status: { in: ["COMPLETED", "PLANNED"] } },
     select: {
@@ -53,7 +57,7 @@ async function sessionsBetween(userId: string, from: string, to: string, profile
       durationSec: r.durationSec, sessionRpe: r.sessionRpe, distanceM: r.track?.distanceM ?? null, hrAvg: r.track?.hrAvg ?? null,
       kcal: r.kcal, kcalFrom: r.source === "APPLE_FITNESS" ? "device" : "manual",
     };
-    const e = sessionNetKcal(input, { weightKg: profile.weightKg, age: profile.age, sex: profile.sex, bmrKcal: profile.basal.kcal });
+    const e = sessionNetKcal(input, { weightKg: profile.weightKg, age: profile.age, sex: profile.sex, bmrKcal: profile.basal.kcal, neatFactor: factorFor(day) });
     const cur = byDay.get(day) ?? { energy: [], facts: [] };
     cur.energy.push(e);
     cur.facts.push({
@@ -69,6 +73,8 @@ export type EnergyDay = {
   day: string;
   kind: SessionKind;
   energy: DayEnergy;
+  /** NE3 · factor de actividad aplicado ese día y por qué. */
+  neat: { factor: number; mode: "bike" | "car" | "base" };
   sessions: SessionEnergy[];
   macros: DayMacros | null;
   warnings: string[];
@@ -88,7 +94,7 @@ export async function energyForDays(userId: string, days: string[]): Promise<{ p
   const from = sorted[0];
   const to = sorted[sorted.length - 1];
   const [byDay, comps] = await Promise.all([
-    sessionsBetween(userId, from, to, profile),
+    sessionEnergyByDay(userId, from, to, profile, factorForDay(prefs.energyModel)),
     prisma.calendarEvent.findMany({ where: { userId, type: "COMPETITION", startAt: { gte: dateOnly(from), lt: addDays(dateOnly(to), 1) } }, select: { startAt: true } }),
   ]);
   const compDays = new Set(comps.map((c) => toIsoDay(c.startAt)));
@@ -96,7 +102,8 @@ export async function energyForDays(userId: string, days: string[]): Promise<{ p
     const d = byDay.get(day);
     const sessions = d?.energy ?? [];
     const kind = sessionKind(d?.facts ?? [], compDays.has(day), prefs);
-    const energy = dayEnergy({ bmr: profile.basal.kcal!, neatFactor: prefs.energyModel.neatFactor, calibration: prefs.energyModel.calibration, sessions, goal: prefs.energyGoal, age: profile.age });
+    const neat = neatFactorFor(prefs.energyModel, day, weekdayOf(day));
+    const energy = dayEnergy({ bmr: profile.basal.kcal!, neatFactor: neat.factor, calibration: prefs.energyModel.calibration, sessions, goal: prefs.energyGoal, age: profile.age });
     const plan = planFor(prefs, day, weekdayOf(day));
     let macros: DayMacros | null = null;
     let planReason: string | null = null;
@@ -110,7 +117,7 @@ export async function energyForDays(userId: string, days: string[]): Promise<{ p
     } else if (prefs.macroMode === "percent" || prefs.macroMode === "gkg") {
       macros = dayMacros({ mode: prefs.macroMode, kcal: energy.targetKcal, weightKg: profile.weightKg, kind, pct: prefs.macroPct, gkg: prefs.macroGkg });
     }
-    return { day, kind, energy, sessions, macros, plan, planReason, floorsG, warnings: [...sessions.flatMap((s) => (s.warning ? [s.warning] : [])), ...(macros?.warnings ?? []), ...(planReason ? [planReason] : [])] };
+    return { day, kind, energy, neat, sessions, macros, plan, planReason, floorsG, warnings: [...sessions.flatMap((s) => (s.warning ? [s.warning] : [])), ...(macros?.warnings ?? []), ...(planReason ? [planReason] : [])] };
   });
   return { profile, days: out };
 }
@@ -161,11 +168,14 @@ async function calibrationFor(userId: string, profile: Profile, prefs: Awaited<R
   if (profile.basal.kcal == null) return { status: "none", reason: "Completa tu perfil (peso, talla, fecha de nacimiento y sexo) para calcular el basal." };
   const ex = await expenditureFor(userId);
   if (ex.estimate.status !== "ok") return { status: "none", reason: "Aún calibrando: hacen falta 3 semanas de peso y comida para ajustar el cálculo." };
-  const byDay = await sessionsBetween(userId, ex.window.from, ex.window.to, profile);
+  const factorFor = factorForDay(prefs.energyModel);
+  const byDay = await sessionEnergyByDay(userId, ex.window.from, ex.window.to, profile, factorFor);
   const n = 28;
+  let factorSum = 0;
+  for (let i = 0; i < n; i++) factorSum += factorFor(toIsoDay(addDays(dateOnly(ex.window.from), i)));
   let sessionsTotal = 0;
   for (const d of byDay.values()) sessionsTotal += d.energy.filter((s) => !s.planned).reduce((a, s) => a + s.kcal, 0);
-  return calibrationDraft({ observedKcal: ex.estimate.kcal, avgBaseAt1: profile.basal.kcal * prefs.energyModel.neatFactor, avgSessionsKcal: sessionsTotal / n, current: prefs.energyModel.calibration });
+  return calibrationDraft({ observedKcal: ex.estimate.kcal, avgBaseAt1: profile.basal.kcal * (factorSum / n), avgSessionsKcal: sessionsTotal / n, current: prefs.energyModel.calibration });
 }
 
 /** «Aceptar»: recalcula el borrador en el servidor (no se fía del cliente) y guarda el factor. */

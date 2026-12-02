@@ -60,8 +60,10 @@ describe.skipIf(!HAS_DB)("energía y macros (BD real)", () => {
     const bmr = Math.round(10 * 70 + 6.25 * 175 - 5 * age + 5);
     const d = await svc.getDay(a, day);
     expect(d.target.source).toBe("energy");
-    expect(d.energy).toMatchObject({ bmr, sessionsKcal: 500, method: "mifflin" });
-    expect(d.goal?.kcal).toBe(Math.round((bmr * 1.45 + 500) / 10) * 10);
+    // NE3: las kcal del reloj no cuentan dos veces la actividad diaria de esa hora: 500 − 0,45 × basal/24
+    const net = Math.round(500 - 0.45 * (bmr / 24));
+    expect(d.energy).toMatchObject({ bmr, sessionsKcal: net, method: "mifflin" });
+    expect(d.goal?.kcal).toBe(Math.round((bmr * 1.45 + net) / 10) * 10);
     expect(d.goal?.proteinG).toBe(Math.round(1.8 * 70));
   });
 

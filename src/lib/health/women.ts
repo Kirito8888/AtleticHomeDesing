@@ -156,20 +156,6 @@ export type HealthLogEntry = z.infer<typeof healthLogSchema>;
 // ---------------------------------------------------------------------------
 // 1. Disponibilidad energética (EA) y cribado de RED-S
 // ---------------------------------------------------------------------------
-const DEFAULT_RPE: Record<string, number> = { STRENGTH: 6, TECHNICAL: 5, TRACK: 6, MIXED: 6 };
-
-/**
- * Gasto del ejercicio (kcal) estimado: MET ≈ 2 + 0,8 × RPE (entre 3 y 11) × kg × horas.
- * Es una estimación gruesa; por eso la EA se da como media de varios días.
- */
-export function exerciseKcal(s: { durationSec: number | null; sessionRpe: number | null; type: string }, weightKg: number): number {
-  if (!s.durationSec) return 0;
-  const rpe = s.sessionRpe ?? DEFAULT_RPE[s.type] ?? 5;
-  const met = Math.min(11, Math.max(3, 2 + 0.8 * rpe));
-  // Se resta el gasto en reposo (1 MET) que ya cuenta en el día
-  return Math.round((met - 1) * weightKg * (s.durationSec / 3600));
-}
-
 import type { Ffm } from "./ffm";
 
 export type EaDay = { date: string; intakeKcal: number | null; exerciseKcal: number };

@@ -8,12 +8,12 @@ import { pickPatch } from "@/lib/rules/prefs";
 import { dataKeyConfigured, openJson, sealJson } from "@/lib/security/data-key";
 
 import { getCycle } from "./cycle-service";
+import { energyProfile, sessionEnergyByDay } from "@/lib/nutrition/energy-service";
 import { fatFreeMass } from "./ffm-service";
 import { boneAlert, boneScreen, completedCycles, cyclePerformance, ironWeek, learnedPrediction, type PerfDay } from "./women-plus";
 import { epley } from "@/lib/training/rm";
 import {
   energyAvailability,
-  exerciseKcal,
   type HealthAlert,
   type HealthLogEntry,
   healthLogSchema,
@@ -106,12 +106,14 @@ export async function womenOverview(userId: string, today: string) {
   // NC10a: ISAK de ≤ 90 días; si no, la báscula marcada como aproximada
   const ffm = await fatFreeMass(userId, toIsoDay(day), weight);
   const intake = new Map(macros.map((m) => [toIsoDay(m.date), m._sum.kcal ?? 0]));
+  // NE3: las mismas kcal netas de sesión que la disponibilidad de Nutrición (reloj > FC > MET), sin restar el factor de actividad
+  const exByDay = await sessionEnergyByDay(userId, toIsoDay(from), toIsoDay(day), await energyProfile(userId), () => 1);
   const eaDays = Array.from({ length: 7 }, (_, i) => {
     const d = toIsoDay(addDays(from, i));
     return {
       date: d,
       intakeKcal: intake.get(d) ?? null,
-      exerciseKcal: sessions.filter((s) => toIsoDay(s.date) === d).reduce((a, s) => a + exerciseKcal(s, weight ?? 60), 0),
+      exerciseKcal: (exByDay.get(d)?.energy ?? []).filter((s) => !s.planned).reduce((a, s) => a + s.kcal, 0),
     };
   });
   const ea = energyAvailability(eaDays, ffm, settings.eaMin);
