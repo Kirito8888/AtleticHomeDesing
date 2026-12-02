@@ -4,6 +4,7 @@
  * `prefs.chartSeries` guarda ids como texto: aquí se sanean (los desconocidos se descartan), como `nutrient-goals`.
  * `lib/ai/**` no importa nada de `lib/charts` (`architecture.ts`).
  */
+import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { NUTRIENT_KEYS, type NutrientKey, nutrientDef } from "@/lib/nutrition/nutrients";
 
 export const CHART_RANGES = [7, 30, 90, 180, 365] as const;
@@ -61,4 +62,19 @@ export function sanitizeSelection(raw: unknown): string[] {
 export function sanitizeRange(raw: unknown): ChartRange {
   const n = Number(raw);
   return (CHART_RANGES as readonly number[]).includes(n) ? (n as ChartRange) : DEFAULT_RANGE;
+}
+
+/** Rango válido: ISO, `from ≤ to`, sin pasar de `today` y como mucho `MAX_RANGE_DAYS` (se recorta por el principio). */
+export function chartRange(fromRaw: string | undefined, toRaw: string | undefined, today: string, presetDays: number): { from: string; to: string; custom: boolean } {
+  const ok = (s: string | undefined) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) ? s : null);
+  const f = ok(fromRaw);
+  const t = ok(toRaw);
+  const custom = !!(f || t);
+  let to = t ?? today;
+  if (to > today) to = today;
+  let from = f ?? toIsoDay(addDays(dateOnly(to), -(presetDays - 1)));
+  if (from > to) [from, to] = [to, from];
+  const min = toIsoDay(addDays(dateOnly(to), -(MAX_RANGE_DAYS - 1)));
+  if (from < min) from = min;
+  return { from, to, custom };
 }

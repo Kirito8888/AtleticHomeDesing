@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BIA_LABEL } from "@/lib/health/bia-chart";
 
 import { buildPanels, type ChartInput, dailyNutrition, type Metric, nutrientsWithData, panelTable } from "./build";
-import { sanitizeRange, sanitizeSelection } from "./series";
+import { chartRange, sanitizeRange, sanitizeSelection } from "./series";
 
 const metric = (date: string, o: Partial<Metric> = {}): Metric => ({ date, sleepHours: null, hrvRmssdMs: null, hrvSdnnMs: null, restingHr: null, bodyWeightKg: null, bodyFatPct: null, leanMassKg: null, bodyCompSource: null, readinessScore: null, fatigue: null, stress: null, mood: null, ...o });
 const base = (o: Partial<ChartInput> = {}): ChartInput => ({ from: "2026-11-01", to: "2026-11-07", meals: [], metrics: [], isak: [], ...o });
@@ -101,5 +101,14 @@ describe("panelTable", () => {
     expect(t.rows).toHaveLength(2);
     expect(t.rows[0].slice(1)).toEqual(["—", "15", "—", "—"]);
     expect(t.rows[1].slice(2)).toEqual(["—", "—", "18–22"]);
+  });
+});
+
+describe("chartRange", () => {
+  it("preset, invertido, futuro y tope de 366 días", () => {
+    expect(chartRange(undefined, undefined, "2026-11-30", 7)).toEqual({ from: "2026-11-24", to: "2026-11-30", custom: false });
+    expect(chartRange("2026-11-10", "2026-11-01", "2026-11-30", 7)).toMatchObject({ from: "2026-11-01", to: "2026-11-10", custom: true });
+    expect(chartRange(undefined, "2027-01-01", "2026-11-30", 7).to).toBe("2026-11-30");
+    expect(chartRange("2020-01-01", "2026-11-30", "2026-11-30", 7).from).toBe("2025-11-30");
   });
 });
