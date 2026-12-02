@@ -43,6 +43,11 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/nutrition/expenditure-service"]);
   });
 
+  it("pilla un import de lib/charts (NC5: gráficos personalizados con ISAK y báscula, solo de la dueña, sin IA)", () => {
+    const read = () => 'import { buildPanels } from "@/lib/charts/build";\nimport { chartsData } from "@/lib/charts/charts-service";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/charts/build", "src/lib/charts/charts-service"]);
+  });
+
   it("pilla un import de lib/nutrition/report y nutrient-goals (NC4: objetivos e informe solo de la dueña, sin IA)", () => {
     const read = () => 'import { nutritionReport } from "@/lib/nutrition/report-service";\nimport { effectiveGoals } from "@/lib/nutrition/nutrient-goals";';
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/nutrition/nutrient-goals", "src/lib/nutrition/report-service"]);
