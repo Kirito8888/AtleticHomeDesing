@@ -25,15 +25,17 @@ const copyFields = {
 const copyEntryFields = { ...copyFields, sugarsG: true, nutrients: true, ironMg: true, calciumMg: true, vitDUg: true, b12Ug: true, magnesiumMg: true, sodiumMg: true, potassiumMg: true } as const;
 
 /** Copia las entradas de una comida de `fromDay` a `toDay` (p. ej. "repetir el desayuno de ayer"). */
-export async function copyMeal(userId: string, fromDay: string, toDay: string, mealType: MealType, toMealType = mealType) {
+export async function copyMeal(userId: string, fromDay: string, toDay: string, mealType: MealType, toMealType = mealType, clientKey?: string) {
   const entries = await prisma.macros.findMany({
     where: { userId, date: dateOnly(fromDay), mealType },
     orderBy: { createdAt: "asc" },
-    select: copyEntryFields,
+    select: { ...copyEntryFields, id: true },
   });
   if (!entries.length) throw new ApiError(404, "No hay nada registrado en esa comida");
+  // v3.4 NC2 · con clientKey (bandeja sin red) reenviar no duplica: una clave por toma de origen
   const { count } = await prisma.macros.createMany({
-    data: entries.map((e) => ({ ...e, nutrients: e.nutrients ?? Prisma.DbNull, userId, date: dateOnly(toDay), mealType: toMealType })),
+    data: entries.map(({ id, ...e }) => ({ ...e, nutrients: e.nutrients ?? Prisma.DbNull, userId, date: dateOnly(toDay), mealType: toMealType, clientKey: clientKey ? `${clientKey}:${id}` : null })),
+    skipDuplicates: Boolean(clientKey),
   });
   return { copied: count };
 }

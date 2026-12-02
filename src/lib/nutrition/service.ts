@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { getPrefs, updatePrefs } from "@/lib/rules/prefs-service";
 
 import { carbDay } from "./carbs";
+import { eatenAtFromTime, timeSchema } from "./entry-time";
 import { DEFAULT_DAY_PLAN, type DayPlan, type Flex, type Floors, type FloorsG, isDayPlan, planFor } from "./energy-plan";
 import { energyProfile, energyTargetForDay, planOnlyForDay } from "./energy-service";
 import { pruneDayTargets, resolveDayTarget, type SessionKind, sessionKind, weekdayOf } from "./macro-rules";
@@ -146,6 +147,9 @@ export const clientKeySchema = z.string().trim().min(1).max(120).optional();
 /** v3.4 NC1 · Hora de la toma (instante ISO con zona); opcional. El día sigue siendo `date`. */
 export const eatenAtSchema = z.iso.datetime({ offset: true }).transform((v) => new Date(v)).optional();
 
+/** v3.4 NC2 · `time` («HH:mm», Madrid) es la forma sencilla de poner la hora; si vienen las dos, manda `eatenAt`. */
+const timeField = timeSchema.optional();
+
 export const createEntrySchema = z.union([
   z.object({
     date: isoDate,
@@ -156,6 +160,7 @@ export const createEntrySchema = z.union([
     ironRich: z.boolean().optional(),
     clientKey: clientKeySchema,
     eatenAt: eatenAtSchema,
+    time: timeField,
   }).refine((d) => d.foodProductId || d.barcode, "Indica foodProductId o barcode"),
   z.object({
     date: isoDate,
@@ -171,6 +176,7 @@ export const createEntrySchema = z.union([
     ironRich: z.boolean().optional(),
     clientKey: clientKeySchema,
     eatenAt: eatenAtSchema,
+    time: timeField,
   }),
 ]);
 
@@ -198,9 +204,9 @@ const findEntry = (userId: string, clientKey: string) => prisma.macros.findUniqu
 async function insertEntry(userId: string, input: z.infer<typeof createEntrySchema>) {
   const date = dateOnly(input.date);
   if ("customName" in input) {
-    const { date: _d, ...rest } = input;
+    const { date: _d, time, ...rest } = input;
     void _d;
-    return prisma.macros.create({ data: { userId, date, ...rest }, include: entryInclude });
+    return prisma.macros.create({ data: { userId, date, ...rest, eatenAt: rest.eatenAt ?? (time ? eatenAtFromTime(input.date, time) : undefined) }, include: entryInclude });
   }
   const product = input.foodProductId
     ? await prisma.foodProduct.findUnique({ where: { id: input.foodProductId } })
@@ -220,7 +226,7 @@ async function insertEntry(userId: string, input: z.infer<typeof createEntrySche
       ...macrosForQuantity(product, input.quantityG),
       ...legacyEntryColumns(nutrients),
       nutrients: nutrients as Prisma.InputJsonValue,
-      eatenAt: input.eatenAt,
+      eatenAt: input.eatenAt ?? (input.time ? eatenAtFromTime(input.date, input.time) : undefined),
       ironRich: input.ironRich ?? false,
       clientKey: input.clientKey,
     },
@@ -257,7 +263,7 @@ export async function getDay(userId: string, day: string) {
   const [entries, goal, daySessions, competitions, prefs] = await Promise.all([
     prisma.macros.findMany({
       where: { userId, date },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ eatenAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
       include: { foodProduct: { select: { name: true, brand: true, imageUrl: true, barcode: true } } },
     }),
     prisma.nutritionGoal.findFirst({ where: { userId, effectiveFrom: { lte: date } }, orderBy: { effectiveFrom: "desc" } }),
