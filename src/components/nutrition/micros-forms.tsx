@@ -9,29 +9,43 @@ import { OcrFill } from "@/components/ocr-fill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/client-api";
-import { MICRO_INFO, MICROS, type Micro } from "@/lib/nutrition/micros";
 import { NUTRIENT_GROUPS, NUTRIENT_KEYS, type NutrientKey, NUTRIENTS } from "@/lib/nutrition/nutrients";
 
 const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
 
-/** Objetivos diarios propios; vacío = referencia general. */
-export function MicroTargetsForm({ custom, refs }: { custom: Partial<Record<Micro, number>>; refs: Record<Micro, number> }) {
+/**
+ * v3.4 NC4 · Objetivos diarios por nutriente (mín. y máx.), plegados por grupo. Vacío = referencia general (EFSA) o, si
+ * la hay, la que ya tenías de antes. «Restablecer» vacía los campos del grupo y se guarda con el botón de abajo.
+ */
+export function NutrientGoalsForm({ goals, defaults }: { goals: Partial<Record<NutrientKey, { min?: number | null; max?: number | null }>>; defaults: Record<NutrientKey, { min: number | null; max: number | null }> }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   return (
     <form
       className="grid gap-3"
+      data-testid="goals-form"
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        const microTargets: Partial<Record<Micro, number>> = {};
-        for (const m of MICROS) {
-          const v = num(String(f.get(m) ?? ""));
-          if (v != null && Number.isFinite(v)) microTargets[m] = v;
+        const nutrientGoals: Partial<Record<NutrientKey, { min: number | null; max: number | null }>> = {};
+        for (const k of NUTRIENT_KEYS) {
+          const min = num(String(f.get(`min-${k}`) ?? ""));
+          const max = num(String(f.get(`max-${k}`) ?? ""));
+          if ((min != null && !Number.isFinite(min)) || (max != null && !Number.isFinite(max)) || (min != null && min < 0) || (max != null && max < 0)) {
+            setError(`${NUTRIENTS[k].label}: escribe un número válido.`);
+            return;
+          }
+          if (min != null && max != null && min > max) {
+            setError(`${NUTRIENTS[k].label}: el mínimo no puede ser mayor que el máximo.`);
+            return;
+          }
+          if (min != null || max != null) nutrientGoals[k] = { min, max };
         }
+        setError(null);
         setBusy(true);
         try {
-          await api("/api/settings/prefs", { method: "PATCH", body: { microTargets } });
+          await api("/api/settings/prefs", { method: "PATCH", body: { nutrientGoals, microTargets: {} } });
           toast.success("Objetivos guardados");
           router.refresh();
         } catch (err) {
@@ -41,13 +55,50 @@ export function MicroTargetsForm({ custom, refs }: { custom: Partial<Record<Micr
         }
       }}
     >
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {MICROS.map((m) => (
-          <Field key={m} label={`${MICRO_INFO[m].label} (${MICRO_INFO[m].unit}/día)`} htmlFor={`mt-${m}`}>
-            <Input id={`mt-${m}`} name={m} inputMode="decimal" defaultValue={custom[m] ?? ""} placeholder={String(refs[m])} />
-          </Field>
-        ))}
-      </div>
+      {NUTRIENT_GROUPS.map((g) => {
+        const keys = NUTRIENT_KEYS.filter((k) => NUTRIENTS[k].group === g.id);
+        return (
+          <details key={g.id} className="rounded-md border px-3" data-testid={`goals-group-${g.id}`}>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{g.label}</summary>
+            <div className="grid gap-3 pb-3">
+              {keys.map((k) => {
+                const own = goals[k];
+                const d = defaults[k];
+                return (
+                  <fieldset key={k} className="grid gap-1" data-testid={`goal-${k}`}>
+                    <legend className="text-sm">
+                      {NUTRIENTS[k].label} ({NUTRIENTS[k].unit}/día){own ? <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs">propio</span> : null}
+                    </legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Field label="Mín." htmlFor={`min-${k}`}>
+                        <Input id={`min-${k}`} name={`min-${k}`} inputMode="decimal" defaultValue={own?.min ?? ""} placeholder={d.min != null ? String(d.min) : "—"} />
+                      </Field>
+                      <Field label="Máx." htmlFor={`max-${k}`}>
+                        <Input id={`max-${k}`} name={`max-${k}`} inputMode="decimal" defaultValue={own?.max ?? ""} placeholder={d.max != null ? String(d.max) : "—"} />
+                      </Field>
+                    </div>
+                  </fieldset>
+                );
+              })}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={(e) => {
+                  const box = e.currentTarget.closest("details");
+                  box?.querySelectorAll<HTMLInputElement>("input").forEach((i) => (i.value = ""));
+                }}
+              >
+                Restablecer {g.label.toLowerCase()} a la referencia
+              </Button>
+            </div>
+          </details>
+        );
+      })}
+      {error ? (
+        <p role="alert" className="text-sm text-destructive" data-testid="goals-error">
+          {error}
+        </p>
+      ) : null}
       <Button type="submit" disabled={busy} className="justify-self-start">
         Guardar objetivos
       </Button>

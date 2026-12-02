@@ -214,7 +214,7 @@ export const prefsSchema = z.object({
     .nullable()
     .default(null),
   // --- v1.10 ---
-  /** Objetivos diarios de micronutrientes; los que falten usan la referencia general (EFSA). */
+  /** Objetivos diarios de micronutrientes (antiguos, un número); los que falten usan la referencia general (EFSA). NC4 usa `nutrientGoals`. */
   // --- v2.0 · tendencias de meses (umbrales de los avisos de la página Tendencias) ---
   /** Meses que se muestran en las tendencias. */
   trendMonths: z.number().int().min(3).max(12).default(6),
@@ -227,6 +227,16 @@ export const prefsSchema = z.object({
   /** Molestias: aviso si los días con molestia por cada 30 días suben tantos respecto a los meses anteriores. */
   trendPainDaysRise: z.number().int().min(1).max(30).default(3),
   microTargets: z.partialRecord(z.enum(["ironMg", "calciumMg", "vitDUg", "b12Ug", "magnesiumMg", "sodiumMg", "potassiumMg"]), z.number().min(0).max(100_000)).default({}),
+  // --- v3.4 NC4 · objetivos por nutriente (mín./máx.); las claves se sanean contra el catálogo en `nutrient-goals.ts` ---
+  nutrientGoals: z
+    .record(
+      z.string().regex(/^[a-zA-Z0-9]{1,40}$/),
+      z
+        .object({ min: z.number().min(0).max(1_000_000).nullable().optional(), max: z.number().min(0).max(1_000_000).nullable().optional() })
+        .refine((g) => g.min == null || g.max == null || g.min <= g.max, { message: "El mínimo no puede ser mayor que el máximo" }),
+    )
+    .refine((r) => Object.keys(r).length <= 80, { message: "Demasiados objetivos" })
+    .default({}),
 });
 
 export type Prefs = z.infer<typeof prefsSchema>;

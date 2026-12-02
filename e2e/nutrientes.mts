@@ -92,7 +92,7 @@ log("la toma enseña sus vitaminas; la otra, «sin datos»");
 // 4 · Micronutrientes de la semana
 await page.goto(B + "/nutrition/micros");
 const vc = (await page.getByTestId("nutrient-vitaminC").innerText()).replace(/\s+/g, " ");
-if (!/Vitamina C 40 mg \/ 95 mg/.test(vc)) errors.push(`micros: vitamina C «${vc}» (se esperaba 40 mg / 95 mg)`);
+if (!/Vitamina C 40 mg · mín\. 95 mg/.test(vc)) errors.push(`micros: vitamina C «${vc}» (se esperaba 40 mg · mín. 95 mg)`);
 const vd = (await page.getByTestId("nutrient-vitaminD").innerText()).replace(/\s+/g, " ");
 if (!/Vitamina D sin datos/.test(vd)) errors.push(`micros: vitamina D «${vd}» (se esperaba «sin datos»)`);
 const missing = page.getByTestId("nutrients-missing");
