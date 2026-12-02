@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { CycleSettings } from "./cycle";
 import {
   energyAvailability,
-  exerciseKcal,
   keySessionClashes,
   labAlerts,
   pelvicAlert,
@@ -19,12 +18,6 @@ const cyc = (over: Partial<CycleSettings> = {}): CycleSettings => ({ avgLength: 
 const per = (date: string) => ({ date, period: true, symptoms: [] });
 
 describe("disponibilidad energética", () => {
-  it("gasto del ejercicio por duración y RPE (sin contar el reposo)", () => {
-    expect(exerciseKcal({ durationSec: 3600, sessionRpe: 5, type: "STRENGTH" }, 60)).toBe(300); // MET 6 − 1 = 5 × 60 × 1 h
-    expect(exerciseKcal({ durationSec: null, sessionRpe: 8, type: "TRACK" }, 60)).toBe(0);
-    expect(exerciseKcal({ durationSec: 1800, sessionRpe: null, type: "TECHNICAL" }, 60)).toBe(150); // RPE por defecto 5
-  });
-
   it("media de los días con comida; aviso por debajo del umbral; sin datos lo dice", () => {
     const days = ["01", "02", "03", "04", "05"].map((d) => ({ date: `2026-10-${d}`, intakeKcal: 2000, exerciseKcal: 600 }));
     const bia = { kg: 48, source: "bia" as const, approximate: true, date: "2026-10-05" };

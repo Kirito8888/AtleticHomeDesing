@@ -1,3 +1,4 @@
+import { CommutePanel } from "@/components/nutrition/commute-panel";
 import { EnergyPanel } from "@/components/nutrition/energy-panel";
 import { ExpenditurePanel } from "@/components/nutrition/expenditure-panel";
 import { PageHeader } from "@/components/page-header";
@@ -23,6 +24,7 @@ export default async function ExpenditurePage() {
       />
       <div className="grid gap-4">
         <EnergyPanel energy={energy} prefs={{ energyModel: prefs.energyModel, macroMode: prefs.macroMode, macroPct: prefs.macroPct, macroGkg: prefs.macroGkg, macroPlan: prefs.macroPlan, macroFloors: prefs.macroFloors }} />
+        <CommutePanel model={prefs.energyModel} />
         <ExpenditurePanel view={view} />
       </div>
     </>

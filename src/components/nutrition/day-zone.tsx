@@ -144,6 +144,40 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
               </div>
             ))}
           </dl>
+          {day.remaining ? (
+            <section aria-label="Lo que te queda hoy" className="grid gap-1 rounded-md border bg-muted/40 p-3 text-sm sm:col-span-2" data-testid="remaining-today">
+              <h2 className="text-sm font-semibold">{isToday ? "Lo que te queda hoy" : "Lo que te quedará ese día"}</h2>
+              <dl className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+                {(
+                  [
+                    ["Energía", day.remaining.kcal, "kcal", "remaining-kcal"],
+                    ["Proteína", day.remaining.proteinG, "g", "remaining-protein"],
+                    ["Hidratos", day.remaining.carbsG, "g", "remaining-carbs"],
+                    ["Grasa", day.remaining.fatG, "g", "remaining-fat"],
+                  ] as const
+                ).map(([label, v, unit, id]) => (
+                  <div key={id} className="flex gap-1" data-testid={id}>
+                    <dt>{label}</dt>
+                    <dd className="font-semibold">
+                      {v} {unit}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {day.remaining.carbsTrimmedG > 0 ? (
+                <p className="text-xs text-muted-foreground" data-testid="remaining-trim">
+                  Te has pasado de grasa: se quitan {day.remaining.carbsTrimmedG} g de hidratos de tu objetivo (10 g de grasa = 22,5 g de hidratos).
+                </p>
+              ) : null}
+              <div role="status">
+                {day.remaining.warnings.map((w) => (
+                  <p key={w} className="text-xs text-amber-700 dark:text-amber-400" data-testid="remaining-warning">
+                    {w}
+                  </p>
+                ))}
+              </div>
+            </section>
+          ) : null}
           {!day.goal ? <p className="text-xs text-muted-foreground sm:col-span-2">Define tu objetivo diario en Ajustes para ver el progreso.</p> : null}
         </CardContent>
       </Card>
@@ -153,7 +187,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">¿Cómo se calcula tu objetivo de hoy?</summary>
           <ul className="grid gap-1 pb-3 text-sm">
             <li className="flex justify-between"><span>Basal ({day.energy.method === "cunningham" ? "con tu masa magra" : "fórmula"})</span><span className="tabular-nums">{day.energy.bmr} kcal</span></li>
-            <li className="flex justify-between"><span>Basal + actividad diaria</span><span className="tabular-nums">{day.energy.baseKcal} kcal</span></li>
+            <li className="flex justify-between" data-testid="energy-base"><span>Basal + actividad diaria{day.energy.commute === "bike" ? " (hoy en bici)" : day.energy.commute === "car" ? " (hoy en coche)" : ""}</span><span className="tabular-nums">{day.energy.baseKcal} kcal</span></li>
             {day.energy.sessions.map((s, i) => (
               <li key={i} className="flex justify-between gap-2">
                 <span className="min-w-0 truncate">{s.title}{s.planned ? " (planificada)" : ""} · {s.source === "device" ? "reloj" : s.source === "manual" ? "anotada" : s.source === "hr" ? "por pulso" : s.source === "met" ? "estimada" : "sin datos"}</span>
@@ -248,6 +282,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                 ["/nutrition/recipes", "Recetas"],
                 ["/nutrition/plan", "Plan semanal"],
                 ["/nutrition/gasto", "Gasto energético"],
+                ["/nutrition/disponibilidad", "Disponibilidad energética"],
                 ["/nutrition/sweat", "Sudoración"],
                 ["/nutrition/informe", "Informe e historial"],
                 ["/nutrition/graficos", "Gráficos"],

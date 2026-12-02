@@ -13,8 +13,9 @@ import { prisma } from "@/lib/prisma";
 import { getPrefs, updatePrefs } from "@/lib/rules/prefs-service";
 
 import { carbDay } from "./carbs";
+import { type Remaining, remainingToday } from "./remaining";
 import { eatenAtFromTime, timeSchema } from "./entry-time";
-import { DEFAULT_DAY_PLAN, type DayPlan, type Flex, type Floors, type FloorsG, isDayPlan, planFor } from "./energy-plan";
+import { DEFAULT_DAY_PLAN, type DayPlan, type Flex, type Floors, type FloorsG, floorsInGrams, isDayPlan, planFor } from "./energy-plan";
 import { energyProfile, energyTargetForDay, planOnlyForDay } from "./energy-service";
 import { pruneDayTargets, resolveDayTarget, type SessionKind, sessionKind, weekdayOf } from "./macro-rules";
 
@@ -303,6 +304,8 @@ export function dayExtras(list: NutrientMap[]) {
 export type EnergyBreakdown = {
   bmr: number;
   baseKcal: number;
+  /** NE3 · desplazamiento del día (cambia el factor de actividad); «base» = el de siempre. */
+  commute?: "bike" | "car" | "base";
   sessionsKcal: number;
   adjustKcal: number;
   method: "cunningham" | "mifflin" | null;
@@ -371,7 +374,7 @@ export async function getDay(userId: string, day: string) {
         const fat = resolved.goal?.fatG ?? Math.round(1 * (w ?? 70));
         const m = d.macros ?? { kcal: d.energy.targetKcal, proteinG: protein, fatG: fat, carbsG: Math.max(0, Math.round((d.energy.targetKcal - protein * 4 - fat * 9) / 4)) };
         resolved = { ...resolved, goal: { kcal: m.kcal, proteinG: m.proteinG, carbsG: m.carbsG, fatG: m.fatG, fiberG: goal?.fiberG ?? null }, source: "energy", label: d.plan && d.macros ? "Plan de macros con tu gasto del día" : "Calculado: basal + actividad + sesiones" };
-        energy = { bmr: d.energy.bmr, baseKcal: d.energy.baseKcal, sessionsKcal: d.energy.sessionsKcal, adjustKcal: d.energy.adjustKcal, method: e.method, sessions: d.sessions.map((s) => ({ title: s.title, kcal: s.kcal, source: s.source, planned: s.planned })), warnings: d.warnings, floorsG: d.floorsG };
+        energy = { bmr: d.energy.bmr, baseKcal: d.energy.baseKcal, commute: d.neat.mode, sessionsKcal: d.energy.sessionsKcal, adjustKcal: d.energy.adjustKcal, method: e.method, sessions: d.sessions.map((s) => ({ title: s.title, kcal: s.kcal, source: s.source, planned: s.planned })), warnings: d.warnings, floorsG: d.floorsG };
         planCtx = { ...ctxBase, weightKg: w, autoKcal: d.energy.targetKcal, plan: d.plan ?? DEFAULT_DAY_PLAN };
       }
     } else if (dayPlan) {
@@ -395,6 +398,14 @@ export async function getDay(userId: string, day: string) {
     { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 },
   );
   const r1 = (x: number) => Math.round(x * 10) / 10;
+  // NE3 · «Lo que te queda hoy»: solo hoy o días futuros y con objetivo; el mínimo de hidratos es el del día (macroFloors)
+  let remaining: Remaining | null = null;
+  if (resolved.goal && day >= toIsoDay(today())) {
+    const g = resolved.goal;
+    const weightKg = energy ? (planCtx?.weightKg ?? null) : (await energyProfile(userId)).weightKg;
+    const carbsFloorG = energy?.floorsG?.carbsG ?? (weightKg ? floorsInGrams(prefs.macroFloors, weightKg, kind, g.kcal).carbsG : null);
+    remaining = remainingToday({ goal: g, eaten: { kcal: totals.kcal, proteinG: totals.proteinG, carbsG: totals.carbsG, fatG: totals.fatG }, carbsFloorG });
+  }
   const extra = dayExtras(entries.map((e) => entryNutrients(e)));
   return {
     date: day,
@@ -409,6 +420,7 @@ export async function getDay(userId: string, day: string) {
     goal: resolved.goal,
     energy,
     planCtx,
+    remaining,
   };
 }
 

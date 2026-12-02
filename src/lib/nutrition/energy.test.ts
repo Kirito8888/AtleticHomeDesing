@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bmr, calibrationDraft, dayEnergy, dayMacros, DEFAULT_MACRO_GKG, DEFAULT_MACRO_PCT, keytelKcalPerMin, pickDaySessions, type SessionEnergyInput, sessionMet, sessionNetKcal, weekSummary } from "./energy";
+import { bmr, calibrationDraft, dayEnergy, dayMacros, DEFAULT_MACRO_GKG, DEFAULT_MACRO_PCT, keytelKcalPerMin, pickDaySessions, type SessionEnergyInput, sessionMet, sessionNetKcal, weekSummary, neatFactorFor } from "./energy";
 
 const sess = (o: Partial<SessionEnergyInput> = {}): SessionEnergyInput => ({
   id: "s", title: "Sesión", status: "COMPLETED", type: "TRACK", modality: "RUN", durationSec: 3600, sessionRpe: null, distanceM: null, hrAvg: null, kcal: null, kcalFrom: "manual", ...o,
@@ -134,5 +134,30 @@ describe("macros", () => {
     expect(w.kcal).toBe(5000);
     expect(w.pct.protein + w.pct.carbs + w.pct.fat).toBeGreaterThanOrEqual(99);
     expect(w.pct.carbs).toBe(50);
+  });
+});
+
+describe("NE3 · sin doble conteo y desplazamientos", () => {
+  const P2 = { weightKg: 70, age: 30, sex: "MALE" as const, bmrKcal: 1728 };
+  it("kcal del reloj: resta la parte del factor de actividad de esos minutos", () => {
+    // (1,45 − 1) × 1728 / 1440 × 60 min = 32,4 kcal
+    const r = sessionNetKcal(sess({ kcal: 520, kcalFrom: "device", durationSec: 3600 }), { ...P2, neatFactor: 1.45 });
+    expect(r.kcal).toBe(488);
+  });
+  it("sin factor (o 1) no cambia nada; sin duración avisa y conserva", () => {
+    expect(sessionNetKcal(sess({ kcal: 520, kcalFrom: "device", durationSec: 3600 }), P2).kcal).toBe(520);
+    const r = sessionNetKcal(sess({ kcal: 520, kcalFrom: "device", durationSec: null }), { ...P2, neatFactor: 1.45 });
+    expect(r.kcal).toBe(520);
+    expect(r.warning).toMatch(/Sin duración/);
+  });
+  it("nunca negativo", () => {
+    expect(sessionNetKcal(sess({ kcal: 10, kcalFrom: "manual", durationSec: 7200 }), { ...P2, neatFactor: 1.9 }).kcal).toBe(0);
+  });
+  it("neatFactorFor: fecha > día de la semana > factor general", () => {
+    const m = { neatFactor: 1.45, commute: { bikeFactor: 1.6, carFactor: 1.3, byWeekday: { "1": "bike" as const }, byDate: { "2026-12-07": "car" as const, "2026-12-14": "base" as const } } };
+    expect(neatFactorFor(m, "2026-12-07", 1)).toEqual({ factor: 1.3, mode: "car" });
+    expect(neatFactorFor(m, "2026-12-14", 1)).toEqual({ factor: 1.45, mode: "base" });
+    expect(neatFactorFor(m, "2026-12-21", 1)).toEqual({ factor: 1.6, mode: "bike" });
+    expect(neatFactorFor(m, "2026-12-22", 2)).toEqual({ factor: 1.45, mode: "base" });
   });
 });
