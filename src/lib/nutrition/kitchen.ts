@@ -38,6 +38,8 @@ export function shoppingFromFavorites(favorites: Array<{ items: Array<{ name: st
 
 // 21 · Recetas propias
 export const recipeItemSchema = z.object({
+  /** v3.4 NC3 · Alimento enlazado (propio o del catálogo común); opcional. */
+  foodId: z.string().min(1).max(60).optional(),
   name: z.string().trim().min(1).max(120),
   grams: z.number().min(1).max(5000),
   kcal100: z.number().min(0).max(1000),

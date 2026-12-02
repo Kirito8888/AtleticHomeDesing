@@ -132,10 +132,10 @@ export function ShoppingList({ items: initial, favorites }: { items: Array<{ id:
 }
 
 // ---------- Recetas ----------
-type Row = { name: string; grams: string; kcal100: string; protein100: string; carbs100: string; fat100: string };
+type Row = { name: string; grams: string; kcal100: string; protein100: string; carbs100: string; fat100: string; foodId?: string; line?: string; alts?: Found[]; unlinked?: boolean };
 const emptyRow = (): Row => ({ name: "", grams: "", kcal100: "", protein100: "", carbs100: "", fat100: "" });
 const n = (s: string) => Number(s.replace(",", ".")) || 0;
-type Found = { name: string; kcalPer100g: number | null; proteinPer100g: number | null; carbsPer100g: number | null; fatPer100g: number | null };
+type Found = { id?: string; name: string; kcalPer100g: number | null; proteinPer100g: number | null; carbsPer100g: number | null; fatPer100g: number | null };
 
 export function RecipeBuilder() {
   const router = useRouter();
@@ -144,9 +144,12 @@ export function RecipeBuilder() {
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found[]>([]);
+  const [text, setText] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const items: RecipeItem[] = rows
     .filter((r) => r.name.trim() && n(r.grams) > 0)
-    .map((r) => ({ name: r.name.trim(), grams: n(r.grams), kcal100: n(r.kcal100), protein100: n(r.protein100), carbs100: n(r.carbs100), fat100: n(r.fat100) }));
+    .map((r) => ({ ...(r.foodId ? { foodId: r.foodId } : {}), name: r.name.trim(), grams: n(r.grams), kcal100: n(r.kcal100), protein100: n(r.protein100), carbs100: n(r.carbs100), fat100: n(r.fat100) }));
   const m = items.length ? recipeMacros(items, Math.max(1, n(servings))) : null;
   const set = (i: number, k: keyof Row, v: string) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
@@ -160,11 +163,46 @@ export function RecipeBuilder() {
     }
   }
   function pick(f: Found) {
-    const row: Row = { name: f.name, grams: "100", kcal100: String(f.kcalPer100g ?? 0), protein100: String(f.proteinPer100g ?? 0), carbs100: String(f.carbsPer100g ?? 0), fat100: String(f.fatPer100g ?? 0) };
+    const row: Row = { foodId: f.id, name: f.name, grams: "100", kcal100: String(f.kcalPer100g ?? 0), protein100: String(f.proteinPer100g ?? 0), carbs100: String(f.carbsPer100g ?? 0), fat100: String(f.fatPer100g ?? 0) };
     const empty = rows.findIndex((r) => !r.name.trim());
     setRows(empty >= 0 ? rows.map((r, j) => (j === empty ? row : r)) : [...rows, row]);
     setFound([]);
     setQ("");
+  }
+  /** v3.4 NC3 · Texto pegado → borrador con la IA local (no se descarga ninguna URL; nada se guarda hasta «Guardar receta»). */
+  async function fromText() {
+    setDrafting(true);
+    setDraftNotice(null);
+    try {
+      type M = { id: string; name: string; kcalPer100g: number; proteinPer100g: number; carbsPer100g: number; fatPer100g: number };
+      const d = await api<{ name: string; servings: number; items: Array<{ line: string; name: string; grams: number | null; match: M | null; alternatives: M[] }>; unmatched: number; urlsRemoved: boolean }>("/api/nutrition/recipes/draft", { body: { text } });
+      const asFound = (m: M): Found => ({ id: m.id, name: m.name, kcalPer100g: m.kcalPer100g, proteinPer100g: m.proteinPer100g, carbsPer100g: m.carbsPer100g, fatPer100g: m.fatPer100g });
+      const next: Row[] = d.items.map((i) => ({
+        foodId: i.match?.id,
+        name: i.match?.name ?? i.name,
+        grams: i.grams ? String(i.grams) : "",
+        kcal100: i.match ? String(i.match.kcalPer100g) : "",
+        protein100: i.match ? String(i.match.proteinPer100g) : "",
+        carbs100: i.match ? String(i.match.carbsPer100g) : "",
+        fat100: i.match ? String(i.match.fatPer100g) : "",
+        line: i.line,
+        alts: i.alternatives.map(asFound),
+        unlinked: !i.match,
+      }));
+      if (d.name) setName(d.name);
+      setServings(String(d.servings));
+      setRows(next.length ? next : [emptyRow()]);
+      setDraftNotice(`Borrador de ${next.length} ingredientes${d.unmatched ? ` (${d.unmatched} sin enlazar)` : ""}${d.urlsRemoved ? " · los enlaces del texto se han quitado" : ""}. Revisa gramos y alimentos antes de guardar.`);
+    } catch (e) {
+      setDraftNotice((e as Error).message);
+    } finally {
+      setDrafting(false);
+    }
+  }
+  function swap(i: number, id: string) {
+    const f = rows[i].alts?.find((a) => a.id === id);
+    if (!f) return;
+    setRows(rows.map((r, j) => (j === i ? { ...r, foodId: f.id, name: f.name, kcal100: String(f.kcalPer100g ?? 0), protein100: String(f.proteinPer100g ?? 0), carbs100: String(f.carbsPer100g ?? 0), fat100: String(f.fatPer100g ?? 0), unlinked: false } : r)));
   }
   async function save() {
     try {
@@ -179,6 +217,22 @@ export function RecipeBuilder() {
   }
   return (
     <div className="grid gap-3 text-sm">
+      <details className="rounded-md border" data-testid="recipe-from-text">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3">Desde texto pegado (IA local)</summary>
+        <div className="grid gap-2 p-3">
+          <Field label="Pega aquí el texto de la receta" htmlFor="rc-text">
+            <textarea id="rc-text" className="min-h-28 w-full rounded-md border bg-background p-2 text-sm" maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ingredientes y raciones. Los enlaces no se descargan." />
+          </Field>
+          <Button type="button" variant="outline" className="justify-self-start" disabled={drafting || text.trim().length < 3} onClick={fromText}>
+            {drafting ? "Preparando…" : "Preparar borrador con la IA local"}
+          </Button>
+          {draftNotice ? (
+            <p role="status" className="rounded-md border border-dashed p-2" data-testid="recipe-draft-notice">
+              {draftNotice}
+            </p>
+          ) : null}
+        </div>
+      </details>
       <div className="grid grid-cols-[1fr_5rem] gap-2">
         <Field label="Receta" htmlFor="rc-name">
           <Input id="rc-name" className="w-full min-w-0" value={name} maxLength={80} placeholder="Arroz con pollo" onChange={(e) => setName(e.target.value)} />
@@ -211,6 +265,18 @@ export function RecipeBuilder() {
               <Input aria-label={`Ingrediente ${i + 1}`} className="w-full min-w-0" value={r.name} onChange={(e) => set(i, "name", e.target.value)} placeholder="Ingrediente" />
               <Input aria-label={`Gramos ${i + 1}`} inputMode="decimal" className="w-full min-w-0" value={r.grams} onChange={(e) => set(i, "grams", e.target.value)} placeholder="g" />
             </div>
+            {r.line ? <p className="text-xs text-muted-foreground">Texto: {r.line}</p> : null}
+            {r.unlinked ? <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Sin enlazar: busca el alimento arriba o escribe sus valores</p> : null}
+            {r.alts?.length ? (
+              <select aria-label={`Alternativa para el ingrediente ${i + 1}`} className="min-h-11 w-full rounded-md border bg-background px-2 text-xs" value="" onChange={(e) => swap(i, e.target.value)}>
+                <option value="">Cambiar por otro alimento…</option>
+                {r.alts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} · {a.kcalPer100g ?? "?"} kcal/100 g
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
               {(["kcal100", "protein100", "carbs100", "fat100"] as const).map((k) => (
                 <Input key={k} aria-label={`${{ kcal100: "kcal", protein100: "Proteína", carbs100: "Hidratos", fat100: "Grasa" }[k]} por 100 g ${i + 1}`} inputMode="decimal" className="w-full min-w-0 px-1 text-xs" value={r[k]} onChange={(e) => set(i, k, e.target.value)} placeholder={{ kcal100: "kcal", protein100: "P", carbs100: "H", fat100: "G" }[k]} />

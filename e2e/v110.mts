@@ -63,7 +63,9 @@ log("Telegram y Strava en Ajustes");
 await go("/nutrition/micros");
 await checkA11y("/nutrition/micros");
 await page.fill("#of-name", `Arroz blanco cocido V110 ${run}`);
-for (const [k, v] of [["kcalPer100g", "130"], ["proteinPer100g", "2,7"], ["carbsPer100g", "28"], ["fatPer100g", "0,3"], ["calciumPer100g", "10"]] as const) await page.fill(`#of-${k}`, v);
+for (const [k, v] of [["core-kcal", "130"], ["core-protein", "2,7"], ["core-carbs", "28"], ["core-fat", "0,3"]] as const) await page.fill(`#of-${k}`, v);
+await page.getByTestId("own-food-groups").locator("summary", { hasText: "Minerales" }).click(); // NC3: el calcio está en su grupo plegado
+await page.fill("#of-n-calcium", "10");
 await page.getByRole("button", { name: "Guardar alimento" }).click();
 await toast(/Alimento guardado/);
 await page.getByLabel("Mis alimentos").getByText(`Arroz blanco cocido V110 ${run}`).waitFor();

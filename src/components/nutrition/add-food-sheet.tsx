@@ -8,6 +8,7 @@ import { useZoneRefresh } from "@/components/zone-refresh";
 import { Field } from "@/components/form/chips";
 import { Stepper } from "@/components/form/stepper";
 import { BarcodeScanner } from "@/components/nutrition/barcode-scanner";
+import { OwnFoodWithLabel } from "@/components/nutrition/micros-forms";
 import { sortForMeal, type MealTemplateSummary } from "@/components/nutrition/meal-shortcuts";
 import { MEAL_LABEL, defaultMeal } from "@/components/nutrition/meals";
 import { Button } from "@/components/ui/button";
@@ -144,16 +145,24 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
     return add({ foodProductId: picked.id, quantityG: grams });
   };
 
+  const [missing, setMissing] = useState<{ code: string; down: boolean } | null>(null);
   const onCode = useCallback(async (code: string) => {
     try {
-      const f = await api<Food>(`/api/nutrition/products/${code}`);
-      setMode("search");
-      setPicked(f);
-      setGrams(f.servingSizeG ?? 100);
+      const res = await fetch(`/api/nutrition/products/${code}`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setMode("search");
+        setPicked(data as Food);
+        setGrams((data as Food).servingSizeG ?? 100);
+        return;
+      }
+      // v3.4 NC3 · código que no está en Open Food Facts: se ofrece crear un alimento propio con esa etiqueta
+      if (res.status === 404 || data?.details?.code === "off_down") setMissing({ code, down: data?.details?.code === "off_down" });
+      else toast.error(data?.error ?? `Error ${res.status}`);
     } catch (e) {
       toast.error((e as Error).message);
     }
-  }, []);
+  }, [setMissing]);
 
   async function add(body: Record<string, unknown>) {
     setBusy(true);
@@ -300,7 +309,24 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
               )}
             </TabsContent>
             <TabsContent value="search" className="grid gap-2">
-              {mode === "scan" ? (
+              {mode === "scan" && missing ? (
+                <div className="grid gap-3" data-testid="barcode-missing">
+                  <p className="text-sm font-medium">{missing.down ? "No he podido consultar Open Food Facts" : "Este código no está en Open Food Facts"}</p>
+                  <p className="text-xs text-muted-foreground">Crea un alimento propio con el código {missing.code}: puedes hacer una foto de la etiqueta o rellenarlo a mano.</p>
+                  <OwnFoodWithLabel
+                    barcode={missing.code}
+                    onSaved={(f) => {
+                      setMissing(null);
+                      setMode("search");
+                      setPicked(f as unknown as Food);
+                      setGrams(f.servingSizeG ?? 100);
+                    }}
+                  />
+                  <Button type="button" variant="outline" onClick={() => setMissing(null)}>
+                    Escanear otro código
+                  </Button>
+                </div>
+              ) : mode === "scan" ? (
                 <div className="grid gap-2">
                   <BarcodeScanner onCode={onCode} />
                   <Button type="button" variant="outline" onClick={() => setMode("search")}>
