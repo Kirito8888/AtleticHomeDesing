@@ -5,7 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
 import { addDays, dateOnly, isoDate, toIsoDay, today } from "@/lib/dates";
 import { env } from "@/lib/env";
-import { entryNutrients, foodNutrients, legacyEntryColumns, netCarbs, type NutrientMap, scaleNutrients } from "@/lib/nutrition/nutrients";
+import { entryNutrients, foodNutrients, legacyEntryColumns, netCarbs, type NutrientKey, type NutrientMap, sanitizeNutrients, scaleNutrients } from "@/lib/nutrition/nutrients";
 import { upsertOffFood } from "@/lib/nutrition/off-store";
 import { createOffClient, macrosForQuantity, OffError, type NormalizedFood } from "@/lib/nutrition/openfoodfacts";
 import { LAB_SOURCES } from "@/lib/nutrition/reference/sources";
@@ -104,13 +104,64 @@ export const ownFoodSchema = z.object({
   potassiumPer100g: z.number().min(0).max(40_000).nullish(),
   /** v3.4 NC1 · La etiqueta da los hidratos con la fibra incluida (p. ej. de EE. UU.): se resta para guardarlos netos. */
   labelIncludesFiber: z.boolean().optional(),
+  /** v3.4 NC3 · Todos los nutrientes del catálogo por 100 g (claves de `nutrients.ts`; ausente = «sin datos»). */
+  nutrients: z.record(z.string(), z.number().finite().min(0).max(1_000_000)).optional(),
+  /** v3.4 NC3 · Código de barras propio de la dueña (va en `raw.barcode`, no en la columna común y única). */
+  barcode: z.string().regex(/^\d{6,14}$/, "El código debe tener entre 6 y 14 cifras").nullish(),
 });
 
 export async function createOwnFood(userId: string, input: z.infer<typeof ownFoodSchema>) {
-  const { labelIncludesFiber, ...food } = input;
-  const sodium = food.sodiumPer100g ?? (food.saltPer100g != null ? Math.round((food.saltPer100g / 2.5) * 1000) : null);
-  const carbs = netCarbs(food.carbsPer100g, food.fiberPer100g, labelIncludesFiber);
-  return prisma.foodProduct.create({ data: { ...food, carbsPer100g: carbs, sodiumPer100g: sodium, ownerId: userId, source: "own" } });
+  const { labelIncludesFiber, nutrients: extra, barcode, ...food } = input;
+  // El JSON manda sobre las columnas antiguas; las columnas se rellenan desde el mapa para los lectores viejos.
+  const map: NutrientMap = { ...legacyFoodMap(food), ...sanitizeNutrients(extra) };
+  if (map.sodium == null && map.salt != null) map.sodium = Math.round((map.salt / 2.5) * 1000);
+  const carbs = netCarbs(food.carbsPer100g, map.fiber, labelIncludesFiber);
+  if (barcode) {
+    const dup = await prisma.foodProduct.findFirst({ where: { ownerId: userId, source: "own", raw: { path: ["barcode"], equals: barcode } }, select: { id: true } });
+    if (dup) throw new ApiError(409, "Ya tienes un alimento propio con ese código de barras", { code: "barcode_taken" });
+  }
+  return prisma.foodProduct.create({
+    data: {
+      ...food,
+      brand: food.brand || null,
+      carbsPer100g: carbs,
+      sugarsPer100g: map.sugars ?? null,
+      satFatPer100g: map.saturatedFat ?? null,
+      fiberPer100g: map.fiber ?? null,
+      saltPer100g: map.salt ?? null,
+      ironPer100g: map.iron ?? null,
+      calciumPer100g: map.calcium ?? null,
+      vitDPer100g: map.vitaminD ?? null,
+      b12Per100g: map.vitaminB12 ?? null,
+      magnesiumPer100g: map.magnesium ?? null,
+      sodiumPer100g: map.sodium ?? null,
+      potassiumPer100g: map.potassium ?? null,
+      nutrients: map as Prisma.InputJsonValue,
+      raw: barcode ? { barcode } : undefined,
+      ownerId: userId,
+      source: "own",
+    },
+  });
+}
+
+/** Mapa de nutrientes a partir de los campos antiguos del formulario (solo los presentes). */
+function legacyFoodMap(f: z.infer<typeof ownFoodSchema>): NutrientMap {
+  const m: NutrientMap = {};
+  const put = (k: NutrientKey, v: number | null | undefined) => {
+    if (v != null) m[k] = v;
+  };
+  put("sugars", f.sugarsPer100g);
+  put("saturatedFat", f.satFatPer100g);
+  put("fiber", f.fiberPer100g);
+  put("salt", f.saltPer100g);
+  put("iron", f.ironPer100g);
+  put("calcium", f.calciumPer100g);
+  put("vitaminD", f.vitDPer100g);
+  put("vitaminB12", f.b12Per100g);
+  put("magnesium", f.magnesiumPer100g);
+  put("sodium", f.sodiumPer100g);
+  put("potassium", f.potassiumPer100g);
+  return m;
 }
 
 export async function deleteOwnFood(userId: string, id: string) {
@@ -118,10 +169,15 @@ export async function deleteOwnFood(userId: string, id: string) {
   if (!count) throw new ApiError(404, "Alimento no encontrado");
 }
 
-export async function getFoodByBarcode(barcode: string) {
+export async function getFoodByBarcode(barcode: string, userId?: string) {
+  // v3.4 NC3 · Un alimento propio de la dueña con ese código va primero (nunca el de otra persona)
+  if (userId) {
+    const own = await prisma.foodProduct.findFirst({ where: { ownerId: userId, source: "own", raw: { path: ["barcode"], equals: barcode } } });
+    if (own) return own;
+  }
   const cached = await prisma.foodProduct.findUnique({ where: { barcode } });
   // El catálogo por código es común: un alimento propio (con dueña) nunca se sirve ni se sobrescribe aquí
-  if (cached?.ownerId) throw new ApiError(404, "Producto no encontrado");
+  if (cached?.ownerId) throw new ApiError(404, "Producto no encontrado", { code: "off_not_found" });
   // Solo OFF se refresca; un producto guardado antes de NC1 (sin nutrientes) se vuelve a pedir una vez
   if (cached && (cached.source !== "openfoodfacts" || (cached.fetchedAt > addDays(new Date(), -CACHE_TTL_DAYS) && cached.nutrients != null))) return cached;
   try {
@@ -129,11 +185,11 @@ export async function getFoodByBarcode(barcode: string) {
     const saved = await upsertOffFood(food, { raw });
     if (saved) return saved;
     if (cached) return cached;
-    throw new ApiError(404, "Producto no encontrado");
+    throw new ApiError(404, "Producto no encontrado", { code: "off_not_found" });
   } catch (err) {
     if (err instanceof OffError) {
       if (cached) return cached; // mejor un dato algo antiguo que ninguno
-      throw new ApiError(err.status, err.message);
+      throw new ApiError(err.status, err.message, { code: err.status === 404 ? "off_not_found" : "off_down" });
     }
     throw err;
   }
@@ -210,7 +266,7 @@ async function insertEntry(userId: string, input: z.infer<typeof createEntrySche
   }
   const product = input.foodProductId
     ? await prisma.foodProduct.findUnique({ where: { id: input.foodProductId } })
-    : await getFoodByBarcode(input.barcode!);
+    : await getFoodByBarcode(input.barcode!, userId);
   // Los alimentos propios de otra persona no existen para ti
   if (!product || (product.ownerId && product.ownerId !== userId)) throw new ApiError(404, "Producto no encontrado");
   if (product.kcalPer100g == null) throw new ApiError(422, "El producto no tiene datos nutricionales; regístralo manualmente");

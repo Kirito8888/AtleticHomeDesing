@@ -113,7 +113,7 @@ log("hora de la toma (Madrid)");
 // 5 · Menú «Añadir»
 await page.goto(`${B}/nutrition?date=${tod}`);
 await page.getByTestId("add-menu").click();
-for (const n of ["Alimento", "Escanear código", "Foto del plato", "Menús guardados", "Receta", "Agua +250 ml", "Ejercicio", "Medidas y composición"]) {
+for (const n of ["Alimento", "Escanear código", "Foto del plato", "Menús guardados", "Receta", "Crear alimento", "Agua +250 ml", "Ejercicio", "Medidas y composición"]) {
   const it = page.getByRole("dialog").getByRole("button", { name: n }).or(page.getByRole("dialog").getByRole("link", { name: n }));
   if (!(await it.count())) errors.push(`menú «Añadir»: falta «${n}»`);
   else await minH(it.first(), `menú «${n}»`);

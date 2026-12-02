@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Camera, ChefHat, Droplets, Dumbbell, Plus, ScanBarcode, Scale, Search, UtensilsCrossed } from "lucide-react";
+import { Camera, ChefHat, Droplets, Dumbbell, PackagePlus, Plus, ScanBarcode, Scale, Search, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 
 import { AddFoodSheet } from "@/components/nutrition/add-food-sheet";
@@ -14,7 +14,7 @@ import { useZoneRefresh } from "@/components/zone-refresh";
 import type { RecentFood } from "@/lib/nutrition/recent-foods-rank";
 import { sendOrQueue } from "@/lib/offline/outbox";
 
-type Add = { open: boolean; mode: "search" | "scan"; tab?: "menus" | "recents" | "search" };
+type Add = { open: boolean; n: number; mode: "search" | "scan"; tab?: "menus" | "recents" | "search" };
 
 /**
  * v3.4 NC2 · Un único «+»: todas las formas de añadir que existen. Ayuno entrará aquí con NC7.
@@ -24,11 +24,11 @@ export function AddMenu({ date, menus, recents }: { date: string; menus: MealTem
   const refresh = useZoneRefresh();
   const [open, setOpen] = useState(false);
   const [photo, setPhoto] = useState(false);
-  const [add, setAdd] = useState<Add>({ open: false, mode: "search" });
+  const [add, setAdd] = useState<Add>({ open: false, n: 0, mode: "search" });
   const item = "min-h-11 justify-start";
-  const openAdd = (a: Omit<Add, "open">) => {
+  const openAdd = (a: Omit<Add, "open" | "n">) => {
     setOpen(false);
-    setAdd({ open: true, ...a });
+    setAdd((prev) => ({ open: true, n: prev.n + 1, ...a }));
   };
   async function water() {
     try {
@@ -61,7 +61,7 @@ export function AddMenu({ date, menus, recents }: { date: string; menus: MealTem
             <Button variant="outline" className={item} onClick={() => openAdd({ mode: "search" })}>
               <Search /> Alimento
             </Button>
-            <Button variant="outline" className={item} onClick={() => openAdd({ mode: "scan" })}>
+            <Button variant="outline" className={item} onClick={() => openAdd({ mode: "scan", tab: "search" })}>
               <ScanBarcode /> Escanear código
             </Button>
             <Button variant="outline" className={item} aria-expanded={photo} onClick={() => setPhoto(!photo)}>
@@ -74,6 +74,11 @@ export function AddMenu({ date, menus, recents }: { date: string; menus: MealTem
             <Button asChild variant="outline" className={item}>
               <Link href="/nutrition/recipes">
                 <ChefHat /> Receta
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className={item}>
+              <Link href="/nutrition/micros#propios">
+                <PackagePlus /> Crear alimento
               </Link>
             </Button>
             <Button variant="outline" className={item} onClick={water}>
@@ -92,7 +97,7 @@ export function AddMenu({ date, menus, recents }: { date: string; menus: MealTem
           </div>
         </SheetContent>
       </Sheet>
-      <AddFoodSheet date={date} menus={menus} recents={recents} open={add.open} onOpenChange={(o) => setAdd((a) => ({ ...a, open: o }))} initialMode={add.mode} initialTab={add.tab} />
+      <AddFoodSheet key={add.n} date={date} menus={menus} recents={recents} open={add.open} onOpenChange={(o) => setAdd((a) => ({ ...a, open: o }))} initialMode={add.mode} initialTab={add.tab} />
     </>
   );
 }

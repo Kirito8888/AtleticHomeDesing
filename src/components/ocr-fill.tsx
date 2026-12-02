@@ -10,7 +10,7 @@ import { reencodeImage } from "@/lib/client-image";
  * v1.10 · Botón para leer una foto (o PDF) con el OCR del servidor y rellenar un formulario.
  * Las fotos se reescalan y pierden el EXIF en el navegador antes de subir. Nada se guarda: solo propone.
  */
-export function OcrFill<T>({ endpoint, label, accept = "image/*,application/pdf", onResult }: { endpoint: string; label: string; accept?: string; onResult: (r: T) => void }) {
+export function OcrFill<T>({ endpoint, label, accept = "image/*,application/pdf", onResult, onError }: { endpoint: string; label: string; accept?: string; onResult: (r: T) => void; onError?: (message: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -34,7 +34,8 @@ export function OcrFill<T>({ endpoint, label, accept = "image/*,application/pdf"
             if (!res.ok) throw new Error(data.error ?? `Error ${res.status}`);
             onResult(data);
           } catch (err) {
-            toast.error((err as Error).message);
+            if (onError) onError((err as Error).message);
+            else toast.error((err as Error).message);
           } finally {
             setBusy(false);
           }

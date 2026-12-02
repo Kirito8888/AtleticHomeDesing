@@ -19,3 +19,10 @@ export async function assertAiAllowed(dataOwnerId: string): Promise<void> {
     throw new ApiError(403, "Activa el consentimiento de IA en Ajustes → IA para usar la IA", { code: "ai_consent_required" });
   }
 }
+
+/** v3.4 NC3 · Solo restricción y consentimiento (sin comprobar qué IA hay): para las funciones que usan únicamente la IA local. */
+export async function assertAiConsent(dataOwnerId: string): Promise<void> {
+  const owner = await prisma.user.findUnique({ where: { id: dataOwnerId }, select: { aiConsentAt: true, processingRestrictedAt: true } });
+  if (owner?.processingRestrictedAt) throw new ApiError(403, "Tratamiento limitado (Ajustes → Privacidad): no se envía nada a la IA", { code: "restricted" });
+  if (!owner?.aiConsentAt) throw new ApiError(403, "Activa el consentimiento de IA en Ajustes → IA para usar la IA", { code: "ai_consent_required" });
+}
