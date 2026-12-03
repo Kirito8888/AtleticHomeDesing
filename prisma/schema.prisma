@@ -92,6 +92,8 @@ model User {
   weightGoal             WeightGoal?
   biomarkerDefs          BiomarkerDef[]
   biomarkerEntries       BiomarkerEntry[]
+  healthDaily            HealthDaily[]
+  glucoseSamples         GlucoseSample[]
   nutritionGoals         NutritionGoal[]
   studyDocuments         StudyDocument[]
   studyModules           StudyModule[]
@@ -3289,5 +3291,50 @@ model BiomarkerEntry {
   def  BiomarkerDef @relation(fields: [defId], references: [id], onDelete: Cascade)
 
   @@unique([defId, date])
+  @@index([userId, date])
+}
+
+/// NC10 · Series diarias de Apple Salud (Atajo y export.xml). Solo de la dueña: ni la entrenadora, ni la IA (salvo
+/// los pasos, por `lib/health/steps.ts`), ni el informe, ni el .ics. La temperatura nunca se cruza con el ciclo.
+/// Sin conflictos: no hay formulario manual; el último envío gana campo a campo (vacío no borra).
+model HealthDaily {
+  id           String   @id @default(cuid())
+  userId       String
+  date         DateTime @db.Date
+  steps        Int?
+  hrAvg        Int?
+  hrMin        Int?
+  hrMax        Int?
+  tempC        Float?
+  respRate     Float?
+  spo2Avg      Float?
+  spo2Min      Float?
+  /// Glucosa en mg/dL (se convierte desde mmol/L solo si la unidad llega explícita).
+  glucoseAvg   Float?
+  glucoseMin   Float?
+  glucoseMax   Float?
+  glucoseCount Int?
+  /// Energía activa y basal del día entero según Apple (kcal). Solo contraste: no sustituye al modelo.
+  activeKcal   Int?
+  basalKcal    Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+/// NC10 · Muestras de glucosa (CGM o glucómetro) en mg/dL. `date` = día de Madrid de `at`.
+model GlucoseSample {
+  id     String   @id @default(cuid())
+  userId String
+  at     DateTime
+  date   DateTime @db.Date
+  mgdl   Float
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, at])
   @@index([userId, date])
 }

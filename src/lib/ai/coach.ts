@@ -9,6 +9,7 @@ import { addDays, round, startOfIsoWeek, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { strengthSessionStress } from "@/lib/training/strength";
 import { ensureLoadsUpToDate } from "@/lib/training/service";
+import { weeklySteps } from "@/lib/health/steps";
 import { redactCoachReport } from "@/lib/ai/recovery-redact";
 
 const BASELINE_DAYS = 28;
@@ -60,6 +61,8 @@ export async function buildWeeklySnapshot(userId: string, weekStart: Date, opts:
     }),
   ]);
 
+  // NC10 · pasos: lo único de Apple Salud (series) que entra en la IA; sin dato = null
+  const steps = await weeklySteps(userId, weekStart, weekEnd);
   const completed = sessions.filter((s) => s.status === "COMPLETED");
   const byType = Object.fromEntries(
     (["TRACK", "TECHNICAL", "STRENGTH", "MIXED"] as const).map((t) => {
@@ -84,6 +87,7 @@ export async function buildWeeklySnapshot(userId: string, weekStart: Date, opts:
   return {
     week: { start: toIsoDay(weekStart), end: toIsoDay(weekEnd) },
     athlete: { primaryDiscipline: profile?.primaryDiscipline ?? null, disciplines: profile?.disciplines ?? [], sex: profile?.sex ?? null },
+    steps,
     load: {
       totalTss: round(completed.reduce((a, s) => a + (s.tss ?? 0), 0)),
       previousWeekTss: round(prevWeek._sum.tss ?? 0),

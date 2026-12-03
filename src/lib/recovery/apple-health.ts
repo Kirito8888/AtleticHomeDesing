@@ -1,6 +1,6 @@
 // Apple Salud y Fitness (export.xml) → totales por día y entrenos. Puro y por trozos:
 // el fichero se lee en el navegador y solo salen los totales diarios y el resumen de cada entreno.
-import { fatPctFrom, leanMassFrom } from "@/lib/integrations/apple-units";
+import { fatPctFrom, glucoseFrom, glucoseUnitFactor, leanMassFrom, respRateFrom, spo2From, tempCFrom } from "@/lib/integrations/apple-units";
 
 // La VFC de Apple es SDNN, no rMSSD: viaja como `hrvSdnnMs` y nunca se mezcla con la de Atlenza.
 
@@ -13,7 +13,21 @@ export type DayAgg = {
   /** NC10a · báscula (bioimpedancia): % de grasa y masa magra del último registro del día. */
   fatPct: number | null;
   leanMassKg: number | null;
+  /** NC10 · series del día: pasos y energía (la fuente con más total), FC, temperatura, resp. y SpO2. */
+  steps: number | null;
+  hrAvg: number | null;
+  hrMin: number | null;
+  hrMax: number | null;
+  tempC: number | null;
+  respRate: number | null;
+  spo2Avg: number | null;
+  spo2Min: number | null;
+  activeKcal: number | null;
+  basalKcal: number | null;
 };
+
+/** NC10 · muestra de glucosa tal como la entiende `glucoseSampleSchema` (valor con unidad explícita). */
+export type AppleGlucose = { at: string; value: string };
 
 /** Lo que entiende `workoutSchema` (lib/apple-fitness/payload.ts): fechas «AAAA-MM-DD HH:mm:ss ±hhmm» tal como las da Apple. */
 export type AppleWorkout = {
@@ -27,7 +41,20 @@ export type AppleWorkout = {
   hrMax?: number;
 };
 
-type DayAcc = { sleep: Array<[number, number]>; rhr: number[]; hrv: number[]; weight: { ms: number; kg: number } | null; fat: { ms: number; pct: number } | null; lean: { ms: number; kg: number } | null };
+type Stat = { sum: number; n: number; min: number; max: number };
+type DayAcc = {
+  sleep: Array<[number, number]>; rhr: number[]; hrv: number[]; weight: { ms: number; kg: number } | null; fat: { ms: number; pct: number } | null; lean: { ms: number; kg: number } | null;
+  /** Acumulables por fuente (reloj + iPhone suman dos veces): al final se toma la fuente con más total. */
+  steps?: Map<string, number>; active?: Map<string, number>; basal?: Map<string, number>;
+  hr?: Stat; temp?: Stat; resp?: Stat; spo2?: Stat;
+};
+const stat = (st: Stat | undefined, v: number): Stat => (st ? { sum: st.sum + v, n: st.n + 1, min: Math.min(st.min, v), max: Math.max(st.max, v) } : { sum: v, n: 1, min: v, max: v });
+const addTo = (m: Map<string, number> | undefined, src: string, v: number) => {
+  const out = m ?? new Map<string, number>();
+  out.set(src, (out.get(src) ?? 0) + v);
+  return out;
+};
+const topSource = (m: Map<string, number> | undefined): number | null => (m && m.size ? Math.max(...m.values()) : null);
 
 export type AppleState = {
   buf: string;
@@ -36,11 +63,13 @@ export type AppleState = {
   /** Entrenos que no se pueden enviar (sin fechas válidas o de menos de 1 minuto). */
   skipped: number;
   records: number;
-  /** NC10a · grasa o masa magra fuera de rango (descartadas). */
+  /** NC10a · grasa o masa magra fuera de rango (descartadas); NC10: también series y glucosa fuera de rango o con unidad no entendida. */
   discarded: number;
+  /** NC10 · muestras de glucosa (mg/dL) con su instante tal como viene en el fichero. */
+  glucose: Array<{ at: string; mgdl: number }>;
 };
 
-export const newAppleState = (): AppleState => ({ buf: "", days: new Map(), workouts: [], skipped: 0, records: 0, discarded: 0 });
+export const newAppleState = (): AppleState => ({ buf: "", days: new Map(), workouts: [], skipped: 0, records: 0, discarded: 0, glucose: [] });
 
 const SCAN = /<Record\b[^>]*?\/?>|<Workout\b[^>]*?(?:\/>|>[\s\S]*?<\/Workout>)/g;
 /** Un fichero normal no deja nada pendiente; más de esto sin cerrar es un fichero dañado. */
@@ -83,6 +112,62 @@ export function feedApple(st: AppleState, chunk: string, from: string | null = n
   st.buf = open >= 0 ? (rest.length - open > MAX_PENDING ? "" : rest.slice(open)) : rest.slice(-20);
 }
 
+const SERIES_TYPES = new Set([
+  "HKQuantityTypeIdentifierStepCount",
+  "HKQuantityTypeIdentifierHeartRate",
+  "HKQuantityTypeIdentifierBodyTemperature",
+  "HKQuantityTypeIdentifierRespiratoryRate",
+  "HKQuantityTypeIdentifierOxygenSaturation",
+  "HKQuantityTypeIdentifierBloodGlucose",
+  "HKQuantityTypeIdentifierActiveEnergyBurned",
+  "HKQuantityTypeIdentifierBasalEnergyBurned",
+]);
+
+/** NC10 · Lee un registro de las series. Devuelve true si se usó. Unidades solo las que se entienden; el resto se descarta y se cuenta. */
+function readSeries(st: AppleState, d: DayAcc, type: string, tag: string, endDate: string): boolean {
+  const v = num(attr(tag, "value"));
+  if (v == null) return false;
+  const unit = attr(tag, "unit") ?? "";
+  const src = attr(tag, "sourceName") ?? "";
+  const bad = () => {
+    st.discarded++;
+    return false;
+  };
+  if (type === "HKQuantityTypeIdentifierBloodGlucose") {
+    const f = glucoseUnitFactor(unit);
+    const mgdl = f == null ? null : glucoseFrom(v * f);
+    if (mgdl == null) return bad();
+    st.glucose.push({ at: endDate, mgdl });
+    return true;
+  }
+  if (type === "HKQuantityTypeIdentifierStepCount") {
+    if (v < 0 || v > 200_000) return bad();
+    d.steps = addTo(d.steps, src, v);
+  } else if (type === "HKQuantityTypeIdentifierActiveEnergyBurned" || type === "HKQuantityTypeIdentifierBasalEnergyBurned") {
+    const kcal = toKcal(v, unit);
+    if (kcal == null || kcal < 0 || kcal > 20_000) return bad();
+    if (type.includes("Active")) d.active = addTo(d.active, src, kcal);
+    else d.basal = addTo(d.basal, src, kcal);
+  } else if (type === "HKQuantityTypeIdentifierHeartRate") {
+    if (v < 25 || v > 250) return bad();
+    d.hr = stat(d.hr, v);
+  } else if (type === "HKQuantityTypeIdentifierBodyTemperature") {
+    const c = /f/i.test(unit) ? (v - 32) * (5 / 9) : v;
+    const t = tempCFrom(c);
+    if (t == null) return bad();
+    d.temp = stat(d.temp, t);
+  } else if (type === "HKQuantityTypeIdentifierRespiratoryRate") {
+    const r = respRateFrom(v);
+    if (r == null) return bad();
+    d.resp = stat(d.resp, r);
+  } else {
+    const p = spo2From(v);
+    if (p == null) return bad();
+    d.spo2 = stat(d.spo2, p);
+  }
+  return true;
+}
+
 function readRecord(st: AppleState, tag: string, from: string | null) {
   const type = attr(tag, "type");
   if (
@@ -91,7 +176,8 @@ function readRecord(st: AppleState, tag: string, from: string | null) {
     type !== "HKQuantityTypeIdentifierHeartRateVariabilitySDNN" &&
     type !== "HKQuantityTypeIdentifierBodyMass" &&
     type !== "HKQuantityTypeIdentifierBodyFatPercentage" &&
-    type !== "HKQuantityTypeIdentifierLeanBodyMass"
+    type !== "HKQuantityTypeIdentifierLeanBodyMass" &&
+    !SERIES_TYPES.has(type ?? "")
   )
     return;
   const endDate = attr(tag, "endDate");
@@ -100,7 +186,13 @@ function readRecord(st: AppleState, tag: string, from: string | null) {
   if (from && day < from) return;
   const d = st.days.get(day) ?? { sleep: [], rhr: [], hrv: [], weight: null, fat: null, lean: null };
   let used = true;
-  if (type === "HKCategoryTypeIdentifierSleepAnalysis") {
+  if (SERIES_TYPES.has(type ?? "")) {
+    used = readSeries(st, d, type!, tag, endDate);
+    if (type === "HKQuantityTypeIdentifierBloodGlucose") {
+      if (used) st.records++;
+      return; // las muestras no crean un día: el agregado lo calcula el servidor
+    }
+  } else if (type === "HKCategoryTypeIdentifierSleepAnalysis") {
     // Solo fases de sueño («Asleep…»), no «InBed» ni «Awake»
     used = false;
     if (/Asleep/.test(attr(tag, "value") ?? "")) {
@@ -261,6 +353,16 @@ export function appleDays(st: AppleState): DayAgg[] {
   return [...st.days]
     .map(([date, d]) => ({
       date,
+      steps: topSource(d.steps) != null ? Math.round(topSource(d.steps)!) : null,
+      hrAvg: d.hr ? Math.round(d.hr.sum / d.hr.n) : null,
+      hrMin: d.hr ? Math.round(d.hr.min) : null,
+      hrMax: d.hr ? Math.round(d.hr.max) : null,
+      tempC: d.temp ? round(d.temp.sum / d.temp.n, 2) : null,
+      respRate: d.resp ? round(d.resp.sum / d.resp.n, 1) : null,
+      spo2Avg: d.spo2 ? round(d.spo2.sum / d.spo2.n, 1) : null,
+      spo2Min: d.spo2 ? round(d.spo2.min, 1) : null,
+      activeKcal: topSource(d.active) != null ? Math.round(topSource(d.active)!) : null,
+      basalKcal: topSource(d.basal) != null ? Math.round(topSource(d.basal)!) : null,
       sleepMin: Math.round(Math.min(sleepMinutes(d.sleep), 16 * 60)),
       restingHr: d.rhr.length ? Math.round(avg(d.rhr)) : null,
       hrvSdnnMs: d.hrv.length ? round(avg(d.hrv), 1) : null,
@@ -268,7 +370,7 @@ export function appleDays(st: AppleState): DayAgg[] {
       fatPct: d.fat ? d.fat.pct : null,
       leanMassKg: d.lean ? d.lean.kg : null,
     }))
-    .filter((d) => d.sleepMin > 0 || d.restingHr != null || d.hrvSdnnMs != null || d.weightKg != null || d.fatPct != null || d.leanMassKg != null)
+    .filter((d) => d.sleepMin > 0 || d.restingHr != null || d.hrvSdnnMs != null || d.weightKg != null || d.fatPct != null || d.leanMassKg != null || hasAppleSeries(d))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -281,4 +383,21 @@ export function appleWorkouts(st: AppleState): AppleWorkout[] {
       return seen.has(k) ? false : (seen.add(k), true);
     })
     .sort((a, b) => toMs(a.start) - toMs(b.start));
+}
+
+/** NC10 · ¿trae el día alguna serie (pasos, FC, temperatura, resp., SpO2, energía)? */
+export const hasAppleSeries = (d: DayAgg) =>
+  d.steps != null || d.hrAvg != null || d.tempC != null || d.respRate != null || d.spo2Avg != null || d.activeKcal != null || d.basalKcal != null;
+
+/** NC10 · Muestras de glucosa para `POST /api/recovery/import/glucose` (valor con unidad explícita; sin repetidos exactos). */
+export function appleGlucose(st: AppleState): AppleGlucose[] {
+  const seen = new Set<string>();
+  const out: AppleGlucose[] = [];
+  for (const g of st.glucose) {
+    const k = `${g.at}|${g.mgdl}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push({ at: g.at, value: `${g.mgdl} mg/dL` });
+  }
+  return out.sort((a, b) => toMs(a.at) - toMs(b.at));
 }

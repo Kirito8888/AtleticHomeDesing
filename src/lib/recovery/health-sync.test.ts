@@ -77,3 +77,35 @@ describe("payload", () => {
     expect(healthPayloadSchema.safeParse({ restingHr: 50 }).success).toBe(false);
   });
 });
+
+describe("Atajo · series (NC10)", () => {
+  const one = (o: Record<string, unknown>) => healthPayloadSchema.parse({ date: "2026-11-22", ...o });
+
+  it("glucosa: la unidad es obligatoria; número desnudo en `glucose` se rechaza", () => {
+    expect(() => one({ glucose: 98 })).toThrow();
+    expect(() => one({ glucose: "98" })).toThrow();
+    expect(one({ glucose: "98 mg/dL" })[0].series?.glucoseAvg).toBe(98);
+    expect(one({ glucose: "5,4 mmol/L" })[0].series?.glucoseAvg).toBe(97.3);
+    // Con la unidad en el nombre del campo, un número desnudo sí vale
+    expect(one({ glucoseMgdl: 105 })[0].series?.glucoseAvg).toBe(105);
+    expect(one({ glucoseMmol: "6,1" })[0].series?.glucoseAvg).toBe(109.9);
+  });
+
+  it("muestras de glucosa: cada valor con unidad; el día de la muestra es el de Madrid", () => {
+    const r = one({ glucoseSamples: [{ at: "2026-11-22T23:30:00Z", value: "5 mmol/L" }, { at: "2026-11-22 08:00:00 +0100", value: "90 mg/dL" }] });
+    expect(r[0].glucose?.map((g) => [g.day, g.mgdl])).toEqual([["2026-11-23", 90.1], ["2026-11-22", 90]]);
+    expect(() => one({ glucoseSamples: [{ at: "2026-11-22T10:00:00Z", value: 90 }] })).toThrow();
+  });
+
+  it("pasos, FC, temperatura (°F), SpO2 y energía; un día solo con series es válido", () => {
+    const r = one({ steps: "10.234", hrAvg: 70, tempC: "98,6 °F", spo2: 0.96, respRate: 14, activeKcal: "418 kcal", basalKcal: "1.700" });
+    expect(r[0].series).toMatchObject({ steps: 10234, hrAvg: 70, tempC: 37, spo2Avg: 96, respRate: 14, activeKcal: 418, basalKcal: 1700 });
+    expect(r[0].sleepHours).toBeNull();
+  });
+
+  it("fuera de rango se descarta (no rechaza el día si hay otra métrica)", () => {
+    const r = one({ restingHr: 55, spo2: 0.3, tempC: 50 });
+    expect(r[0].restingHr).toBe(55);
+    expect(r[0].series).toBeUndefined();
+  });
+});

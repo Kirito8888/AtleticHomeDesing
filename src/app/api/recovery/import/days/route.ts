@@ -1,5 +1,6 @@
 import { enforceRateLimit, parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
+import { ingestSeries } from "@/lib/health/series-service";
 import { healthImportSchema } from "@/lib/recovery/health-sync";
 import { ingestHealthDays } from "@/lib/recovery/health-sync-service";
 
@@ -13,5 +14,6 @@ export const POST = route(async (req) => {
   await enforceRateLimit("import", user.id);
   const days = await parseBody(req, healthImportSchema);
   const r = await ingestHealthDays(user.id, days);
-  return { imported: r.days, saved: r.saved, unchanged: r.unchanged, conflicts: r.conflicts };
+  const ser = await ingestSeries(user.id, days);
+  return { imported: r.days, saved: r.saved, unchanged: r.unchanged, conflicts: r.conflicts, series: ser.series, glucoseSamples: ser.glucoseSamples };
 });

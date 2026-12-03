@@ -241,6 +241,11 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
   // v1.7: llaves de acceso (solo nombre y fechas), consentimientos, derechos, rutinas, bienestar (descifrado),
   // fotos y justificantes (solo metadatos: los ficheros cifrados no van en el JSON), plan de comidas,
   // tomas de suplementos, sudoración, trabajos, presupuesto de temporada y cambios de precio
+  // NC10 · series de Apple Salud (solo las propias; sin cifrar: es el módulo de recuperación)
+  const [healthDaily, glucoseSamples] = await Promise.all([
+    prisma.healthDaily.findMany({ where, orderBy: { date: "asc" }, omit: { userId: true } }),
+    prisma.glucoseSample.findMany({ where, orderBy: { at: "asc" }, omit: { userId: true } }),
+  ]);
   const [recurring, fasts, fastSchedule, weightGoal, passkeys, consents, privacyRequests, routines, wellbeing, bodyComposition, biomarkers, injuryPhotos, mealPlan, supplementLogs, sweatTests, assignments, seasonBudgets, receipts, priceChanges] = await Promise.all([
     prisma.recurringItem.findMany({ where, orderBy: { createdAt: "asc" }, include: { occurrences: { select: { date: true, outcome: true }, orderBy: { date: "asc" } } } }),
     prisma.fast.findMany({ where, orderBy: { startAt: "asc" }, omit: { userId: true } }),
@@ -316,6 +321,8 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       healthReports,
       safety: { contacts: safetyContactsOut, trips: safetyTripsOut },
       wellbeing,
+      healthDaily,
+      glucoseSamples,
       biomarkers,
       bodyComposition: bodyComposition?.map((r) => ({ date: r.date, source: r.source, input: r.input })) ?? null,
       injuryPhotos,

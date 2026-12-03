@@ -132,3 +132,21 @@ describe("NC9 · marcadores propios (cifrados)", () => {
     expect(sanitizeSelection(["bio:b1", "bio:../x", "sleep"])).toEqual(["sleep", "bio:b1"]);
   });
 });
+
+describe("NC10 · paneles de series de Apple Salud", () => {
+  const base = { from: "2026-11-01", to: "2026-11-03", meals: [], metrics: [], isak: null };
+  const dz = { steps: null, hrAvg: null, hrMin: null, hrMax: null, tempC: null, respRate: null, spo2Avg: null, glucoseAvg: null, glucoseMin: null, glucoseMax: null, activeKcal: null, basalKcal: null };
+  it("sin dato = null (nunca 0) y glucosa con media, mínima y máxima", () => {
+    const panels = buildPanels(["steps", "glucose", "appleEnergy"], { ...base, daily: [{ ...dz, date: "2026-11-02", steps: 9000, glucoseAvg: 100, glucoseMin: 80, glucoseMax: 150, activeKcal: 500, basalKcal: 1700 }] });
+    const steps = panels.find((p) => p.id === "steps")!;
+    expect(steps.rows.map((r) => r.v)).toEqual([null, 9000, null]);
+    const g = panels.find((p) => p.id === "glucose")!;
+    expect(g.series).toHaveLength(3);
+    expect(g.rows[1]).toMatchObject({ s0: 100, s1: 80, s2: 150 });
+    expect(g.rows[0].s0).toBeNull();
+    expect(panels.find((p) => p.id === "appleEnergy")!.series.map((s) => s.label)).toEqual(["Activa", "Basal"]);
+  });
+  it("sin ninguna fila el panel sale vacío", () => {
+    expect(buildPanels(["spo2"], { ...base, daily: [] })[0].empty).toBe(true);
+  });
+});

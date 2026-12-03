@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { localDay } from "@/lib/dates";
+import { buildSeries, type GlucosePoint, hasSeries, mergeSeries, samplePoint, type SeriesFields, seriesShape } from "@/lib/health/series";
 import { fatPctFrom, leanMassFrom, parseAppleInstant, quantity, withBareUnit } from "@/lib/integrations/apple-units";
 
 /**
@@ -115,6 +116,11 @@ export const healthDaySchema = z
     fatPct: quantity("pct", 0, 1000),
     /** NC10a · masa magra de la báscula (kg; admite lb y g). Fuera de 20-150 kg se descarta. */
     leanMassKg: quantity("kg", 0, 100_000),
+    /** NC10 · pasos, FC del día, temperatura, resp., SpO2, glucosa (unidad explícita) y energía activa/basal: ver `lib/health/series.ts`. */
+    ...seriesShape,
+    /** Campos con la unidad en el nombre: aquí un número desnudo SÍ vale (la unidad es explícita). */
+    glucoseMgdl: z.unknown().transform(withBareUnit("mg/dL")).pipe(quantity("mgdl", 0, 100_000)).optional(),
+    glucoseMmol: z.unknown().transform((v) => (typeof v === "number" ? `${v} mmol/L` : typeof v === "string" && /^[\s\d.,]+$/.test(v) && v.trim() ? `${v.trim()} mmol/L` : v)).pipe(quantity("mgdl", 0, 100_000)).optional(),
   })
   .transform((d, ctx) => {
     const rawHours = d.sleepHours;
@@ -142,16 +148,24 @@ export const healthDaySchema = z
       bodyFatPct: fatPctFrom(d.fatPct),
       leanMassKg: leanMassFrom(d.leanMassKg),
     };
+    const samples = (d.glucoseSamples ?? []).flatMap((x) => {
+      const p = x.value != null ? samplePoint(x.at, x.value) : null;
+      return p ? [p] : [];
+    });
+    const series = buildSeries({ ...d, glucose: d.glucose ?? d.glucoseMgdl ?? d.glucoseMmol });
     const hasRest = rest.hrvSdnnMs != null || rest.restingHr != null || rest.bodyWeightKg != null || rest.bodyFatPct != null || rest.leanMassKg != null;
-    if (sleepHours == null && !hasRest) {
-      ctx.addIssue({ code: "custom", message: "No hay ninguna métrica válida (sleepHours, hrvSdnnMs, restingHr, weightKg, fatPct o leanMassKg)" });
+    const hasSer = hasSeries(series) || samples.length > 0;
+    if (sleepHours == null && !hasRest && !hasSer) {
+      ctx.addIssue({ code: "custom", message: "No hay ninguna métrica válida (sleepHours, hrvSdnnMs, restingHr, weightKg, fatPct, leanMassKg, steps, glucose…)" });
       return z.NEVER;
     }
+    // Sin series no se añaden claves: el resultado de siempre (sueño, VFC, FC, peso, báscula) queda idéntico
+    const ext = hasSer ? { series, glucose: samples } : {};
     const out: HealthDay[] = [];
     if (sleepHours != null && wake && wake !== date) {
       out.push({ date: wake, sleepHours, hrvSdnnMs: null, restingHr: null, bodyWeightKg: null, bodyFatPct: null, leanMassKg: null });
-      if (hasRest) out.push({ date, sleepHours: null, ...rest });
-    } else out.push({ date, sleepHours, ...rest });
+      if (hasRest || hasSer) out.push({ date, sleepHours: null, ...rest, ...ext });
+    } else out.push({ date, sleepHours, ...rest, ...ext });
     return out;
   })
   .refine((ds) => ds.every((d) => Date.parse(`${d.date}T00:00:00Z`) <= Date.now() + DAY_MS), { message: "La fecha está en el futuro", path: ["date"] });
@@ -164,6 +178,9 @@ export interface HealthDay {
   bodyWeightKg: number | null;
   bodyFatPct: number | null;
   leanMassKg: number | null;
+  /** NC10 · series del día (`HealthDaily`) y muestras de glucosa; `ingestHealthDays` no las toca (`ingestSeries` sí). */
+  series?: SeriesFields | null;
+  glucose?: GlucosePoint[];
 }
 
 /** Fusiona días repetidos: gana el último valor de cada métrica. */
@@ -171,7 +188,18 @@ export function mergeHealthDays(days: HealthDay[]): HealthDay[] {
   const by = new Map<string, HealthDay>();
   for (const d of days) {
     const prev = by.get(d.date);
-    by.set(d.date, prev ? ({ ...prev, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v != null)) } as HealthDay) : d);
+    if (!prev) {
+      by.set(d.date, d);
+      continue;
+    }
+    const { series, glucose, ...flat } = d;
+    const seen = new Set((prev.glucose ?? []).map((g) => g.at.getTime()));
+    by.set(d.date, {
+      ...prev,
+      ...(Object.fromEntries(Object.entries(flat).filter(([, v]) => v != null)) as Partial<HealthDay>),
+      series: mergeSeries(prev.series, series),
+      glucose: [...(prev.glucose ?? []), ...(glucose ?? []).filter((g) => !seen.has(g.at.getTime()))],
+    });
   }
   return [...by.values()];
 }

@@ -134,5 +134,29 @@ describe("NC10a · la báscula nunca llega al ISAK ni a la IA", () => {
     const bad = files.filter((f) => /isak-service|saveBodyComposition|saveBodyCompositionBatch/.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);
   });
+
+  it("pilla un import de las series de Apple Salud (NC10: solo los pasos pueden llegar a la IA, por lib/health/steps)", () => {
+    const read = () => 'import { ingestSeries } from "@/lib/health/series-service";\nimport { compareAppleEnergy } from "@/lib/health/apple-energy";\nimport { glucoseSummaryText } from "@/lib/health/glucose";\nimport { weeklySteps } from "@/lib/health/steps";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/health/apple-energy", "src/lib/health/glucose", "src/lib/health/series-service"]);
+  });
+
+  it("NC10: lib/health/steps solo lee `steps`: nada de FC, temperatura, glucosa, SpO2, respiración ni energía", () => {
+    const code = readFileSync("src/lib/health/steps.ts", "utf8");
+    expect(code).not.toMatch(/hrAvg|hrMin|hrMax|tempC|respRate|spo2|glucose|activeKcal|basalKcal/);
+  });
+
+  it("NC10: la temperatura no se cruza con el ciclo: ni lib/health/cycle* ni women* tocan las series, y las series no tocan el ciclo", () => {
+    const cyc = listSources("src/lib/health").filter((f) => /\/(cycle|women)/.test(f));
+    expect(cyc.length).toBeGreaterThan(1);
+    expect(cyc.filter((f) => /health\/series|healthDaily|HealthDaily|tempC/.test(readFileSync(f, "utf8")))).toEqual([]);
+    const ser = ["src/lib/health/series.ts", "src/lib/health/series-service.ts", "src/lib/health/apple-energy.ts"];
+    expect(ser.filter((f) => /cycle|women|menstrual/i.test(readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")))).toEqual([]);
+  });
+
+  it("NC10: solo la dueña lee las series: ni coach, clubes, informe, .ics ni compartidos importan lib/health/(series|glucose|apple-energy)", () => {
+    const ALLOWED = [/^src\/lib\/health\//, /^src\/lib\/recovery\/health-sync/, /^src\/lib\/nutrition\/(day-view|energy-apple)\.ts$/, /^src\/app\/api\/recovery\/(import\/glucose|import\/days|apple-health)\//, /^src\/app\/\(app\)\/\(home\)\//, /^src\/app\/\(app\)\/nutrition\//, /^src\/components\//];
+    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /health\/(series|glucose|apple-energy)/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+  });
 });
 
