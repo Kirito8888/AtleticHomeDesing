@@ -59,6 +59,7 @@
     "e2e:puntuaciones": "tsx e2e/puntuaciones.mts",
     "e2e:ayuno": "tsx e2e/ayuno.mts",
     "e2e:dietas": "tsx e2e/dietas.mts",
+    "e2e:biometria": "tsx e2e/biometria.mts",
     "e2e:applediag": "tsx e2e/apple-diag.mts",
     "e2e:v25j": "tsx e2e/v25j.mts",
     "e2e:v25k": "tsx e2e/v25k.mts",

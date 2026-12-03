@@ -30,7 +30,7 @@ export default async function PrivacyPolicy() {
         <li>Cuenta (nombre, email, contraseña cifrada con Argon2id): para que puedas entrar. Base: ejecución del servicio que pides (art. 6.1.b).</li>
         <li>Entrenamiento, recuperación, comidas, estudio y finanzas que anotas: para calcular tu carga, avisos y resúmenes. Base: art. 6.1.b.</li>
         <li>
-          Datos de salud (categoría especial): ciclo, salud de la mujer, molestias, <strong>recuperación (sueño, variabilidad cardiaca, frecuencia cardiaca en reposo, lesiones)</strong> y composición corporal. Solo con tu consentimiento explícito (art. 9.2.a), que retiras borrándolos. El ciclo, la salud de la mujer y la composición corporal van cifrados.
+          Datos de salud (categoría especial): ciclo, salud de la mujer, molestias, <strong>recuperación (sueño, variabilidad cardiaca, frecuencia cardiaca en reposo, lesiones)</strong> composición corporal y los marcadores de biometría propia que definas. Solo con tu consentimiento explícito (art. 9.2.a), que retiras borrándolos. El ciclo, la salud de la mujer, la composición corporal y la biometría propia van cifrados.
         </li>
         <li>
           Estadística de uso (qué rutas de la app abres): se guarda solo en este servidor para saber qué usas; base: interés legítimo (art. 6.1.f). Está activada por defecto y la desactivas en Ajustes → Uso; también puedes oponerte.
@@ -41,7 +41,7 @@ export default async function PrivacyPolicy() {
       </ul>
       <h2>Con quién se comparten</h2>
       <ul>
-        <li>Nadie, salvo lo que tú decidas: tu entrenador/a o tu club (solo lo que marques; «recuperación y lesiones» son datos de salud y no los ven hasta que lo confirmas de forma expresa; nunca ciclo, salud de la mujer, composición corporal ni finanzas), enlaces temporales que creas (médica, fisio, entrenadora) y tu contacto de «Entreno sola».</li>
+        <li>Nadie, salvo lo que tú decidas: tu entrenador/a o tu club (solo lo que marques; «recuperación y lesiones» son datos de salud y no los ven hasta que lo confirmas de forma expresa; nunca ciclo, salud de la mujer, composición corporal, biometría propia ni finanzas), enlaces temporales que creas (médica, fisio, entrenadora) y tu contacto de «Entreno sola».</li>
         <li>
           El proveedor de IA que tú elijas en Ajustes → IA (Google, OpenAI o compatible, Anthropic, o un modelo local de este servidor; si no eliges ninguno y el servidor tiene clave, Google Gemini, salvo que el servidor esté configurado «solo IA local»: entonces nada sale del servidor), solo si activas Atlenza IA: tus apuntes, preguntas y un resumen numérico sin nombre ni salud. Un proveedor externo puede tratarlos fuera del Espacio Económico Europeo según sus propias condiciones y garantías; un modelo local no los saca del servidor. Tu clave de API se guarda cifrada y no se comparte.
         </li>

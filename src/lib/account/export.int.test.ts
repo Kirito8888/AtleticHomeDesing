@@ -20,6 +20,9 @@ describe.skipIf(!HAS_DB)("exportación guiada (BD real)", () => {
     coach = (await prisma.user.create({ data: { email: coachEmail, name: coachName } })).id;
     const { addWellbeing } = await import("@/lib/recovery/wellbeing-service");
     await addWellbeing(me, { kind: "MOOD", date: "2026-10-03", mood: 4, stress: 2 });
+    const bio = await import("@/lib/health/biomarker-service");
+    const { id } = await bio.createBiomarker(me, { name: "Marcador de prueba NC9", kind: "scale" });
+    await bio.setBiomarkerEntry(me, id, "2026-10-03", 4);
     await prisma.recipe.create({ data: { userId: me, name: "Arroz", servings: 2, items: [] } });
     await prisma.sessionComment.createMany({
       data: [
@@ -41,7 +44,7 @@ describe.skipIf(!HAS_DB)("exportación guiada (BD real)", () => {
     expect(data.notice).toBe(AUTHORSHIP_NOTICE);
     expect(data.format).toBe("lifeos-export/2");
     expect(data.selection.sensitive).toBe(false);
-    for (const k of ["wellbeing", "menstrualCycle", "womenHealth", "bodyComposition"]) expect(Object.keys(data.recovery)).not.toContain(k);
+    for (const k of ["wellbeing", "menstrualCycle", "womenHealth", "bodyComposition", "biomarkers"]) expect(Object.keys(data.recovery)).not.toContain(k);
     expect(data.recovery.metrics).toBeDefined();
   });
 
@@ -50,6 +53,7 @@ describe.skipIf(!HAS_DB)("exportación guiada (BD real)", () => {
     const data = JSON.parse(JSON.stringify(await exportAccount(me, { sensitive: true })));
     expect(data.selection.sensitive).toBe(true);
     expect(data.recovery.wellbeing).toEqual([expect.objectContaining({ kind: "MOOD", mood: 4 })]);
+    expect(data.recovery.biomarkers).toEqual([expect.objectContaining({ name: "Marcador de prueba NC9", kind: "scale", entries: [expect.objectContaining({ value: 4 })] })]);
   });
 
   it("solo los módulos elegidos; la cuenta va siempre", async () => {
@@ -63,7 +67,7 @@ describe.skipIf(!HAS_DB)("exportación guiada (BD real)", () => {
   it("lo cifrado sin el módulo de recuperación sale solo en `recovery` y sin lo demás", async () => {
     const { exportAccount } = await import("./service");
     const data = JSON.parse(JSON.stringify(await exportAccount(me, { modules: ["finance"], sensitive: true })));
-    expect(Object.keys(data.recovery).sort()).toEqual(["bodyComposition", "menstrualCycle", "wellbeing", "womenHealth"]);
+    expect(Object.keys(data.recovery).sort()).toEqual(["biomarkers", "bodyComposition", "menstrualCycle", "wellbeing", "womenHealth"]);
     expect(data.recovery.metrics).toBeUndefined();
     expect(Object.keys(data)).toContain("finance");
   });

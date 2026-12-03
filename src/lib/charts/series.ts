@@ -34,6 +34,11 @@ export const FIXED_PANELS: FixedPanel[] = [
 
 const FIXED_IDS = FIXED_PANELS.map((p) => p.id);
 const NUTRIENT_PREFIX = "n:";
+const BIO_PREFIX = "bio:";
+
+/** NC9 · Panel de un marcador propio (cifrado). El id no lleva datos de salud: solo el id del marcador. */
+export const biomarkerPanelId = (defId: string) => `${BIO_PREFIX}${defId}`;
+export const panelBiomarker = (id: string): string | null => (id.startsWith(BIO_PREFIX) && /^[a-zA-Z0-9_-]{1,40}$/.test(id.slice(BIO_PREFIX.length)) ? id.slice(BIO_PREFIX.length) : null);
 
 export const nutrientPanelId = (k: NutrientKey) => `${NUTRIENT_PREFIX}${k}`;
 export const panelNutrient = (id: string): NutrientKey | null => {
@@ -56,7 +61,8 @@ export function panelLabel(id: string): string {
 export function sanitizeSelection(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const want = new Set(raw.filter((x): x is string => typeof x === "string"));
-  return ORDER.filter((id) => want.has(id)).slice(0, MAX_SELECTED);
+  const bios = [...want].filter((id) => panelBiomarker(id) !== null).sort();
+  return [...ORDER.filter((id) => want.has(id)), ...bios].slice(0, MAX_SELECTED);
 }
 
 export function sanitizeRange(raw: unknown): ChartRange {

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { ChartInput, IsakChartPoint } from "@/lib/charts/build";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
+import { listBiomarkers } from "@/lib/health/biomarker-service";
 import { listBodyComposition } from "@/lib/health/isak-service";
 import { entryNutrients } from "@/lib/nutrition/nutrients";
 import { REPORT_SELECT } from "@/lib/nutrition/report-service";
@@ -15,13 +16,14 @@ import { dataKeyConfigured } from "@/lib/security/data-key";
  */
 export async function chartsData(userId: string, from: string, to: string): Promise<ChartInput> {
   const lead = toIsoDay(addDays(dateOnly(from), -6));
-  const [meals, metrics, records] = await Promise.all([
+  const [meals, metrics, records, bios] = await Promise.all([
     prisma.macros.findMany({ where: { userId, date: { gte: dateOnly(from), lte: dateOnly(to) } }, select: REPORT_SELECT }),
     prisma.recoveryMetrics.findMany({
       where: { userId, date: { gte: dateOnly(lead), lte: dateOnly(to) } },
       select: { date: true, sleepHours: true, hrvRmssdMs: true, hrvSdnnMs: true, restingHr: true, bodyWeightKg: true, bodyFatPct: true, leanMassKg: true, bodyCompSource: true, readinessScore: true, fatigue: true, stress: true, mood: true },
     }),
     dataKeyConfigured() ? listBodyComposition(userId) : Promise.resolve(null),
+    dataKeyConfigured() ? listBiomarkers(userId, from, to) : Promise.resolve(null),
   ]);
   const isak: IsakChartPoint[] | null = records
     ? records.map((r) => ({ date: r.date, fatPct: r.result.masses.fat.pct, leanKg: Math.round((r.input.weightKg - r.result.masses.fat.kg) * 10) / 10 }))
@@ -32,5 +34,6 @@ export async function chartsData(userId: string, from: string, to: string): Prom
     meals: meals.map((m) => ({ date: toIsoDay(m.date), kcal: m.kcal, proteinG: m.proteinG, carbsG: m.carbsG, fatG: m.fatG, nutrients: entryNutrients(m) })),
     metrics: metrics.map((m) => ({ ...m, date: toIsoDay(m.date) })),
     isak,
+    biomarkers: bios ? bios.filter((b) => !b.archived || b.points.length).map(({ id, name, unit, kind, points }) => ({ id, name, unit, kind, points })) : null,
   };
 }

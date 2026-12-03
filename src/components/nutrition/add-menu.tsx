@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Camera, ChefHat, Droplets, Dumbbell, PackagePlus, Plus, ScanBarcode, Scale, Search, UtensilsCrossed } from "lucide-react";
+import { Activity, Camera, ChefHat, Droplets, Dumbbell, PackagePlus, Plus, ScanBarcode, Scale, Search, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 
 import { AddFoodSheet } from "@/components/nutrition/add-food-sheet";
@@ -92,6 +92,11 @@ export function AddMenu({ date, menus, recents }: { date: string; menus: MealTem
             <Button asChild variant="outline" className={item}>
               <Link href="/nutrition/composition">
                 <Scale /> Medidas y composición
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className={item}>
+              <Link href="/nutrition/biometria">
+                <Activity /> Biometría propia
               </Link>
             </Button>
           </div>
