@@ -31,10 +31,26 @@ export type Metric = {
   stress: number | null;
   mood: number | null;
 };
+/** NC10 · Series diarias de Apple Salud (`HealthDaily`). Solo la dueña. */
+export type DailyChart = {
+  date: string;
+  steps: number | null;
+  hrAvg: number | null;
+  hrMin: number | null;
+  hrMax: number | null;
+  tempC: number | null;
+  respRate: number | null;
+  spo2Avg: number | null;
+  glucoseAvg: number | null;
+  glucoseMin: number | null;
+  glucoseMax: number | null;
+  activeKcal: number | null;
+  basalKcal: number | null;
+};
 export type IsakChartPoint = { date: string; fatPct: number; leanKg: number };
 /** NC9 · Marcadores propios (cifrados): null para quien no es la dueña o sin clave de cifrado. */
 export type BiomarkerChart = { id: string; name: string; unit: string; kind: BiomarkerKind; points: { date: string; value: BiomarkerValue }[] };
-export type ChartInput = { from: string; to: string; meals: Meal[]; metrics: Metric[]; isak: IsakChartPoint[] | null; biomarkers?: BiomarkerChart[] | null };
+export type ChartInput = { from: string; to: string; meals: Meal[]; metrics: Metric[]; isak: IsakChartPoint[] | null; biomarkers?: BiomarkerChart[] | null; daily?: DailyChart[] };
 
 export type SeriesSpec = {
   key: string;
@@ -123,6 +139,17 @@ export function buildPanels(selectionRaw: unknown, input: ChartInput): Panel[] {
   const nutr = dailyNutrition(input.meals.filter((m) => inRange(m.date)));
   const metric = new Map(input.metrics.map((m) => [m.date, m]));
   const col = (pick: (m: Metric) => number | null) => new Map(days.map((d) => [d, metric.get(d) ? pick(metric.get(d)!) : null]));
+  const daily = new Map((input.daily ?? []).map((d) => [d.date, d]));
+  const dcol = (pick: (d: DailyChart) => number | null) => new Map(days.map((d) => [d, daily.get(d) ? pick(daily.get(d)!) : null]));
+  /** Una magnitud, hasta 3 series (media/mín./máx.): sin dato = null, nunca 0. */
+  const multi = (id: string, title: string, unit: string, ds: string[], parts: Array<[string, (d: DailyChart) => number | null]>): Panel =>
+    make({
+      id,
+      title,
+      unit,
+      series: parts.map(([label], i) => ({ key: `s${i}`, label, slot: (i + 1) as 1 | 2 | 3, mark: "line" as const, connect: true })),
+      rows: ds.map((date) => ({ date, ...Object.fromEntries(parts.map(([, f], i) => [`s${i}`, daily.get(date) ? f(daily.get(date)!) : null])) })),
+    });
   const out: Panel[] = [];
 
   for (const id of sanitizeSelection(selectionRaw)) {
@@ -175,6 +202,27 @@ export function buildPanels(selectionRaw: unknown, input: ChartInput): Panel[] {
         break;
       case "restingHr":
         out.push(simple(id, "FC en reposo (lpm)", "lpm", days, col((m) => m.restingHr), "FC en reposo"));
+        break;
+      case "steps":
+        out.push(simple(id, "Pasos (Apple Salud)", "pasos", days, dcol((d) => d.steps), "Pasos"));
+        break;
+      case "hr":
+        out.push(multi(id, "FC del día (lpm)", "lpm", days, [["Media", (d) => d.hrAvg], ["Mínima", (d) => d.hrMin], ["Máxima", (d) => d.hrMax]]));
+        break;
+      case "temp":
+        out.push(simple(id, "Temperatura corporal (°C)", "°C", days, dcol((d) => d.tempC), "Temperatura"));
+        break;
+      case "respRate":
+        out.push(simple(id, "Frecuencia respiratoria (rpm)", "rpm", days, dcol((d) => d.respRate), "Respiración"));
+        break;
+      case "spo2":
+        out.push(simple(id, "SpO2 media (%)", "%", days, dcol((d) => d.spo2Avg), "SpO2"));
+        break;
+      case "glucose":
+        out.push(multi(id, "Glucosa del día (mg/dL)", "mg/dL", days, [["Media", (d) => d.glucoseAvg], ["Mínima", (d) => d.glucoseMin], ["Máxima", (d) => d.glucoseMax]]));
+        break;
+      case "appleEnergy":
+        out.push(multi(id, "Energía de Apple Salud (kcal)", "kcal", days, [["Activa", (d) => d.activeKcal], ["Basal", (d) => d.basalKcal]]));
         break;
       case "readiness":
         out.push(simple(id, "Readiness (0-100)", "", days, col((m) => m.readinessScore), "Readiness"));

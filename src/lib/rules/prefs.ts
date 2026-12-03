@@ -258,6 +258,9 @@ export const prefsSchema = z.object({
   // --- v3.4 NC5 · «Gráficos»: ids de paneles (se sanean contra el catálogo en `lib/charts/series.ts`, que prefs no importa) y rango ---
   chartSeries: z.array(z.string().regex(/^[a-zA-Z0-9:_-]{1,48}$/)).max(24).default(["macros", "weight", "sleep"]),
   chartRange: z.enum(["7", "30", "90", "180", "365"]).default("30"),
+  // --- v3.5 NC10 · glucosa: unidad de lectura (se guarda siempre en mg/dL) y banda objetivo propia (sin valor por defecto: no hay umbral fijo) ---
+  glucoseUnit: z.enum(["mgdl", "mmol"]).default("mgdl"),
+  glucoseTarget: z.object({ lowMgdl: z.number().min(40).max(300), highMgdl: z.number().min(40).max(400) }).refine((t) => t.lowMgdl < t.highMgdl, { message: "El mínimo debe ser menor que el máximo" }).nullable().default(null),
 });
 
 export type Prefs = z.infer<typeof prefsSchema>;

@@ -2,6 +2,7 @@ import { ApiError, enforceRateLimit, parseBody, route } from "@/lib/api";
 import { recordDelivery, recordFailure } from "@/lib/apple-fitness/delivery-service";
 import { userForAppleToken } from "@/lib/apple-fitness/token-service";
 import { staffGate } from "@/lib/auth/staff-gate";
+import { ingestSeries } from "@/lib/health/series-service";
 import { clientIp } from "@/lib/rate-limit";
 import { healthPayloadSchema } from "@/lib/recovery/health-sync";
 import { ingestHealthDays } from "@/lib/recovery/health-sync-service";
@@ -23,12 +24,14 @@ export const POST = route(async (req) => {
     await enforceRateLimit("appleHealth", user.id);
     const days = await parseBody(req, healthPayloadSchema);
     if (dry) {
-      await recordDelivery(user.id, "HEALTH", "test", 200, { counts: { days: days.length } });
+      const nSeries = days.filter((d) => d.series).length;
+      await recordDelivery(user.id, "HEALTH", "test", 200, { counts: { days: days.length, series: nSeries, glucoseSamples: days.reduce((a, d) => a + (d.glucose?.length ?? 0), 0) } });
       return { dryRun: true, days };
     }
     const result = await ingestHealthDays(user.id, days);
-    await recordDelivery(user.id, "HEALTH", "last", 200, { counts: { days: result.days, saved: result.saved, unchanged: result.unchanged, conflicts: result.conflicts } });
-    return result;
+    const ser = await ingestSeries(user.id, days);
+    await recordDelivery(user.id, "HEALTH", "last", 200, { counts: { days: result.days, saved: result.saved, unchanged: result.unchanged, conflicts: result.conflicts, series: ser.series, glucoseSamples: ser.glucoseSamples } });
+    return { ...result, series: ser.series, glucoseSamples: ser.glucoseSamples };
   } catch (err) {
     await recordFailure(user.id, "HEALTH", dry ? "test" : "last", err);
     throw err;

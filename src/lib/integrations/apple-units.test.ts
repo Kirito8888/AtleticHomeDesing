@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { convertQuantity, madridDay, parseAppleInstant, parseLocaleNumber } from "./apple-units";
+import { convertQuantity, glucoseFrom, glucoseUnitFactor, madridDay, parseAppleInstant, parseLocaleNumber, respRateFrom, spo2From, tempCFrom } from "./apple-units";
 
 describe("parseLocaleNumber", () => {
   it("coma decimal, miles y mezcla", () => {
@@ -85,5 +85,29 @@ describe("parseAppleInstant", () => {
     expect(parseAppleInstant("ayer")).toBeNull();
     expect(parseAppleInstant("2026-13-40T00:00:00")).toBeNull();
     expect(parseAppleInstant("2026-02-30T10:00:00")).toBeNull();
+  });
+});
+
+describe("NC10 · glucosa y otras unidades", () => {
+  it("glucosa: unidad explícita; sin unidad es un error y nunca se adivina", () => {
+    expect(convertQuantity("98 mg/dL", "mgdl")).toBe(98);
+    expect(convertQuantity("5,4 mmol/L", "mgdl")).toBeCloseTo(97.286, 2);
+    expect(typeof convertQuantity("5,4", "mgdl")).toBe("string");
+    expect(typeof convertQuantity(98, "mgdl")).toBe("string");
+  });
+  it("temperatura °F → °C y pasos con miles", () => {
+    expect(convertQuantity("98,6 °F", "degC")).toBeCloseTo(37, 3);
+    expect(convertQuantity("36,6", "degC")).toBe(36.6);
+    expect(convertQuantity("10.234", "steps")).toBe(10234);
+  });
+  it("SpO2, temperatura, respiración y glucosa fuera de rango → null", () => {
+    expect(spo2From(0.97)).toBe(97);
+    expect(spo2From(0.4)).toBeNull();
+    expect(tempCFrom(45)).toBeNull();
+    expect(respRateFrom(2)).toBeNull();
+    expect(glucoseFrom(10)).toBeNull();
+    expect(glucoseUnitFactor("mmol<180.15>/L")).toBe(18.016);
+    expect(glucoseUnitFactor("mmol&lt;180.15&gt;/L")).toBe(18.016);
+    expect(glucoseUnitFactor("g/L")).toBeNull();
   });
 });

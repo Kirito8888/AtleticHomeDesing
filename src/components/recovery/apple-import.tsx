@@ -9,14 +9,16 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/client-api";
 import { localDay } from "@/lib/dates";
 import { formatNum } from "@/lib/format";
-import { type AppleWorkout, appleDays, appleWorkouts, type DayAgg, feedApple, newAppleState } from "@/lib/recovery/apple-health";
+import { type AppleGlucose, appleDays, appleGlucose, type AppleWorkout, appleWorkouts, type DayAgg, feedApple, hasAppleSeries, newAppleState } from "@/lib/recovery/apple-health";
 
-type Preview = { days: DayAgg[]; workouts: AppleWorkout[]; skipped: number };
+type Preview = { days: DayAgg[]; workouts: AppleWorkout[]; skipped: number; glucose: AppleGlucose[]; discarded: number };
 type DaysResult = { imported: number; saved: number; unchanged: number; conflicts: number };
+type GlucoseResult = { received: number; added: number };
 type WorkoutsResult = { received: number; added: number; duplicates: number };
 
 const DAYS_PER_REQUEST = 400;
 const WORKOUTS_PER_REQUEST = 500;
+const GLUCOSE_PER_REQUEST = 2000;
 const chunks = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n));
 
 /**
@@ -47,9 +49,9 @@ export function AppleImport() {
         feedApple(st, value, since);
         setProgress(Math.min(99, Math.round((done / f.size) * 100)));
       }
-      const p = { days: appleDays(st), workouts: appleWorkouts(st), skipped: st.skipped };
+      const p = { days: appleDays(st), workouts: appleWorkouts(st), skipped: st.skipped, glucose: appleGlucose(st), discarded: st.discarded };
       setPreview(p);
-      if (!p.days.length && !p.workouts.length) toast.error(`No hay sueño, FC en reposo, VFC, peso, grasa o masa magra de la báscula ni entrenos desde ${since} en ese fichero`);
+      if (!p.days.length && !p.workouts.length && !p.glucose.length) toast.error(`No hay sueño, FC, VFC, peso, báscula, pasos, glucosa, energía ni entrenos desde ${since} en ese fichero`);
     } catch {
       toast.error("No se pudo leer el fichero: elige el export.xml de Salud (dentro del .zip)");
     } finally {
@@ -76,6 +78,13 @@ export function AppleImport() {
               ...(d.weightKg != null ? { weightKg: d.weightKg } : {}),
               ...(d.fatPct != null ? { fatPct: d.fatPct } : {}),
               ...(d.leanMassKg != null ? { leanMassKg: d.leanMassKg } : {}),
+              ...(d.steps != null ? { steps: d.steps } : {}),
+              ...(d.hrAvg != null ? { hrAvg: d.hrAvg, hrMin: d.hrMin, hrMax: d.hrMax } : {}),
+              ...(d.tempC != null ? { tempC: d.tempC } : {}),
+              ...(d.respRate != null ? { respRate: d.respRate } : {}),
+              ...(d.spo2Avg != null ? { spo2: d.spo2Avg } : {}),
+              ...(d.activeKcal != null ? { activeKcal: d.activeKcal } : {}),
+              ...(d.basalKcal != null ? { basalKcal: d.basalKcal } : {}),
             })),
           };
           const r = await api<DaysResult>("/api/recovery/import/days", { body });
@@ -83,6 +92,14 @@ export function AppleImport() {
           conflicts += r.conflicts;
         }
         msgs.push(`${imported} días importados`);
+      }
+      if (preview.glucose.length) {
+        let added = 0;
+        for (const part of chunks(preview.glucose, GLUCOSE_PER_REQUEST)) {
+          const r = await api<GlucoseResult>("/api/recovery/import/glucose", { body: { samples: part } });
+          added += r.added;
+        }
+        msgs.push(`${added} muestras de glucosa`);
       }
       if (preview.workouts.length) {
         let added = 0;
@@ -107,7 +124,7 @@ export function AppleImport() {
   }
 
   const last = preview?.days.at(-1);
-  const hasData = !!preview && (preview.days.length > 0 || preview.workouts.length > 0);
+  const hasData = !!preview && (preview.days.length > 0 || preview.workouts.length > 0 || preview.glucose.length > 0);
 
   return (
     <div className="grid gap-2 text-sm">
@@ -144,8 +161,7 @@ export function AppleImport() {
         />
       </label>
       <p className="text-xs text-muted-foreground">
-        En el iPhone: Salud → tu foto → Exportar todos los datos, y descomprime el .zip. Se lee aquí, sin subir el fichero: solo se envían el sueño, la FC en reposo, la VFC (SDNN) y el
-        peso de cada día, y el resumen de cada entreno. Los entrenos llegan como borradores en Entreno; si algo difiere de lo que anotaste, verás un aviso en Recuperación.
+        En el iPhone: Salud → tu foto → Exportar todos los datos, y descomprime el .zip. Se lee aquí, sin subir el fichero: solo se envían el sueño, la FC, la VFC (SDNN), el peso, los pasos, la energía, la glucosa (con su unidad), la temperatura, la respiración y la SpO2 de cada día, y el resumen de cada entreno. Los entrenos llegan como borradores en Entreno; si algo difiere de lo que anotaste, verás un aviso en Recuperación.
       </p>
       {progress != null ? <p role="status">Leyendo… {progress} %</p> : null}
       {hasData ? (
@@ -159,8 +175,15 @@ export function AppleImport() {
               {last.weightKg ? ` · ${formatNum(last.weightKg)} kg` : ""}
               {last.fatPct ? ` · ${formatNum(last.fatPct)} % grasa (báscula)` : ""}
               {last.leanMassKg ? ` · ${formatNum(last.leanMassKg)} kg magra (báscula)` : ""}
+              {last.steps != null ? ` · ${formatNum(last.steps)} pasos` : ""}
+              {last.activeKcal != null || last.basalKcal != null ? ` · energía ${formatNum((last.activeKcal ?? 0) + (last.basalKcal ?? 0))} kcal (activa + basal)` : ""}
             </p>
           ) : null}
+          {preview.days.some(hasAppleSeries) ? (
+            <p className="text-xs text-muted-foreground">{preview.days.filter(hasAppleSeries).length} días con series (pasos, FC, temperatura, respiración, SpO2 o energía).</p>
+          ) : null}
+          {preview.glucose.length ? <p>{preview.glucose.length} muestras de glucosa (con su unidad, mg/dL o mmol/L)</p> : null}
+          {preview.discarded ? <p className="text-xs text-muted-foreground">{preview.discarded} valores descartados (fuera de rango o con una unidad que no se entiende: no se adivina).</p> : null}
           {preview.workouts.length ? (
             <p>
               {preview.workouts.length} entrenos · último: {preview.workouts.at(-1)!.type} del {preview.workouts.at(-1)!.start.slice(0, 10)}
@@ -168,7 +191,7 @@ export function AppleImport() {
             </p>
           ) : null}
           <Button type="button" size="sm" className="min-h-11 justify-self-start" disabled={busy} onClick={save}>
-            Importar {[preview.days.length ? `${preview.days.length} días` : "", preview.workouts.length ? `${preview.workouts.length} entrenos` : ""].filter(Boolean).join(" y ")}
+            Importar {[preview.days.length ? `${preview.days.length} días` : "", preview.glucose.length ? `${preview.glucose.length} muestras de glucosa` : "", preview.workouts.length ? `${preview.workouts.length} entrenos` : ""].filter(Boolean).join(" y ")}
           </Button>
         </div>
       ) : null}

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Activity, Apple, Brain, CalendarDays, ChevronRight, HeartPulse, ListChecks, ListTodo, Target, Trophy, Wallet } from "lucide-react";
 
+import { SleepAndGlucose } from "@/components/health/glucose-day";
+import { glucoseForDay } from "@/lib/health/series-service";
 import { FastingToday } from "@/components/nutrition/fasting-today";
 import { fastingToday } from "@/lib/nutrition/fasting-service";
 import { NowCard } from "@/components/today/now-card";
@@ -26,7 +28,7 @@ import { getPrefs } from "@/lib/rules/prefs-service";
 import { listGoals } from "@/lib/goals/service";
 import { goalValue } from "@/lib/goals/goals";
 import { currentFocus, reviewWeek } from "@/lib/review/service";
-import { diffDays, today } from "@/lib/dates";
+import { diffDays, today, toIsoDay } from "@/lib/dates";
 import { formatDate, formatDuration, formatEur, formatNum, READINESS_LABEL, SESSION_TYPE_LABEL } from "@/lib/format";
 
 function Widget({ title, icon: Icon, href, id, children, hide }: { title: string; icon: React.ElementType; href?: string; id?: string; children: React.ReactNode; hide?: boolean }) {
@@ -50,7 +52,7 @@ function Widget({ title, icon: Icon, href, id, children, hide }: { title: string
 
 export default async function DashboardPage() {
   const user = await pageUser();
-  const [d, prefs, onb, focus, goals, reviewed, recoveryPending, fasting] = await Promise.all([
+  const [d, prefs, onb, focus, goals, reviewed, recoveryPending, fasting, glucoseToday] = await Promise.all([
     getDashboard(user.id),
     getPrefs(user.id),
     prisma.user.findUnique({ where: { id: user.id }, select: { onboardedAt: true } }),
@@ -59,6 +61,7 @@ export default async function DashboardPage() {
     prisma.weeklyReview.count({ where: { userId: user.id, weekStart: reviewWeek() } }),
     pendingRecoveryConfirmation(user.id),
     fastingToday(user.id),
+    glucoseForDay(user.id, toIsoDay(today())),
   ]);
   const openGoals = goals.filter((g) => !g.doneAt).slice(0, 3);
   // Sábado o domingo sin revisar: se invita a hacerla
@@ -272,6 +275,11 @@ export default async function DashboardPage() {
             <EmptyState icon={Apple} title={`${Math.round(totals.kcal)} kcal registradas`} text="Con un objetivo ves cuánto te falta de cada macro y se ajusta en los días de entreno." action={{ href: "/settings", label: "Definir mi objetivo" }} />
           )}
           {fasting ? <FastingToday status={fasting.status} activeId={fasting.activeId} /> : null}
+          {d.recovery?.sleepHours != null || glucoseToday ? (
+            <div className="mt-3">
+              <SleepAndGlucose sleepHours={d.recovery?.sleepHours ?? null} glucose={glucoseToday} unit={prefs.glucoseUnit} target={prefs.glucoseTarget} />
+            </div>
+          ) : null}
         </Widget>
 
         <Widget hide={off("finance")} title="Finanzas" icon={Wallet} href="/finance">

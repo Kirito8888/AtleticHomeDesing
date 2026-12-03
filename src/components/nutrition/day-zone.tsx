@@ -9,6 +9,7 @@ import { BulkBar, EntriesMenu, EntryTime } from "@/components/nutrition/diary-bu
 import { DeleteEntry, IronToggle } from "@/components/nutrition/delete-entry";
 import { LoadTemplate, MenuManager, RepeatYesterday, SaveMealFavorite } from "@/components/nutrition/meal-shortcuts";
 import { MEAL_LABEL } from "@/components/nutrition/meals";
+import { SleepAndGlucose } from "@/components/health/glucose-day";
 import { RecurringDrafts } from "@/components/nutrition/recurring-drafts";
 import { WaterCard } from "@/components/nutrition/water-card";
 import { PageHeader } from "@/components/page-header";
@@ -52,7 +53,7 @@ function EntryNutrients({ entry }: { entry: Parameters<typeof entryNutrients>[0]
 /** Zona de `/nutrition` (O16): todo lo que cambia al registrar o quitar; se recarga con `GET /api/nutrition/day-view`. */
 export function NutritionDayZone({ initial, date, showIron }: { initial: NutritionDayView; date: string; showIron: boolean }) {
   const { data, reload } = useZoneData(initial, `/api/nutrition/day-view?date=${date}`);
-  const { day, yesterday, favorites, water, recents, drafts, fasting } = data;
+  const { day, yesterday, favorites, water, recents, drafts, fasting, sleepHours, glucose, glucoseUnit, glucoseTarget, appleEnergy } = data;
   const totals = day.totals as Record<"kcal" | "proteinG" | "carbsG" | "fatG", number>;
   const prev = toIsoDay(addDays(dateOnly(date), -1));
   const next = toIsoDay(addDays(dateOnly(date), 1));
@@ -197,10 +198,23 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
             ))}
             {day.energy.adjustKcal ? <li className="flex justify-between"><span>Ajuste de tu meta</span><span className="tabular-nums">{day.energy.adjustKcal > 0 ? "+" : ""}{day.energy.adjustKcal} kcal</span></li> : null}
             {day.energy.warnings.map((w) => <li key={w} className="text-xs text-muted-foreground">{w}</li>)}
+            {appleEnergy ? (
+              <li className="grid gap-0.5 border-t pt-1 text-xs text-muted-foreground" data-testid="apple-energy">
+                <span>
+                  Para contrastar, Apple Salud midió <strong className="tabular-nums">{Math.round(appleEnergy.total ?? 0)} kcal</strong> hoy (activa + basal).
+                  {appleEnergy.impliedFactor != null
+                    ? ` Fuera de las sesiones, equivale a un factor de actividad de ${formatNum(appleEnergy.impliedFactor, 2)}; el de tu modelo hoy es ${appleEnergy.modelFactor != null ? formatNum(appleEnergy.modelFactor, 2) : "—"}. No cambia tu objetivo.`
+                    : ""}
+                </span>
+                {appleEnergy.note ? <span>{appleEnergy.note}</span> : null}
+              </li>
+            ) : null}
             <li className="text-xs text-muted-foreground">Es una estimación: el margen habitual es del 10 % o más. <Link href="/nutrition/gasto" className="underline underline-offset-2">Calibrar con tu peso</Link></li>
           </ul>
         </details>
       ) : null}
+
+      <SleepAndGlucose sleepHours={sleepHours} glucose={glucose} unit={glucoseUnit} target={glucoseTarget} />
 
       <DayTargetSheet key={`${date}-${day.target.source}`} date={date} goal={day.goal} manual={day.target.source === "manual" || Boolean(day.planCtx?.custom)} ctx={day.planCtx} />
 

@@ -8,10 +8,10 @@ import { localDay } from "@/lib/dates";
  * Adivinar la unidad por la magnitud guardaría datos falsos en silencio.
  */
 
-export type Kind = "kcal" | "m" | "km" | "min" | "s" | "bpm" | "ms" | "kg" | "pct";
+export type Kind = "kcal" | "m" | "km" | "min" | "s" | "bpm" | "ms" | "kg" | "pct" | "steps" | "degC" | "rpm" | "mgdl";
 
 /** Magnitudes enteras: ahí «1.234» es miles. En km, kg o min el punto es decimal. */
-const INTEGER_KINDS = new Set<Kind>(["kcal", "m", "s", "bpm", "ms"]);
+const INTEGER_KINDS = new Set<Kind>(["kcal", "m", "s", "bpm", "ms", "steps", "rpm"]);
 
 /** «7,2», «1.234,5», «1 234», «1.234» (miles solo en enteras). null si no es un número. */
 export function parseLocaleNumber(raw: string, kind: Kind): number | null {
@@ -47,6 +47,11 @@ const UNITS: Record<Kind, UnitTable> = {
   bpm: { lpm: 1, bpm: 1, "count/min": 1, "latidos/min": 1, "latidos/minuto": 1 },
   ms: { ms: 1, s: 1000 },
   pct: { "%": 1, pct: 1, porciento: 1, percent: 1 },
+  steps: { pasos: 1, steps: 1, count: 1 },
+  degC: { c: 1, "°c": 1, "ºc": 1, grados: 1, celsius: 1, f: -1, "°f": -1, "ºf": -1, fahrenheit: -1 },
+  rpm: { rpm: 1, "count/min": 1, "resp/min": 1, "respiraciones/min": 1 },
+  // Glucosa: la unidad es OBLIGATORIA (ver `convertQuantity`): «5,4» sin unidad no se adivina (mmol/L o mg/dL)
+  mgdl: { "mg/dl": 1, mgdl: 1, "mmol/l": 18.016, mmol: 18.016 },
   kg: { kg: 1, kilos: 1, g: 0.001, gramos: 0.001, lb: 0.45359237, lbs: 0.45359237, libras: 0.45359237 },
 };
 
@@ -81,7 +86,7 @@ function parseDurationText(text: string): number | null {
 /** Convierte un valor a la unidad canónica de `kind`. Devuelve un número o un mensaje de error (string). */
 export function convertQuantity(v: unknown, kind: Kind): number | string | null | undefined {
   if (v == null || v === "") return undefined;
-  if (typeof v === "number") return v;
+  if (typeof v === "number") return kind === "mgdl" ? "La glucosa necesita unidad explícita (mg/dL o mmol/L)" : v;
   if (typeof v !== "string") return "Valor no válido";
   const text = v.trim();
   if (!text) return undefined;
@@ -92,11 +97,14 @@ export function convertQuantity(v: unknown, kind: Kind): number | string | null 
   const m = /^([+-]?[\d.,\s  ]*\d)\s*([^\d\s].*)?$/.exec(text);
   if (!m) return `No entiendo «${text.slice(0, 30)}»`;
   const unit = m[2] ? norm(m[2]).replace(/\.$/, "") : null;
+  if (kind === "mgdl" && unit == null) return "La glucosa necesita unidad explícita (mg/dL o mmol/L)";
   const factor = unit == null ? 1 : UNITS[kind][unit];
   if (factor == null) return `Unidad «${m[2]!.slice(0, 15)}» no válida aquí (se espera ${kind})`;
   // Con unidad explícita de la misma familia que el número («7,2 km»), los puntos son decimales salvo magnitud entera clara
   const n = parseLocaleNumber(m[1], unit != null && unit !== kind && !INTEGER_KINDS.has(kind) ? "km" : kind);
-  return n == null ? `No entiendo «${text.slice(0, 30)}»` : Math.round(n * factor * 1e6) / 1e6;
+  if (n == null) return `No entiendo «${text.slice(0, 30)}»`;
+  if (kind === "degC" && factor === -1) return Math.round(((n - 32) * 5 / 9) * 1e6) / 1e6;
+  return Math.round(n * factor * 1e6) / 1e6;
 }
 
 /** Preprocesador zod: número o texto con unidad → número canónico; vacío → undefined. */
@@ -173,4 +181,38 @@ export function fatPctFrom(v: number | null | undefined): number | null {
 export function leanMassFrom(kg: number | null | undefined): number | null {
   if (kg == null || !Number.isFinite(kg)) return null;
   return kg >= 20 && kg <= 150 ? Math.round(kg * 100) / 100 : null;
+}
+
+/** NC10 · SpO2: Apple la da como fracción (0.97); ≤ 1 → ×100. Rango válido 70-100 %; fuera de rango → null. */
+export function spo2From(v: number | null | undefined): number | null {
+  if (v == null || !Number.isFinite(v)) return null;
+  const pct = v <= 1 ? v * 100 : v;
+  return pct >= 70 && pct <= 100 ? Math.round(pct * 10) / 10 : null;
+}
+
+/** NC10 · Temperatura corporal en °C (34-42). La conversión desde °F ya la hizo `convertQuantity`/el parser. */
+export function tempCFrom(c: number | null | undefined): number | null {
+  if (c == null || !Number.isFinite(c)) return null;
+  return c >= 34 && c <= 42 ? Math.round(c * 100) / 100 : null;
+}
+
+/** NC10 · Frecuencia respiratoria (rpm), 4-60. */
+export function respRateFrom(v: number | null | undefined): number | null {
+  if (v == null || !Number.isFinite(v)) return null;
+  return v >= 4 && v <= 60 ? Math.round(v * 10) / 10 : null;
+}
+
+/** NC10 · Glucosa en mg/dL (rango 20-600). Solo recibe valores ya convertidos con unidad explícita. */
+export function glucoseFrom(mgdl: number | null | undefined): number | null {
+  if (mgdl == null || !Number.isFinite(mgdl)) return null;
+  return mgdl >= 20 && mgdl <= 600 ? Math.round(mgdl * 10) / 10 : null;
+}
+
+/** NC10 · Unidad de glucosa de un `export.xml` (`unit="mg/dL"` o `mmol<180.1559>/L`); null = no se entiende (se descarta, no se adivina). */
+export function glucoseUnitFactor(unit: string | null | undefined): number | null {
+  // En el XML la unidad llega escapada: «mmol&lt;180.1559&gt;/L»
+  const u = (unit ?? "").toLowerCase().replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s/g, "");
+  if (u === "mg/dl") return 1;
+  if (/^mmol(<[\d.]+>)?\/l$/.test(u)) return 18.016;
+  return null;
 }

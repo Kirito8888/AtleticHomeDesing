@@ -28,7 +28,7 @@ const REASON: Record<string, string> = {
   prueba_incoherente: "La prueba no dio lo esperado",
   error_interno: "Error del servidor",
 };
-const COUNT_LABEL: Record<string, string> = { received: "recibidos", added: "añadidos", duplicates: "repetidos", days: "días", saved: "guardados", unchanged: "sin cambios", conflicts: "avisos", checks: "comprobaciones" };
+const COUNT_LABEL: Record<string, string> = { received: "recibidos", added: "añadidos", duplicates: "repetidos", days: "días", saved: "guardados", unchanged: "sin cambios", conflicts: "avisos", checks: "comprobaciones", series: "días con series", glucoseSamples: "muestras de glucosa" };
 
 /** Resultado en texto llano, sin valores de salud: solo recuentos o nombres de campo. */
 export function describeDelivery(status: number | null, s: Delivery["lastSummary"]): string {
@@ -297,6 +297,9 @@ export function AppleFitnessSettings({ initial, baseUrl }: { initial: Status; ba
         </Button>
         <p className="mt-2 text-xs text-muted-foreground">
           Pon <code>date</code> o <code>sleepEnd</code> (el sueño cuenta para el día en que te despiertas) y al menos una métrica; admite unidades («7 h 32 min», «62,3 kg», «52 lpm»). Varios días en <code>{`{"days": [...]}`}</code> (máx. 14). Reenviar no duplica nada. Un valor vacío o igual al tuyo se guarda solo; si difiere de uno que anotaste tú, no se pisa y eliges en Recuperación. La VFC de Apple es SDNN: se guarda aparte de tu rMSSD. Peso, sueño y VFC no van a la IA ni a tu entrenador/a.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="health-series-help">
+          Series opcionales: <code>steps</code>, <code>hrAvg</code>/<code>hrMin</code>/<code>hrMax</code>, <code>tempC</code> (°C o «98,6 °F»), <code>respRate</code>, <code>spo2</code>, <code>activeKcal</code> y <code>basalKcal</code> (el total del día, no las sesiones). Glucosa: <code>glucose</code> («98 mg/dL» o «5,4 mmol/L»; sin unidad se rechaza, nunca se adivina), <code>glucoseMgdl</code>/<code>glucoseMmol</code> con el número solo, o <code>glucoseSamples</code>: [{`{"at": "2026-11-22T08:15:00", "value": "5,4 mmol/L"}`}]. Solo los pasos pueden llegar a la IA; el resto es solo tuyo.
         </p>
       </details>
       <p className="text-xs text-muted-foreground">

@@ -28,6 +28,13 @@ export const FIXED_PANELS: FixedPanel[] = [
   { id: "hrvRmssd", label: "VFC (rMSSD)", group: "recovery" },
   { id: "hrvSdnn", label: "VFC de Apple (SDNN)", group: "recovery" },
   { id: "restingHr", label: "FC en reposo", group: "recovery" },
+  { id: "steps", label: "Pasos (Apple Salud)", group: "recovery" },
+  { id: "hr", label: "FC del día (media, mín. y máx.)", group: "recovery" },
+  { id: "temp", label: "Temperatura corporal", group: "recovery" },
+  { id: "respRate", label: "Frecuencia respiratoria", group: "recovery" },
+  { id: "spo2", label: "SpO2 (media)", group: "recovery" },
+  { id: "glucose", label: "Glucosa (media, mín. y máx.)", group: "recovery" },
+  { id: "appleEnergy", label: "Energía de Apple Salud (activa y basal)", group: "recovery" },
   { id: "readiness", label: "Readiness", group: "recovery" },
   { id: "wellness", label: "Fatiga, estrés y ánimo", group: "recovery" },
 ];

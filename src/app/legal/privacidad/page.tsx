@@ -30,7 +30,7 @@ export default async function PrivacyPolicy() {
         <li>Cuenta (nombre, email, contraseña cifrada con Argon2id): para que puedas entrar. Base: ejecución del servicio que pides (art. 6.1.b).</li>
         <li>Entrenamiento, recuperación, comidas, estudio y finanzas que anotas: para calcular tu carga, avisos y resúmenes. Base: art. 6.1.b.</li>
         <li>
-          Datos de salud (categoría especial): ciclo, salud de la mujer, molestias, <strong>recuperación (sueño, variabilidad cardiaca, frecuencia cardiaca en reposo, lesiones)</strong> composición corporal y los marcadores de biometría propia que definas. Solo con tu consentimiento explícito (art. 9.2.a), que retiras borrándolos. El ciclo, la salud de la mujer, la composición corporal y la biometría propia van cifrados.
+          Datos de salud (categoría especial): ciclo, salud de la mujer, molestias, <strong>recuperación (sueño, variabilidad cardiaca, frecuencia cardiaca, temperatura, saturación de oxígeno, respiración, glucosa, pasos y energía diaria de Apple Salud, lesiones)</strong> composición corporal y los marcadores de biometría propia que definas. Solo con tu consentimiento explícito (art. 9.2.a), que retiras borrándolos. El ciclo, la salud de la mujer, la composición corporal y la biometría propia van cifrados.
         </li>
         <li>
           Estadística de uso (qué rutas de la app abres): se guarda solo en este servidor para saber qué usas; base: interés legítimo (art. 6.1.f). Está activada por defecto y la desactivas en Ajustes → Uso; también puedes oponerte.
