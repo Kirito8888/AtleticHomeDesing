@@ -8,6 +8,9 @@ CREATE TYPE "FoodShareKind" AS ENUM ('FOOD', 'RECIPE');
 -- CreateEnum
 CREATE TYPE "FoodShareStatus" AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED', 'REVOKED');
 
+-- AlterEnum
+ALTER TYPE "CoachScope" ADD VALUE 'NUTRITION';
+
 -- AlterTable
 ALTER TABLE "MealPlanEntry" ADD COLUMN     "foodId" TEXT,
 ADD COLUMN     "grams" DOUBLE PRECISION,
