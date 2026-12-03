@@ -18,8 +18,8 @@ import { buildNav, suggestBar } from "@/components/layout/nav-items";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await pageUser();
-  // v1.9 · Uso solo con las condiciones aceptadas (versión vigente). La administración no lo necesita.
-  if (user.role !== "ADMIN" && !user.email?.endsWith("@demo.lifeos.invalid") && !(await hasAcceptedTerms(user.id))) {
+  // v1.9 · Uso solo con las condiciones aceptadas (versión vigente). También la administración: las escrituras de la API ya exigen las condiciones (`requireUser`), así que sin la pantalla una ADMIN recibía 403 `terms_required` sin poder aceptarlas.
+  if (!user.email?.endsWith("@demo.lifeos.invalid") && !(await hasAcceptedTerms(user.id))) {
     return (
       <main id="main" className="mx-auto w-full max-w-5xl px-4">
         <TermsGate version={TERMS_VERSION} />
