@@ -69,6 +69,16 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/nutrition/rich-in", "src/lib/nutrition/scores", "src/lib/nutrition/suggestions"]);
   });
 
+  it("pilla un import de nutrition/advisor y trends (NC11: el asesor vive en lib/nutrition, lib/ai no lo importa)", () => {
+    const read = () => 'import { adviceFor } from "@/lib/nutrition/advisor-ai";\nimport { weeklyTrends } from "@/lib/nutrition/trends";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/nutrition/advisor-ai", "src/lib/nutrition/trends"]);
+  });
+
+  it("NC11: lo que se le da a la IA local (facts, tendencias, redacción) no importa salud cifrada, recuperación ni energía", () => {
+    const BAD = /from\s+["']@\/lib\/(health\/(isak|cycle|women|ffm|biomarker|series|glucose|apple-energy)|recovery|nutrition\/(availability|energy|weight-goal|fasting|recurring|expenditure|remaining))/;
+    for (const f of ["advisor-facts", "advisor-rules", "advisor-redact", "trends"]) expect(readFileSync(`src/lib/nutrition/${f}.ts`, "utf8"), f).not.toMatch(BAD);
+  });
+
   it("pilla un import de lib/apple-fitness (v3.1: sus datos no van a la IA)", () => {
     const read = () => 'import { listPending } from "@/lib/apple-fitness/inbox-service";';
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/apple-fitness/inbox-service"]);

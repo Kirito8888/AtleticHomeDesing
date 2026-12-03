@@ -19,30 +19,37 @@ const fakeAi = () => process.env.LIFEOS_FAKE_AI === "1";
 // 18 · Foto de la comida ------------------------------------------------------------------------
 const photoSchema = z.object({
   items: z.array(z.object({ name: z.string().min(1).max(80), grams: z.number().min(1).max(2000) })).max(12),
+  /** NC11 · Ingredientes probables que NO se ven (aceite, salsas…): borrador aparte, sin marcar. */
+  hidden: z.array(z.object({ name: z.string().min(1).max(80), grams: z.number().min(1).max(60), reason: z.string().max(80).default("") })).max(5).default([]),
 });
 
 const PHOTO_SYSTEM = `Identificas los alimentos de una foto de un plato o una comida y estimas los gramos de cada uno.
-Nombres cortos en español, genéricos y buscables («arroz blanco cocido», «pechuga de pollo a la plancha»). Si no ves comida, devuelve una lista vacía. No inventes lo que no se ve.`;
+Nombres cortos en español, genéricos y buscables («arroz blanco cocido», «pechuga de pollo a la plancha»). Si no ves comida, devuelve una lista vacía. No inventes lo que no se ve en «items».
+Aparte, en «hidden», propón hasta 5 ingredientes que probablemente lleve el plato pero NO se ven (aceite de cocinar, mantequilla, salsas, aliños, azúcar), con gramos modestos (1–60) y en «reason» por qué (p. ej. «frito», «salsa»). Si no hay indicios, lista vacía.`;
 
 export type PhotoDraftItem = { name: string; grams: number; match: { id: string; name: string; brand: string | null; kcalPer100g: number | null } | null };
+export type PhotoHiddenItem = PhotoDraftItem & { reason: string };
 
 /** La foto llega ya reescalada y sin EXIF (navegador); aquí no se guarda. */
-export async function photoToDraft(userId: string, image: { mime: "image/jpeg" | "image/png"; base64: string }): Promise<{ items: PhotoDraftItem[]; model: string }> {
+export async function photoToDraft(userId: string, image: { mime: "image/jpeg" | "image/png"; base64: string }): Promise<{ items: PhotoDraftItem[]; hidden: PhotoHiddenItem[]; model: string }> {
   let parsed: z.infer<typeof photoSchema>;
   let model = "simulado";
-  if (fakeAi()) parsed = { items: [{ name: "arroz blanco cocido", grams: 150 }, { name: "pechuga de pollo", grams: 120 }] };
+  if (fakeAi()) parsed = { items: [{ name: "arroz blanco cocido", grams: 150 }, { name: "pechuga de pollo", grams: 120 }], hidden: [{ name: "aceite de oliva", grams: 10, reason: "a la plancha" }] };
   else {
     await assertAiAllowed(userId);
     const r = await generateJson(photoSchema, { userId, system: PHOTO_SYSTEM, prompt: "¿Qué hay en esta comida y cuántos gramos aproximados de cada cosa?", images: [image], temperature: 0.2 });
     parsed = r.data;
     model = r.model;
   }
-  const items: PhotoDraftItem[] = [];
-  for (const it of parsed.items) {
+  const toItem = async (it: { name: string; grams: number }): Promise<PhotoDraftItem> => {
     const found = (await searchLocalFoods(userId, it.name, 5)).find((p) => p.kcalPer100g != null);
-    items.push({ name: it.name, grams: Math.round(it.grams), match: found ? { id: found.id, name: found.name, brand: found.brand, kcalPer100g: found.kcalPer100g } : null });
-  }
-  return { items, model };
+    return { name: it.name, grams: Math.round(it.grams), match: found ? { id: found.id, name: found.name, brand: found.brand, kcalPer100g: found.kcalPer100g } : null };
+  };
+  const items: PhotoDraftItem[] = [];
+  for (const it of parsed.items) items.push(await toItem(it));
+  const hidden: PhotoHiddenItem[] = [];
+  for (const it of parsed.hidden) hidden.push({ ...(await toItem(it)), reason: it.reason });
+  return { items, hidden, model };
 }
 
 // 40 · Plan de comidas de la semana --------------------------------------------------------------

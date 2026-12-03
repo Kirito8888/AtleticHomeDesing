@@ -13,7 +13,8 @@ import { api } from "@/lib/client-api";
 import { PLAN_MEALS } from "@/lib/nutrition/planning";
 import { formatDate } from "@/lib/format";
 
-type Item = { name: string; grams: number; match: { id: string; name: string; brand: string | null; kcalPer100g: number | null } | null };
+type Item = { name: string; grams: number; match: { id: string; name: string; brand: string | null; kcalPer100g: number | null } | null; hidden?: boolean; reason?: string; on?: boolean };
+const counts = (i: Item) => !!i.match && i.grams > 0 && (!i.hidden || !!i.on);
 
 /** v1.10 · Comida desde una foto (IA del usuario): propone alimentos y gramos; confirmas antes de anotar. */
 export function FoodPhoto({ date }: { date: string }) {
@@ -23,13 +24,14 @@ export function FoodPhoto({ date }: { date: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="mb-4 grid gap-2 text-sm">
-      <OcrFill<{ items: Item[] }>
+      <OcrFill<{ items: Item[]; hidden?: Item[] }>
         endpoint="/api/nutrition/photo"
         accept="image/*"
         label="Anotar desde una foto (IA)"
         onResult={(r) => {
           if (!r.items.length) return toast.error("No he reconocido comida en la foto");
-          setItems(r.items);
+          // NC11 · lo que «no se ve» llega desmarcado: solo se anota si lo marcas
+          setItems([...r.items, ...(r.hidden ?? []).map((h) => ({ ...h, hidden: true, on: false }))]);
         }}
       />
       {items ? (
@@ -39,6 +41,12 @@ export function FoodPhoto({ date }: { date: string }) {
             {items.map((it, i) => (
               <li key={i} className="grid grid-cols-[1fr_5.5rem] items-center gap-2">
                 <span className="min-w-0">
+                  {it.hidden ? (
+                    <label className="flex min-h-11 items-center gap-2 text-xs font-medium" data-testid="photo-hidden">
+                      <input type="checkbox" checked={!!it.on} onChange={(e) => setItems(items.map((x, k) => (k === i ? { ...x, on: e.target.checked } : x)))} className="size-5" />
+                      Puede llevar (no se ve){it.reason ? `: ${it.reason}` : ""}
+                    </label>
+                  ) : null}
                   <span className="block truncate">{it.match ? it.match.name : it.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{it.match ? `${it.match.brand ? `${it.match.brand} · ` : ""}${it.match.kcalPer100g ?? "—"} kcal/100 g` : "Sin coincidencia en el catálogo: añádelo a mano"}</span>
                 </span>
@@ -56,11 +64,11 @@ export function FoodPhoto({ date }: { date: string }) {
             </Select>
             <Button
               type="button"
-              disabled={busy || !items.some((i) => i.match && i.grams > 0)}
+              disabled={busy || !items.some(counts)}
               onClick={async () => {
                 setBusy(true);
                 try {
-                  const ok = items.filter((i) => i.match && i.grams > 0);
+                  const ok = items.filter(counts);
                   for (const it of ok) await api("/api/nutrition/entries", { body: { date, mealType: meal, foodProductId: it.match!.id, quantityG: it.grams } });
                   toast.success(`${ok.length} alimentos anotados`);
                   setItems(null);
@@ -72,7 +80,7 @@ export function FoodPhoto({ date }: { date: string }) {
                 }
               }}
             >
-              Anotar {items.filter((i) => i.match && i.grams > 0).length}
+              Anotar {items.filter(counts).length}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setItems(null)}>
               Descartar

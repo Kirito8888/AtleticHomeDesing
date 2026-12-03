@@ -306,6 +306,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                 ["/nutrition/sweat", "Sudoración"],
                 ["/nutrition/informe", "Informe e historial"],
                 ["/nutrition/graficos", "Gráficos"],
+                ["/nutrition/asesor", "Asesor y tendencias"],
                 ["/nutrition/puntuaciones", "Puntuaciones"],
                 ["/nutrition/ricos-en", "Alimentos ricos en…"],
                 ["/nutrition/micros", "Micronutrientes y mis alimentos"],

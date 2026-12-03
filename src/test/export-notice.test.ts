@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { shapeExport } from "@/lib/account/export-modules";
 import { AUTHORSHIP_NOTICE } from "@/lib/legal/notice";
 import { buildIcs } from "@/lib/planning/ics";
+import { renderNutritionReportHtml } from "@/lib/nutrition/report-pdf";
 import { renderReport } from "@/lib/report/render";
 import { renderManualHtml } from "@/lib/study/practical-manual";
 
@@ -24,6 +25,11 @@ describe("pie de autoría en las exportaciones", () => {
   });
   it("exportación JSON", () => {
     expect(shapeExport({ user: {} }, { modules: [], sensitive: false }).notice).toBe(AUTHORSHIP_NOTICE);
+  });
+  it("informe de nutrición PDF (HTML de origen: pie en el cuerpo y sin datos de la instalación)", () => {
+    const html = renderNutritionReportHtml({ from: "2026-12-01", to: "2026-12-07", days: 7, logged: [], missing: [], missingRanges: [], avg: null, rows: [], table: { by: "day", periods: [] } });
+    expect(html).toContain(AUTHORSHIP_NOTICE);
+    expect(html).not.toMatch(INSTALLATION);
   });
   it("manual PDF (HTML de origen sin pie propio: lo pone el pie de página de Chromium)", () => {
     // El pie va en `pdf-render.ts` (footerTemplate); aquí solo se asegura que el HTML no cuele datos de la instalación
