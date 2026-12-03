@@ -13,10 +13,24 @@ const items = (r: { name: string; servings: number; items: unknown }) => recipeS
 export async function mealPlanWeek(userId: string, weekStart: string) {
   const from = dateOnly(weekStart);
   const [rows, recipes] = await Promise.all([
-    prisma.mealPlanEntry.findMany({ where: { userId, date: { gte: from, lte: addDays(from, 6) } }, include: { recipe: true }, orderBy: { createdAt: "asc" } }),
+    prisma.mealPlanEntry.findMany({ where: { userId, date: { gte: from, lte: addDays(from, 6) } }, include: { recipe: true, food: true, menu: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
     prisma.recipe.findMany({ where: { userId }, orderBy: { name: "asc" }, select: { id: true, name: true, servings: true } }),
   ]);
-  const entries = rows.map((r) => ({ id: r.id, date: toIsoDay(r.date), mealType: r.mealType as PlanMeal, servings: r.servings, recipeId: r.recipeId, recipeName: r.recipe.name, recipe: { servings: r.recipe.servings, items: items(r.recipe) } }));
+  const entries = rows.map((r) => ({
+    id: r.id,
+    date: toIsoDay(r.date),
+    mealType: r.mealType as PlanMeal,
+    servings: r.servings,
+    recipeId: r.recipeId,
+    /** Receta o alimento suelto de un menú aceptado (v3.6 NC13). */
+    recipeName: r.recipe?.name ?? r.food?.name ?? "Alimento",
+    grams: r.grams,
+    menuName: r.menu?.name ?? null,
+    recipe: r.recipe ? { servings: r.recipe.servings, items: items(r.recipe) } : null,
+    food: r.food && r.food.kcalPer100g != null && r.food.proteinPer100g != null && r.food.carbsPer100g != null && r.food.fatPer100g != null
+      ? { name: r.food.name, kcalPer100g: r.food.kcalPer100g, proteinPer100g: r.food.proteinPer100g, carbsPer100g: r.food.carbsPer100g, fatPer100g: r.food.fatPer100g }
+      : null,
+  }));
   return { entries, recipes, macros: planDayMacros(entries) };
 }
 

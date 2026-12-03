@@ -246,11 +246,13 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.healthDaily.findMany({ where, orderBy: { date: "asc" }, omit: { userId: true } }),
     prisma.glucoseSample.findMany({ where, orderBy: { at: "asc" }, omit: { userId: true } }),
   ]);
-  const [recurring, fasts, fastSchedule, weightGoal, passkeys, consents, privacyRequests, routines, wellbeing, bodyComposition, biomarkers, injuryPhotos, mealPlan, supplementLogs, sweatTests, assignments, seasonBudgets, receipts, priceChanges] = await Promise.all([
+  const [recurring, fasts, fastSchedule, weightGoal, mealMenus, passkeys, consents, privacyRequests, routines, wellbeing, bodyComposition, biomarkers, injuryPhotos, mealPlan, supplementLogs, sweatTests, assignments, seasonBudgets, receipts, priceChanges] = await Promise.all([
     prisma.recurringItem.findMany({ where, orderBy: { createdAt: "asc" }, include: { occurrences: { select: { date: true, outcome: true }, orderBy: { date: "asc" } } } }),
     prisma.fast.findMany({ where, orderBy: { startAt: "asc" }, omit: { userId: true } }),
     prisma.fastSchedule.findUnique({ where, omit: { userId: true } }),
     prisma.weightGoal.findUnique({ where, omit: { userId: true } }),
+    // v3.6 NC13 · menús recibidos (sin la profesional ni su borrador); los que escribió la usuaria como profesional no salen aquí
+    prisma.mealMenu.findMany({ where: { clientId: userId, status: { not: "DRAFT" } }, orderBy: { createdAt: "asc" }, select: { name: true, note: true, days: true, status: true, acceptedDays: true, payload: true, sentAt: true, decidedAt: true } }),
     prisma.passkey.findMany({ where, select: { name: true, createdAt: true, lastUsedAt: true, backedUp: true } }),
     prisma.consent.findMany({ where, orderBy: { createdAt: "asc" }, omit: { userId: true } }),
     prisma.privacyRequest.findMany({ where, orderBy: { createdAt: "asc" }, omit: { userId: true } }),
@@ -342,7 +344,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       priceChanges,
       categoryRules: categoryRules.map((r) => ({ pattern: r.pattern, category: r.category.name, createdAt: r.createdAt })),
     },
-    nutrition: { ownFoods, entries: macros, goals: nutritionGoals, favorites: mealTemplates, hydration, recipes, shopping, mealPlan: mealPlan.map(({ recipe, ...m }) => ({ ...m, recipeName: recipe.name })), sweatTests, recurring, fasts, fastSchedule, weightGoal },
+    nutrition: { ownFoods, entries: macros, goals: nutritionGoals, favorites: mealTemplates, hydration, recipes, shopping, mealPlan: mealPlan.map(({ recipe, ...m }) => ({ ...m, recipeName: recipe?.name ?? null })), mealMenus, sweatTests, recurring, fasts, fastSchedule, weightGoal },
     study: { documents: studyDocuments, chatThreads, flashcardDecks, flashcardReviews, classSlots, sessions: studySessions, habits, planBlocks: studyPlanBlocks, grades, assignments, selfTestAttempts, microSessions },
     coach: { reports: coachReports, links: linksOut, sharedReports },
     clubs: { memberships: clubMemberships },

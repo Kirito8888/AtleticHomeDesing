@@ -96,6 +96,8 @@ model User {
   glucoseSamples         GlucoseSample[]
   /// v3.6 NC12 · alimentos y recetas compartidos por copia
   foodSharesSent         FoodShare[]            @relation("FoodSharesSent")
+  menusAuthored          MealMenu[]             @relation("MealMenusAuthored")
+  menusReceived          MealMenu[]             @relation("MealMenusReceived")
   foodSharesReceived     FoodShare[]            @relation("FoodSharesReceived")
   foodSharesClaimed      FoodShare[]            @relation("FoodSharesClaimed")
   nutritionGoals         NutritionGoal[]
@@ -1370,6 +1372,7 @@ model FoodProduct {
   entries       Macros[]
   templateItems MealTemplateItem[]
   recurring     RecurringItem[]
+  planned       MealPlanEntry[]
   owner         User?              @relation("OwnFoods", fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@unique([source, sourceRef])
@@ -2752,14 +2755,58 @@ model MealPlanEntry {
   userId    String
   date      DateTime @db.Date
   mealType  MealType
-  recipeId  String
+  /// v3.6 NC13 · receta O alimento suelto (de un menú aceptado); nunca los dos.
+  recipeId  String?
+  foodId    String?
+  grams     Float?
+  menuId    String?
   servings  Float    @default(1)
   createdAt DateTime @default(now())
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe?      @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  food   FoodProduct? @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  menu   MealMenu?    @relation(fields: [menuId], references: [id], onDelete: SetNull)
 
   @@index([userId, date])
+  @@index([menuId])
+}
+
+enum MealMenuStatus {
+  DRAFT
+  SENT
+  PARTIAL
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+/// v3.6 NC13 · menú (días × comidas) de una profesional para una clienta (con cuenta o ficha gestionada).
+/// `payload` = foto congelada al enviar (recetas y alimentos como copia, sin dueña ni código de barras).
+/// Hasta aceptar no hay `MealPlanEntry`. `copied` evita duplicar recetas/alimentos al aceptar por días.
+model MealMenu {
+  id           String         @id @default(cuid())
+  authorId     String
+  clientId     String
+  name         String
+  note         String?
+  days         Int
+  draft        Json
+  payload      Json?
+  status       MealMenuStatus @default(DRAFT)
+  acceptedDays Int[]          @default([])
+  copied       Json?
+  sentAt       DateTime?
+  decidedAt    DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  author  User            @relation("MealMenusAuthored", fields: [authorId], references: [id], onDelete: Cascade)
+  client  User            @relation("MealMenusReceived", fields: [clientId], references: [id], onDelete: Cascade)
+  entries MealPlanEntry[]
+
+  @@index([clientId, status])
+  @@index([authorId, clientId])
 }
 
 /// v1.7 · Toma de un suplemento en un día (calendario sin dosis).

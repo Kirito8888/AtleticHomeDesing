@@ -33,9 +33,9 @@ export const CONSENT_TEXT = {
     text: "Tu entrenador/a o el staff de tu club ve tu recuperación (sueño, VFC, FC en reposo, readiness) y tus lesiones, datos de salud (art. 9 RGPD). Solo lo activas tú, de forma expresa; lo retiras quitando ese permiso o revocando el vínculo.",
   },
   COACH_NUTRITION: {
-    version: "2026-12-05",
+    version: "2026-12-06",
     label: "Nutrición para tu entrenador/a, nutricionista o club",
-    text: "La profesional con la que tienes vínculo (o el staff de tu club) ve tu diario de comidas, tus objetivos y tu informe de nutrición, solo para leerlos. Nunca ve tu peso, tu composición corporal, tu ciclo, tu salud cifrada, tu ayuno ni tu energía calculada con esos datos. Solo lo activas tú, de forma expresa; lo retiras quitando ese permiso o revocando el vínculo.",
+    text: "La profesional con la que tienes vínculo (o el staff de tu club) ve tu diario de comidas, tus objetivos y tu informe de nutrición, solo para leerlos, y puede enviarte menús de comidas que llegan como borrador y solo entran en tu plan si los aceptas (enteros o por días). Nunca ve tu peso, tu composición corporal, tu ciclo, tu salud cifrada, tu ayuno ni tu energía calculada con esos datos. Solo lo activas tú, de forma expresa; lo retiras quitando ese permiso o revocando el vínculo.",
   },
   SAFETY: {
     version: "2026-10",

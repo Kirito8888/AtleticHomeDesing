@@ -83,6 +83,9 @@ export default async function CoachPage() {
                 <Link href={`/coach/athletes/${c.id}/nutricion`} className="flex min-h-11 items-center justify-between rounded-md border px-3 text-sm hover:bg-accent">
                   {c.name} <span className="text-xs text-muted-foreground">diario, objetivos e informe</span>
                 </Link>
+                <Link href={`/coach/athletes/${c.id}/menus`} className="flex min-h-11 items-center justify-between rounded-md border border-t-0 px-3 text-sm hover:bg-accent" data-testid="pro-menus-link">
+                  Menús para {c.name} <span className="text-xs text-muted-foreground">enviar un menú</span>
+                </Link>
               </li>
             ))}
           </ul>

@@ -143,13 +143,15 @@ export async function shareInbox(user: CurrentUser, now = new Date()) {
   };
 }
 
-/** Crea la copia en la cuenta de la destinataria (dentro de la transacción que gasta el envío). */
-async function copyTo(tx: Prisma.TransactionClient, userId: string, kind: "FOOD" | "RECIPE", payload: unknown) {
-  if (kind === "FOOD") {
-    const p = foodPayloadSchema.parse(payload);
-    const f = await tx.foodProduct.create({ data: ownFoodData(userId, { ...p, brand: p.brand ?? undefined }), select: { id: true, name: true } });
-    return { kind, id: f.id, name: f.name };
-  }
+/** Copia un alimento (foto saneada) como alimento propio de `userId`. */
+export async function copyFoodPayload(tx: Prisma.TransactionClient, userId: string, payload: unknown) {
+  const p = foodPayloadSchema.parse(payload);
+  const f = await tx.foodProduct.create({ data: ownFoodData(userId, { ...p, brand: p.brand ?? undefined }), select: { id: true, name: true } });
+  return { id: f.id, name: f.name };
+}
+
+/** Copia una receta (foto saneada) como receta propia de `userId`; el nombre se hace libre si ya existe. */
+export async function copyRecipePayload(tx: Prisma.TransactionClient, userId: string, payload: unknown) {
   const p = recipePayloadSchema.parse(payload);
   // Un foodId del catálogo común que ya no exista se quita; nunca se enlaza a un alimento con dueña
   const ids = recipeFoodIds(p.items);
@@ -157,7 +159,13 @@ async function copyTo(tx: Prisma.TransactionClient, userId: string, kind: "FOOD"
   const items = p.items.map(({ foodId, ...rest }) => (foodId && common.has(foodId) ? { foodId, ...rest } : rest));
   const taken = new Set((await tx.recipe.findMany({ where: { userId, name: { startsWith: p.name.slice(0, 60) } }, select: { name: true } })).map((r) => r.name));
   const r = await tx.recipe.create({ data: { userId, name: freeName(p.name, taken), servings: p.servings, items }, select: { id: true, name: true } });
-  return { kind, id: r.id, name: r.name };
+  return { id: r.id, name: r.name };
+}
+
+/** Crea la copia en la cuenta de la destinataria (dentro de la transacción que gasta el envío). */
+async function copyTo(tx: Prisma.TransactionClient, userId: string, kind: "FOOD" | "RECIPE", payload: unknown) {
+  const c = kind === "FOOD" ? await copyFoodPayload(tx, userId, payload) : await copyRecipePayload(tx, userId, payload);
+  return { kind, ...c };
 }
 
 /** La destinataria acepta (copia) o rechaza un envío con vínculo. Ajeno, caducado o ya resuelto → 404. */
