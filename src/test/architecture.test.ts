@@ -79,6 +79,13 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     for (const f of ["advisor-facts", "advisor-rules", "advisor-redact", "trends"]) expect(readFileSync(`src/lib/nutrition/${f}.ts`, "utf8"), f).not.toMatch(BAD);
   });
 
+  it("NC12: la vista de la profesional y lo compartido no importan salud cifrada, recuperación, energía, ayuno ni recurrentes", () => {
+    const BAD = /from\s+["']@\/lib\/(health\/|recovery|nutrition\/(availability|energy|weight-goal|fasting|recurring|expenditure|remaining|diet-)|charts\/)/;
+    for (const f of ["pro-view", "share", "share-service"]) expect(readFileSync(`src/lib/nutrition/${f}.ts`, "utf8"), f).not.toMatch(BAD);
+    const read = () => 'import { proNutritionDay } from "@/lib/nutrition/pro-view";\nimport { claimShare } from "@/lib/nutrition/share-service";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/nutrition/pro-view", "src/lib/nutrition/share-service"]);
+  });
+
   it("pilla un import de lib/apple-fitness (v3.1: sus datos no van a la IA)", () => {
     const read = () => 'import { listPending } from "@/lib/apple-fitness/inbox-service";';
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/apple-fitness/inbox-service"]);

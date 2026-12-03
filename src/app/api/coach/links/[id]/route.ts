@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ApiError, parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
+import { syncNutritionConsent } from "@/lib/coach/nutrition-consent";
 import { syncRecoveryConsent } from "@/lib/coach/recovery-consent";
 import { prisma } from "@/lib/prisma";
 import { recordConsent } from "@/lib/privacy/service";
@@ -11,7 +12,7 @@ const schema = z.object({
   status: z.enum(["ACTIVE", "REVOKED"]).optional(),
   canPlan: z.boolean().optional(),
   /** Ámbitos que el coach puede ver (solo el atleta los cambia). */
-  scopes: z.array(z.enum(["LOAD", "SESSIONS", "RECOVERY", "PLANNING", "REPORTS"])).max(5).optional(),
+  scopes: z.array(z.enum(["LOAD", "SESSIONS", "RECOVERY", "PLANNING", "REPORTS", "NUTRITION"])).max(6).optional(),
 });
 
 /**
@@ -43,10 +44,15 @@ export const PATCH = route(async (req, ctx: RouteContext<"/api/coach/links/[id]"
   // Salud (art. 9): activar «Recuperación y lesiones» es un acto expreso que queda como consentimiento; quitarlo (o revocar) lo retira
   if (isAthlete && (data.scopes || data.status === "REVOKED")) {
     await syncRecoveryConsent(user.id, auditContext(req.headers), Boolean(data.scopes?.includes("RECOVERY")) && !link.scopes.includes("RECOVERY") && updated.status === "ACTIVE");
+    // v3.6 NC12 · Nutrición: igual, con su propio consentimiento (`COACH_NUTRITION`)
+    await syncNutritionConsent(user.id, auditContext(req.headers), Boolean(data.scopes?.includes("NUTRITION")) && !link.scopes.includes("NUTRITION") && updated.status === "ACTIVE");
   }
   // v1.7 · Consentimiento del atleta: aceptar el vínculo lo concede; revocarlo lo retira
   // Si revoca la entrenadora, la atleta deja de tener vínculos con RECOVERY: el consentimiento se recalcula también
-  if (!isAthlete && data.status === "REVOKED") await syncRecoveryConsent(link.athleteId, {}, false);
+  if (!isAthlete && data.status === "REVOKED") {
+    await syncRecoveryConsent(link.athleteId, {}, false);
+    await syncNutritionConsent(link.athleteId, {}, false);
+  }
   if (isAthlete && data.status) await recordConsent(user.id, "COACH", data.status === "ACTIVE", auditContext(req.headers));
   return updated;
 });

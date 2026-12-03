@@ -5,6 +5,7 @@ import type { CoachScope, UserRole } from "@/generated/prisma/enums";
 import { ApiError, enforceRateLimit } from "@/lib/api";
 import { TERMS_VERSION } from "@/lib/auth/constants";
 import { recoveryConsented } from "@/lib/coach/recovery-consent";
+import { nutritionConsented } from "@/lib/coach/nutrition-consent";
 import { prisma } from "@/lib/prisma";
 import { managedGrant } from "@/lib/managed/rules";
 import { staffGate } from "@/lib/auth/staff-gate";
@@ -111,6 +112,10 @@ export async function resolveAthleteId(
   if (grant.scopes.includes("RECOVERY") && !(await recoveryConsented([athleteId])).has(athleteId)) {
     grant.scopes = grant.scopes.filter((x) => x !== "RECOVERY");
   }
+  // v3.6 NC12 · Nutrición: el ámbito solo vale con el consentimiento expreso de la atleta (`COACH_NUTRITION`)
+  if (grant.scopes.includes("NUTRITION") && !(await nutritionConsented([athleteId])).has(athleteId)) {
+    grant.scopes = grant.scopes.filter((x) => x !== "NUTRITION");
+  }
   if (!grant.scopes.includes(scope)) throw new ApiError(403, `El atleta no te ha dado acceso a: ${SCOPE_LABEL[scope]}`);
   if (mode === "write" && !grant.canPlan) throw new ApiError(403, "El atleta no te ha dado permiso de planificación");
   return athleteId;
@@ -148,8 +153,11 @@ export async function readableScopes(user: CurrentUser, athleteIds: string[]): P
   const merged = new Map<string, Grant>();
   for (const [id, g] of grants) if (!blocked.has(id)) merged.set(id, mergeGrants(g));
   const needsConsent = [...merged].filter(([, g]) => g.scopes.includes("RECOVERY")).map(([id]) => id);
-  const consented = await recoveryConsented(needsConsent);
-  for (const [id, g] of merged) out.set(id, new Set(consented.has(id) || !g.scopes.includes("RECOVERY") ? g.scopes : g.scopes.filter((x) => x !== "RECOVERY")));
+  const [consented, nutrition] = await Promise.all([recoveryConsented(needsConsent), nutritionConsented([...merged].filter(([, g]) => g.scopes.includes("NUTRITION")).map(([id]) => id))]);
+  for (const [id, g] of merged) {
+    // Salud (RECOVERY) y nutrición (NUTRITION, v3.6 NC12) solo con su consentimiento expreso
+    out.set(id, new Set(g.scopes.filter((x) => (x !== "RECOVERY" || consented.has(id)) && (x !== "NUTRITION" || nutrition.has(id)))));
+  }
   return out;
 }
 
@@ -159,4 +167,5 @@ export const SCOPE_LABEL: Record<CoachScope, string> = {
   RECOVERY: "recuperación y lesiones",
   PLANNING: "planificación",
   REPORTS: "informes del coach IA",
+  NUTRITION: "nutrición (diario, objetivos e informe)",
 };

@@ -333,7 +333,7 @@ export function CustomExerciseForm() {
   );
 }
 
-export type CoachScopeName = "LOAD" | "SESSIONS" | "RECOVERY" | "PLANNING" | "REPORTS";
+export type CoachScopeName = "LOAD" | "SESSIONS" | "RECOVERY" | "PLANNING" | "REPORTS" | "NUTRITION";
 
 export interface LinkView {
   id: string;
@@ -349,7 +349,15 @@ const SCOPES: Array<{ value: CoachScopeName; label: string }> = [
   { value: "RECOVERY", label: "Recuperación y lesiones (salud)" },
   { value: "PLANNING", label: "Planificación" },
   { value: "REPORTS", label: "Informes IA" },
+  { value: "NUTRITION", label: "Nutrición (diario, objetivos e informe)" },
 ];
+
+/** Ámbitos que piden confirmación expresa al activarlos (quedan como consentimiento propio). */
+const NUTRITION_CONFIRM = {
+  title: "¿Compartir tu nutrición?",
+  description: "Verá tu diario de comidas, tus objetivos y tu informe de nutrición, solo para leerlos. Nunca tu peso, composición corporal, ciclo, ayuno ni nada de tu salud cifrada. Puedes quitarlo cuando quieras.",
+  confirmLabel: "Compartir",
+};
 
 export function CoachLinks({ isCoach, asCoach, asAthlete }: { isCoach: boolean; asCoach: LinkView[]; asAthlete: LinkView[] }) {
   const { busy, save } = useSave();
@@ -412,6 +420,7 @@ export function CoachLinks({ isCoach, asCoach, asAthlete }: { isCoach: boolean; 
                           disabled={busy}
                           onClick={async () => {
                             if (!on && sc.value === "RECOVERY" && !(await confirmDialog({ title: "¿Activar recuperación y lesiones?", description: "Son datos de salud (art. 9 RGPD). Si lo activas, tu entrenador/a podrá verlos. Puedes quitarlo cuando quieras.", confirmLabel: "Activar" }))) return;
+                            if (!on && sc.value === "NUTRITION" && !(await confirmDialog(NUTRITION_CONFIRM))) return;
                             return save(
                               `/api/coach/links/${l.id}`,
                               { scopes: on ? l.scopes.filter((x) => x !== sc.value) : [...l.scopes, sc.value] },

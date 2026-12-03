@@ -29,6 +29,8 @@ const LOAD: Record<string, () => Promise<unknown>> = {
   "study/modules/[id]": () => import("@/app/api/study/modules/[id]/route"),
   "training/apple-fitness/pending/[id]": () => import("@/app/api/training/apple-fitness/pending/[id]/route"),
   "recovery/apple-health/conflicts/[id]": () => import("@/app/api/recovery/apple-health/conflicts/[id]/route"),
+  "nutrition/shares/[id]": () => import("@/app/api/nutrition/shares/[id]/route"),
+  "coach/athletes/[id]/nutrition": () => import("@/app/api/coach/athletes/[id]/nutrition/route"),
 };
 const SESSION_BODY = { date: "2026-10-05", type: "MIXED", status: "COMPLETED", durationSec: 600, sessionRpe: 3, title: "HACKEADA" };
 const HAS_DB = Boolean(process.env.DATABASE_URL);
@@ -41,6 +43,7 @@ const TESTED_HERE = [
   "recovery/apple-health/conflicts/[id]",
   "clubs/[id]/events/[eventId]", "clubs/[id]/events/[eventId]/response", "clubs/[id]/events/[eventId]/ics",
   "coach/athletes/[id]",
+  "nutrition/shares/[id]", "coach/athletes/[id]/nutrition",
 ];
 /** Rutas con prueba negativa en otro fichero (ruta o servicio). */
 const TESTED_ELSEWHERE = [
@@ -116,6 +119,9 @@ describe.skipIf(!HAS_DB)("usuaria B contra recursos de A (BD real)", () => {
     R.cycle = (await prisma.trainingCycle.create({ data: { userId: a, level: "MESO", name: "RI-CICLO", startDate: day, endDate: new Date(Date.UTC(2026, 10, 5)) } })).id;
     R.event = (await prisma.calendarEvent.create({ data: { userId: a, type: "COMPETITION", title: "RI-EVENTO", startAt: day, priority: "A" } })).id;
     R.module = (await prisma.studyModule.create({ data: { userId: a, name: "RI-ASIGNATURA" } })).id;
+    // v3.6 NC12 · envío de A a staffX (pendiente) y una toma de A
+    R.share = (await prisma.foodShare.create({ data: { fromUserId: a, toUserId: U.staffX, kind: "FOOD", name: "RI-COMPARTIDO", payload: { name: "RI-COMPARTIDO", brand: null, kcalPer100g: 100, proteinPer100g: 1, carbsPer100g: 1, fatPer100g: 1, nutrients: {} }, expiresAt: new Date(Date.now() + 864e5) } })).id;
+    await prisma.macros.create({ data: { userId: a, date: day, mealType: "LUNCH", customName: "RI-COMIDA", quantityG: 100, kcal: 200, proteinG: 10, carbsG: 20, fatG: 5 } });
     // vínculos de actores sobre A
     await prisma.coachAthlete.create({ data: { coachId: U.coachRevoked, athleteId: a, status: "REVOKED", scopes: ["SESSIONS", "LOAD", "PLANNING", "REPORTS"], canPlan: true } });
     await prisma.coachAthlete.create({ data: { coachId: U.coachPending, athleteId: a, status: "PENDING", scopes: ["SESSIONS", "LOAD", "PLANNING", "REPORTS"], canPlan: true } });
@@ -150,6 +156,10 @@ describe.skipIf(!HAS_DB)("usuaria B contra recursos de A (BD real)", () => {
     // v3.1 · bandeja de Apple Fitness: solo la dueña (ni con ?athleteId); POST merge/import/discard
     { route: "training/apple-fitness/pending/[id]", url: () => `/api/training/apple-fitness/pending/${R.apple}`, params: () => ({ id: R.apple }), bodies: { POST: { action: "discard" } } },
     { route: "recovery/apple-health/conflicts/[id]", url: () => `/api/recovery/apple-health/conflicts/${R.health}`, params: () => ({ id: R.health }), bodies: { POST: { keep: "incoming" } } },
+    // v3.6 NC12 · un envío de A (a otra persona) no lo acepta, rechaza ni anula B
+    { route: "nutrition/shares/[id]", url: () => `/api/nutrition/shares/${R.share}`, params: () => ({ id: R.share }), bodies: { PATCH: { action: "accept" } } },
+    // v3.6 NC12 · la nutrición de A no la lee otra atleta
+    { route: "coach/athletes/[id]/nutrition", url: () => `/api/coach/athletes/${U.a}/nutrition?date=2026-10-05`, params: () => ({ id: U.a }) },
   ];
   const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
@@ -183,6 +193,49 @@ describe.skipIf(!HAS_DB)("usuaria B contra recursos de A (BD real)", () => {
     expect((await prisma.studyModule.findUnique({ where: { id: R.module } }))?.name).toBe("RI-ASIGNATURA");
     expect((await prisma.externalWorkout.findUnique({ where: { id: R.apple } }))?.status).toBe("PENDING");
     expect((await prisma.healthSyncConflict.findUnique({ where: { id: R.health } }))?.status).toBe("PENDING");
+    expect((await prisma.foodShare.findUnique({ where: { id: R.share } }))?.status).toBe("PENDING");
+  });
+
+  it("nutrición (v3.6 NC12): sin vínculo, revocada, pendiente, ADMIN global y staff de otro club → 404; club sin el ámbito → 403", async () => {
+    const mod = await import("@/app/api/coach/athletes/[id]/nutrition/route");
+    const u = `/api/coach/athletes/${U.a}/nutrition?date=2026-10-05`;
+    const actors: Array<[string, "COACH" | "ADMIN"]> = [["coachNone", "COACH"], ["coachRevoked", "COACH"], ["coachPending", "COACH"], ["admin", "ADMIN"], ["staffY", "COACH"]];
+    for (const [k, role] of actors) {
+      as(k, role);
+      const res = await mod.GET(req(u, "GET"), ctx({ id: U.a }));
+      expect(res.status, k).toBe(404);
+      expect(await res.text(), k).not.toContain("RI-COMIDA");
+    }
+    // staffX tiene a A en su club, pero A no ha marcado NUTRITION (nunca nace marcado)
+    as("staffX", "COACH");
+    expect((await mod.GET(req(u, "GET"), ctx({ id: U.a }))).status).toBe(403);
+    // ni con el ámbito marcado a mano en BD sin el consentimiento expreso COACH_NUTRITION
+    await prisma.orgMember.update({ where: { id: memberX }, data: { scopes: { push: "NUTRITION" } } });
+    expect((await mod.GET(req(u, "GET"), ctx({ id: U.a }))).status).toBe(403);
+    await prisma.consent.create({ data: { userId: U.a, purpose: "COACH_NUTRITION", version: "t", granted: true } });
+    const ok = await mod.GET(req(u, "GET"), ctx({ id: U.a }));
+    expect(ok.status).toBe(200);
+    expect(await ok.text()).toContain("RI-COMIDA");
+    // el staff del otro club sigue sin verlo aunque A haya consentido
+    as("staffY", "COACH");
+    expect((await mod.GET(req(u, "GET"), ctx({ id: U.a }))).status).toBe(404);
+  });
+
+  it("compartir (v3.6 NC12): la destinataria acepta; quien no es destinataria ni remitente recibe 404", async () => {
+    const mod = await import("@/app/api/nutrition/shares/[id]/route");
+    as("staffY", "COACH");
+    expect((await mod.PATCH(req(`/api/nutrition/shares/${R.share}`, "PATCH", { action: "accept" }), ctx({ id: R.share }))).status).toBe(404);
+    // la remitente no puede aceptar su propio envío (no es la destinataria)
+    as("a");
+    expect((await mod.PATCH(req(`/api/nutrition/shares/${R.share}`, "PATCH", { action: "accept" }), ctx({ id: R.share }))).status).toBe(404);
+    as("staffX", "COACH");
+    expect((await mod.DELETE(req(`/api/nutrition/shares/${R.share}`, "DELETE"), ctx({ id: R.share }))).status).toBe(404);
+    const res = await mod.PATCH(req(`/api/nutrition/shares/${R.share}`, "PATCH", { action: "accept" }), ctx({ id: R.share }));
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await prisma.foodProduct.count({ where: { ownerId: U.staffX, name: "RI-COMPARTIDO" } })).toBe(1);
+    // ya resuelto: una segunda vez no copia nada
+    expect((await mod.PATCH(req(`/api/nutrition/shares/${R.share}`, "PATCH", { action: "accept" }), ctx({ id: R.share }))).status).toBe(404);
+    expect(await prisma.foodProduct.count({ where: { ownerId: U.staffX, name: "RI-COMPARTIDO" } })).toBe(1);
   });
 
   it("sesiones: entrenadora sin vínculo, revocada, pendiente, ADMIN global y staff de otro club → 403 (lectura y escritura)", async () => {

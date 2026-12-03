@@ -9,7 +9,7 @@ import { removeMember, updateMember } from "@/lib/clubs/service";
 const schema = z.object({
   status: z.literal("ACTIVE").optional(),
   canPlan: z.boolean().optional(),
-  scopes: z.array(z.enum(["LOAD", "SESSIONS", "RECOVERY", "PLANNING", "REPORTS"])).max(5).optional(),
+  scopes: z.array(z.enum(["LOAD", "SESSIONS", "RECOVERY", "PLANNING", "REPORTS", "NUTRITION"])).max(6).optional(),
   role: z.enum(["ADMIN", "COACH", "ATHLETE"]).optional(),
 });
 

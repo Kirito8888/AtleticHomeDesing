@@ -56,12 +56,13 @@ const SCOPES = [
   ["RECOVERY", "Recuperación y lesiones (datos de salud)"],
   ["PLANNING", "Planificación"],
   ["REPORTS", "Informes del coach IA"],
+  ["NUTRITION", "Nutrición (diario, objetivos e informe)"],
 ] as const;
 
 /** Invitación pendiente: la persona acepta y, si es atleta, elige qué ve el staff del club. */
 export function AcceptInvite({ orgId, memberId, orgName, role }: { orgId: string; memberId: string; orgName: string; role: string }) {
   const { busy, run } = useAction();
-  const [scopes, setScopes] = useState<string[]>(SCOPES.map(([k]) => k).filter((k) => k !== "RECOVERY"));
+  const [scopes, setScopes] = useState<string[]>(SCOPES.map(([k]) => k).filter((k) => k !== "RECOVERY" && k !== "NUTRITION"));
   const [canPlan, setCanPlan] = useState(false);
   const isAthlete = role === "ATHLETE";
   const url = `/api/clubs/${orgId}/members/${memberId}`;
@@ -78,6 +79,7 @@ export function AcceptInvite({ orgId, memberId, orgName, role }: { orgId: string
               <input type="checkbox" className="size-4" checked={scopes.includes(k)} onChange={async (e) => {
                 const on = e.target.checked;
                 if (on && k === "RECOVERY" && !(await confirmDialog({ title: "¿Activar recuperación y lesiones?", description: "Son datos de salud (art. 9 RGPD). Si lo activas, el staff de tu club podrá verlos. Puedes quitarlo cuando quieras.", confirmLabel: "Activar" }))) return;
+                if (on && k === "NUTRITION" && !(await confirmDialog({ title: "¿Compartir tu nutrición con el club?", description: "El staff del club verá tu diario de comidas, tus objetivos y tu informe de nutrición, solo para leerlos. Nunca tu peso, composición corporal, ciclo, ayuno ni nada de tu salud cifrada. Puedes quitarlo cuando quieras.", confirmLabel: "Compartir" }))) return;
                 setScopes(on ? [...scopes, k] : scopes.filter((s) => s !== k));
               }} />
               {label}

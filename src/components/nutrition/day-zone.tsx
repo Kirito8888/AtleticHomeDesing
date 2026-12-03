@@ -297,6 +297,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
               [
                 ["/nutrition/shopping", "Lista de la compra"],
                 ["/nutrition/recipes", "Recetas"],
+                ["/nutrition/compartir", "Compartir alimentos y recetas"],
                 ["/nutrition/plan", "Plan semanal"],
                 ["/nutrition/gasto", "Gasto energético"],
                 ["/nutrition/dietas", "Dietas y peso objetivo"],

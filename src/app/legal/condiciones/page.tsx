@@ -33,7 +33,7 @@ export default async function Terms() {
         Atlenza no es un producto sanitario. Sus avisos (carga, recuperación, molestias, ciclo, cribados, predicciones) son pautas de prudencia y estimaciones: no diagnostican, no sustituyen el consejo de profesionales y no sirven como método anticonceptivo.
       </p>
       <p>
-        La recuperación y las lesiones son datos de salud: tu entrenador/a o tu club solo los ven si lo activas tú de forma expresa, y puedes quitarlo cuando quieras.
+        La recuperación y las lesiones son datos de salud: tu entrenador/a o tu club solo los ven si lo activas tú de forma expresa, y puedes quitarlo cuando quieras. Lo mismo con tu nutrición (diario, objetivos e informe): solo la ve la profesional o el club si lo activas tú, y nunca tu salud cifrada. Los alimentos y recetas que compartas se entregan como copia; no compartas recetas o datos de terceros que no puedas ceder.
       </p>
       <h2>5. Inteligencia artificial</h2>
       <p>

@@ -112,17 +112,21 @@ export const ownFoodSchema = z.object({
 });
 
 export async function createOwnFood(userId: string, input: z.infer<typeof ownFoodSchema>) {
+  if (input.barcode) {
+    const dup = await prisma.foodProduct.findFirst({ where: { ownerId: userId, source: "own", raw: { path: ["barcode"], equals: input.barcode } }, select: { id: true } });
+    if (dup) throw new ApiError(409, "Ya tienes un alimento propio con ese código de barras", { code: "barcode_taken" });
+  }
+  return prisma.foodProduct.create({ data: ownFoodData(userId, input) });
+}
+
+/** Fila de un alimento propio (también la usa la copia de un alimento compartido, v3.6 NC12). */
+export function ownFoodData(userId: string, input: z.infer<typeof ownFoodSchema>) {
   const { labelIncludesFiber, nutrients: extra, barcode, ...food } = input;
   // El JSON manda sobre las columnas antiguas; las columnas se rellenan desde el mapa para los lectores viejos.
   const map: NutrientMap = { ...legacyFoodMap(food), ...sanitizeNutrients(extra) };
   if (map.sodium == null && map.salt != null) map.sodium = Math.round((map.salt / 2.5) * 1000);
   const carbs = netCarbs(food.carbsPer100g, map.fiber, labelIncludesFiber);
-  if (barcode) {
-    const dup = await prisma.foodProduct.findFirst({ where: { ownerId: userId, source: "own", raw: { path: ["barcode"], equals: barcode } }, select: { id: true } });
-    if (dup) throw new ApiError(409, "Ya tienes un alimento propio con ese código de barras", { code: "barcode_taken" });
-  }
-  return prisma.foodProduct.create({
-    data: {
+  return {
       ...food,
       brand: food.brand || null,
       carbsPer100g: carbs,
@@ -141,8 +145,7 @@ export async function createOwnFood(userId: string, input: z.infer<typeof ownFoo
       raw: barcode ? { barcode } : undefined,
       ownerId: userId,
       source: "own",
-    },
-  });
+  } satisfies Prisma.FoodProductUncheckedCreateInput;
 }
 
 /** Mapa de nutrientes a partir de los campos antiguos del formulario (solo los presentes). */
@@ -316,7 +319,13 @@ export type EnergyBreakdown = {
 /** NE2: lo que necesita el editor de un día (unidades por macro) sin otra consulta. */
 export type PlanCtx = { weightKg: number | null; floors: Floors; flex: Flex; kind: SessionKind; autoKcal: number | null; plan: DayPlan; custom: boolean };
 
-export async function getDay(userId: string, day: string) {
+/**
+ * Día del diario. `viewer: "pro"` (v3.6 NC12, vista de la profesional con ámbito NUTRITION): nunca calcula ni devuelve
+ * el modelo de energía (basal de Cunningham = ISAK cifrado), el plan de macros (g/kg revela el peso) ni «lo que queda»;
+ * si el objetivo del día saldría de ellos, `goal` = null y `goalHidden` = true.
+ */
+export async function getDay(userId: string, day: string, opts: { viewer?: "owner" | "pro" } = {}) {
+  const pro = opts.viewer === "pro";
   const date = dateOnly(day);
   const dayEnd = new Date(date.getTime() + 86_400_000);
   const [entries, goal, daySessions, competitions, prefs] = await Promise.all([
@@ -360,7 +369,13 @@ export async function getDay(userId: string, day: string) {
   // Bloque NE2: un plan de macros (el de la fecha o el de su día de la semana) reparte las kcal con los mínimos de la usuaria.
   let energy: EnergyBreakdown | null = null;
   let planCtx: PlanCtx | null = null;
-  if (resolved.source !== "manual") {
+  let goalHidden = false;
+  if (pro && resolved.source !== "manual") {
+    if (prefs.energyModel.enabled || planFor(prefs, day, weekdayOf(day)) || isDayPlan(prefs.nutritionDayTargets[day])) {
+      resolved = { ...resolved, goal: null };
+      goalHidden = true;
+    }
+  } else if (resolved.source !== "manual") {
     const dayPlan = planFor(prefs, day, weekdayOf(day));
     const custom = isDayPlan(prefs.nutritionDayTargets[day]);
     const ctxBase = { floors: prefs.macroFloors, flex: prefs.macroPlan.flex, kind, custom };
@@ -400,7 +415,7 @@ export async function getDay(userId: string, day: string) {
   const r1 = (x: number) => Math.round(x * 10) / 10;
   // NE3 · «Lo que te queda hoy»: solo hoy o días futuros y con objetivo; el mínimo de hidratos es el del día (macroFloors)
   let remaining: Remaining | null = null;
-  if (resolved.goal && day >= toIsoDay(today())) {
+  if (!pro && resolved.goal && day >= toIsoDay(today())) {
     const g = resolved.goal;
     const weightKg = energy ? (planCtx?.weightKg ?? null) : (await energyProfile(userId)).weightKg;
     const carbsFloorG = energy?.floorsG?.carbsG ?? (weightKg ? floorsInGrams(prefs.macroFloors, weightKg, kind, g.kcal).carbsG : null);
@@ -418,6 +433,7 @@ export async function getDay(userId: string, day: string) {
     /** v3.4 NC1 · Azúcar y fibra del día: suma de lo conocido y en cuántas tomas hay dato (null = sin datos, nunca 0). */
     extra,
     goal: resolved.goal,
+    goalHidden,
     energy,
     planCtx,
     remaining,
