@@ -69,6 +69,18 @@ CREATE TABLE "FastSchedule" (
     CONSTRAINT "FastSchedule_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "WeightGoal" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "targetKg" DOUBLE PRECISION NOT NULL,
+    "weeklyRateKg" DOUBLE PRECISION NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "WeightGoal_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE INDEX "RecurringItem_userId_idx" ON "RecurringItem"("userId");
 
@@ -83,6 +95,9 @@ CREATE INDEX "Fast_userId_startAt_idx" ON "Fast"("userId", "startAt");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "FastSchedule_userId_key" ON "FastSchedule"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "WeightGoal_userId_key" ON "WeightGoal"("userId");
 
 -- AddForeignKey
 ALTER TABLE "RecurringItem" ADD CONSTRAINT "RecurringItem_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -107,4 +122,7 @@ ALTER TABLE "Fast" ADD CONSTRAINT "Fast_userId_fkey" FOREIGN KEY ("userId") REFE
 
 -- AddForeignKey
 ALTER TABLE "FastSchedule" ADD CONSTRAINT "FastSchedule_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "WeightGoal" ADD CONSTRAINT "WeightGoal_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
