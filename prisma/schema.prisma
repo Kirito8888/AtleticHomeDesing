@@ -89,6 +89,7 @@ model User {
   recurringOccurrences   RecurringOccurrence[]
   fasts                  Fast[]
   fastSchedule           FastSchedule?
+  weightGoal             WeightGoal?
   nutritionGoals         NutritionGoal[]
   studyDocuments         StudyDocument[]
   studyModules           StudyModule[]
@@ -3240,6 +3241,19 @@ model FastSchedule {
   targetMinutes Int
   active        Boolean  @default(true)
   createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// NC8 · peso objetivo de la dueña (con las barreras de `lib/nutrition/weight-goal.ts`). Solo para ella; nunca a la IA.
+model WeightGoal {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  targetKg     Float
+  /// kg por semana (positivo; el sentido sale de la diferencia con el peso al guardar)
+  weeklyRateKg Float
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

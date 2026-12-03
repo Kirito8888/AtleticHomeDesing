@@ -285,6 +285,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                 ["/nutrition/recipes", "Recetas"],
                 ["/nutrition/plan", "Plan semanal"],
                 ["/nutrition/gasto", "Gasto energético"],
+                ["/nutrition/dietas", "Dietas y peso objetivo"],
                 ["/nutrition/disponibilidad", "Disponibilidad energética"],
                 ["/nutrition/recurrentes", "Recurrentes"],
                 ...(fasting ? ([["/nutrition/ayuno", "Ayuno"]] as const) : []),
