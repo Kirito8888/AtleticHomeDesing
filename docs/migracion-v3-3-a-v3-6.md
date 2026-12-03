@@ -38,3 +38,7 @@ bash scripts/ops/doctor.sh --all
 ## 4. Volver atrás
 
 Las tablas, columnas y valores nuevos no estorban a la versión anterior (salvo `recipeId` opcional en `MealPlanEntry`: filas con alimento suelto fallarían en el código antiguo); para revertir, restaura la copia de `backups-pre-update/`.
+
+## Reparación v3.6.1
+
+Si desplegaste a mitad de las versiones 3.5 o 3.6, aplica también `20280102080000_v3_6_1_repair` (`docker compose --env-file .env.production --profile tools run --rm migrate`). Es idempotente: crea solo lo que falte y en una base completa no hace nada. Haz antes una copia (`scripts/ops/backup-lifeos.sh`).
