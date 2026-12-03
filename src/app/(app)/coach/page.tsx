@@ -4,6 +4,7 @@ import { BulkComment } from "@/components/coach/bulk-comment";
 import { PageHeader } from "@/components/page-header";
 import { compareAthletes } from "@/lib/coach/compare";
 import { coachOverview } from "@/lib/coach/overview";
+import { nutritionClients } from "@/lib/nutrition/pro-view";
 import { addDays, toIsoDay } from "@/lib/dates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { pageUser } from "@/lib/auth/page";
@@ -14,7 +15,7 @@ export const metadata = { title: "Mis atletas · Atlenza" };
 /** Vista de entrenador/a: sesiones recientes y próximas de cada atleta que le ha dado permiso de sesiones. */
 export default async function CoachPage() {
   const user = await pageUser();
-  const { links, sessions, counts, now } = await coachOverview(user);
+  const [{ links, sessions, counts, now }, nutrition] = await Promise.all([coachOverview(user), nutritionClients(user)]);
   const nComments = new Map(counts.map((c) => [c.sessionId, c._count._all]));
   const todayIso = toIsoDay(now);
   // Comparativa (cada dato solo con su permiso: carga y marcas con LOAD, cumplimiento con SESSIONS)
@@ -73,6 +74,20 @@ export default async function CoachPage() {
           Protocolos de fisio
         </Link>
       </nav>
+      {nutrition.length ? (
+        <section aria-labelledby="pro-nutrition" className="mb-4 rounded-lg border p-3" data-testid="pro-nutrition-list">
+          <h2 id="pro-nutrition" className="mb-1 text-sm font-semibold">Nutrición (solo lectura)</h2>
+          <ul className="grid gap-1">
+            {nutrition.map((c) => (
+              <li key={c.id}>
+                <Link href={`/coach/athletes/${c.id}/nutricion`} className="flex min-h-11 items-center justify-between rounded-md border px-3 text-sm hover:bg-accent">
+                  {c.name} <span className="text-xs text-muted-foreground">diario, objetivos e informe</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {links.length ? (
         <div className="grid gap-4 lg:grid-cols-2">
           {links.map((l) => {

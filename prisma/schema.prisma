@@ -94,6 +94,10 @@ model User {
   biomarkerEntries       BiomarkerEntry[]
   healthDaily            HealthDaily[]
   glucoseSamples         GlucoseSample[]
+  /// v3.6 NC12 · alimentos y recetas compartidos por copia
+  foodSharesSent         FoodShare[]            @relation("FoodSharesSent")
+  foodSharesReceived     FoodShare[]            @relation("FoodSharesReceived")
+  foodSharesClaimed      FoodShare[]            @relation("FoodSharesClaimed")
   nutritionGoals         NutritionGoal[]
   studyDocuments         StudyDocument[]
   studyModules           StudyModule[]
@@ -345,6 +349,9 @@ enum CoachScope {
   RECOVERY // recuperación, readiness y lesiones
   PLANNING // ciclos y calendario
   REPORTS // informes del coach IA
+  /// v3.6 NC12 · diario, objetivos e informe de nutrición (nunca la salud cifrada). Nunca nace marcado: exige el
+  /// consentimiento expreso `COACH_NUTRITION` (`lib/coach/nutrition-consent.ts`), como RECOVERY con `COACH_RECOVERY`.
+  NUTRITION
 }
 
 enum CoachLinkStatus {
@@ -3337,4 +3344,45 @@ model GlucoseSample {
 
   @@unique([userId, at])
   @@index([userId, date])
+}
+
+/// v3.6 NC12 · Qué se comparte: un alimento propio o una receta.
+enum FoodShareKind {
+  FOOD
+  RECIPE
+}
+
+/// v3.6 NC12 · Estado de un envío: pendiente, copiado, rechazado o anulado por quien lo envió.
+enum FoodShareStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  REVOKED
+}
+
+/// v3.6 NC12 · Alimento o receta compartidos **solo por copia**: `payload` es una foto saneada (nada enlaza al original
+/// ni a alimentos ajenos). Dos vías: con vínculo (`toUserId`, entrenadora/nutricionista o club; la destinataria acepta o
+/// rechaza) o con enlace de **un solo uso** (`tokenHash` = sha256 de 32 bytes aleatorios; `usedAt` lo gasta) que caduca
+/// (`expiresAt`). Nunca catálogo público.
+model FoodShare {
+  id         String          @id @default(cuid())
+  fromUserId String
+  toUserId   String?
+  kind       FoodShareKind
+  name       String
+  payload    Json
+  tokenHash  String?         @unique
+  status     FoodShareStatus @default(PENDING)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  usedById   String?
+  createdAt  DateTime        @default(now())
+
+  from   User  @relation("FoodSharesSent", fields: [fromUserId], references: [id], onDelete: Cascade)
+  to     User? @relation("FoodSharesReceived", fields: [toUserId], references: [id], onDelete: Cascade)
+  usedBy User? @relation("FoodSharesClaimed", fields: [usedById], references: [id], onDelete: SetNull)
+
+  @@index([toUserId, status])
+  @@index([fromUserId, createdAt])
+  @@index([expiresAt])
 }
