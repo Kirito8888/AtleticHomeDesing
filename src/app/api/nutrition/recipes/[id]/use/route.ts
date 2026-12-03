@@ -2,8 +2,9 @@ import { z } from "zod";
 
 import { ApiError, parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { dateOnly, isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/dates";
 import { recipeMacros, recipeSchema } from "@/lib/nutrition/kitchen";
+import { logRecipe } from "@/lib/nutrition/recipe-log";
 import { mealTypeEnum } from "@/lib/nutrition/service";
 import { prisma } from "@/lib/prisma";
 
@@ -23,10 +24,7 @@ export const POST = route(async (req, ctx: RouteContext<"/api/nutrition/recipes/
   const r = recipeSchema.parse({ name: row.name, servings: row.servings, items: row.items });
   const per = recipeMacros(r.items, r.servings).perServing;
   if (body.as === "entry") {
-    const k = body.servings;
-    await prisma.macros.create({
-      data: { userId: user.id, date: dateOnly(body.date), mealType: body.mealType, customName: r.name, quantityG: per.grams * k, kcal: per.kcal * k, proteinG: per.proteinG * k, carbsG: per.carbsG * k, fatG: per.fatG * k },
-    });
+    await logRecipe(user.id, id, body.date, body.mealType, body.servings);
     return { ok: true };
   }
   await prisma.mealTemplate.upsert({

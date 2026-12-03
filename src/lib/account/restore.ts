@@ -168,6 +168,19 @@ export async function restoreExport(userId: string, data: unknown) {
       () => skipped.push("plan de comidas"),
     );
   }
+  // v3.5 NC7 · ayunos y horario (los recurrentes no se restauran: apuntan a alimentos y favoritas con ids de otra cuenta)
+  for (const f of arr(get(data, "nutrition", "fasts"))) {
+    const startAt = new Date(String(f.startAt));
+    const endAt = f.endAt ? new Date(String(f.endAt)) : null;
+    if (Number.isNaN(startAt.getTime()) || !endAt || Number.isNaN(endAt.getTime())) {
+      skipped.push("ayunos");
+      continue;
+    }
+    await prisma.fast.create({ data: { userId, startAt, endAt, targetMinutes: Number(f.targetMinutes) || 960, note: typeof f.note === "string" ? f.note : null } }).then(
+      () => add("ayunos"),
+      () => skipped.push("ayunos"),
+    );
+  }
   // Clases y exámenes: se guardan los ids nuevos para enlazar los bloques del plan de estudio
   // (las asignaturas y temas no se restauran: los bloques de su ruta vuelven sin moduleId/topicId)
   const slotMap = new Map<string, string>();

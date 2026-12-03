@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Activity, Apple, Brain, CalendarDays, ChevronRight, HeartPulse, ListChecks, ListTodo, Target, Trophy, Wallet } from "lucide-react";
 
+import { FastingToday } from "@/components/nutrition/fasting-today";
+import { fastingToday } from "@/lib/nutrition/fasting-service";
 import { NowCard } from "@/components/today/now-card";
 import { QuickLog } from "@/components/today/quick-log";
 import { todayActions } from "@/lib/today/actions";
@@ -48,7 +50,7 @@ function Widget({ title, icon: Icon, href, id, children, hide }: { title: string
 
 export default async function DashboardPage() {
   const user = await pageUser();
-  const [d, prefs, onb, focus, goals, reviewed, recoveryPending] = await Promise.all([
+  const [d, prefs, onb, focus, goals, reviewed, recoveryPending, fasting] = await Promise.all([
     getDashboard(user.id),
     getPrefs(user.id),
     prisma.user.findUnique({ where: { id: user.id }, select: { onboardedAt: true } }),
@@ -56,6 +58,7 @@ export default async function DashboardPage() {
     listGoals(user.id),
     prisma.weeklyReview.count({ where: { userId: user.id, weekStart: reviewWeek() } }),
     pendingRecoveryConfirmation(user.id),
+    fastingToday(user.id),
   ]);
   const openGoals = goals.filter((g) => !g.doneAt).slice(0, 3);
   // Sábado o domingo sin revisar: se invita a hacerla
@@ -268,6 +271,7 @@ export default async function DashboardPage() {
           ) : (
             <EmptyState icon={Apple} title={`${Math.round(totals.kcal)} kcal registradas`} text="Con un objetivo ves cuánto te falta de cada macro y se ajusta en los días de entreno." action={{ href: "/settings", label: "Definir mi objetivo" }} />
           )}
+          {fasting ? <FastingToday status={fasting.status} activeId={fasting.activeId} /> : null}
         </Widget>
 
         <Widget hide={off("finance")} title="Finanzas" icon={Wallet} href="/finance">

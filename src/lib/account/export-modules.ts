@@ -38,7 +38,7 @@ export const EXPORT_MODULES: readonly ExportModule[] = [
   {
     key: "nutrition",
     label: "Nutrición",
-    includes: ["Comidas registradas y objetivos de macros", "Alimentos propios, favoritos y recetas", "Plan de comidas, lista de la compra e hidratación", "Pruebas de sudoración"],
+    includes: ["Comidas registradas y objetivos de macros", "Alimentos propios, favoritos y recetas", "Plan de comidas, lista de la compra e hidratación", "Pruebas de sudoración", "Recurrentes y ayunos"],
     sections: ["nutrition"],
   },
   {
