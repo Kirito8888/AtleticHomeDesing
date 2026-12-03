@@ -79,6 +79,7 @@ export const SENSITIVE_INCLUDES = [
   "Salud de la mujer",
   "Composición corporal (ISAK)",
   "Bienestar y estado de ánimo",
+  "Alergias e intolerancias",
   "Nota y ubicación de «entreno sola»",
 ] as const;
 
@@ -113,7 +114,7 @@ export function exportQuery(sel: ExportSelection): string {
 type Json = Record<string, unknown>;
 
 /** Claves de `recovery` que son salud cifrada. */
-export const SENSITIVE_RECOVERY_KEYS = ["menstrualCycle", "womenHealth", "wellbeing", "bodyComposition", "biomarkers"] as const;
+export const SENSITIVE_RECOVERY_KEYS = ["menstrualCycle", "womenHealth", "wellbeing", "bodyComposition", "biomarkers", "allergies"] as const;
 
 /**
  * Recorta la exportación completa a lo elegido y le pone el pie de autoría. Lo cifrado solo se conserva

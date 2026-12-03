@@ -7,6 +7,7 @@ import { addDays, dateOnly, isoDate, toIsoDay, today } from "@/lib/dates";
 import { env } from "@/lib/env";
 import { entryNutrients, foodNutrients, legacyEntryColumns, netCarbs, type NutrientKey, type NutrientMap, sanitizeNutrients, scaleNutrients } from "@/lib/nutrition/nutrients";
 import { upsertOffFood } from "@/lib/nutrition/off-store";
+import { ownFoodAllergens } from "@/lib/nutrition/allergens";
 import { createOffClient, macrosForQuantity, OffError, type NormalizedFood } from "@/lib/nutrition/openfoodfacts";
 import { LAB_SOURCES } from "@/lib/nutrition/reference/sources";
 import { prisma } from "@/lib/prisma";
@@ -109,6 +110,9 @@ export const ownFoodSchema = z.object({
   nutrients: z.record(z.string(), z.number().finite().min(0).max(1_000_000)).optional(),
   /** v3.4 NC3 · Código de barras propio de la dueña (va en `raw.barcode`, no en la columna común y única). */
   barcode: z.string().regex(/^\d{6,14}$/, "El código debe tener entre 6 y 14 cifras").nullish(),
+  /** v3.6 NC14 · Alérgenos declarados por la dueña (etiquetas de OFF). Ausentes = «sin datos», nunca «sin alérgenos». */
+  allergenTags: z.array(z.string()).max(14).optional(),
+  allergenTraces: z.array(z.string()).max(14).optional(),
 });
 
 export async function createOwnFood(userId: string, input: z.infer<typeof ownFoodSchema>) {
@@ -121,7 +125,7 @@ export async function createOwnFood(userId: string, input: z.infer<typeof ownFoo
 
 /** Fila de un alimento propio (también la usa la copia de un alimento compartido, v3.6 NC12). */
 export function ownFoodData(userId: string, input: z.infer<typeof ownFoodSchema>) {
-  const { labelIncludesFiber, nutrients: extra, barcode, ...food } = input;
+  const { labelIncludesFiber, nutrients: extra, barcode, allergenTags, allergenTraces, ...food } = input;
   // El JSON manda sobre las columnas antiguas; las columnas se rellenan desde el mapa para los lectores viejos.
   const map: NutrientMap = { ...legacyFoodMap(food), ...sanitizeNutrients(extra) };
   if (map.sodium == null && map.salt != null) map.sodium = Math.round((map.salt / 2.5) * 1000);
@@ -143,6 +147,7 @@ export function ownFoodData(userId: string, input: z.infer<typeof ownFoodSchema>
       potassiumPer100g: map.potassium ?? null,
       nutrients: map as Prisma.InputJsonValue,
       raw: barcode ? { barcode } : undefined,
+      allergens: allergenTags || allergenTraces ? (ownFoodAllergens(allergenTags, allergenTraces) as unknown as Prisma.InputJsonValue) : undefined,
       ownerId: userId,
       source: "own",
   } satisfies Prisma.FoodProductUncheckedCreateInput;
@@ -183,7 +188,7 @@ export async function getFoodByBarcode(barcode: string, userId?: string) {
   // El catálogo por código es común: un alimento propio (con dueña) nunca se sirve ni se sobrescribe aquí
   if (cached?.ownerId) throw new ApiError(404, "Producto no encontrado", { code: "off_not_found" });
   // Solo OFF se refresca; un producto guardado antes de NC1 (sin nutrientes) se vuelve a pedir una vez
-  if (cached && (cached.source !== "openfoodfacts" || (cached.fetchedAt > addDays(new Date(), -CACHE_TTL_DAYS) && cached.nutrients != null))) return cached;
+  if (cached && (cached.source !== "openfoodfacts" || (cached.fetchedAt > addDays(new Date(), -CACHE_TTL_DAYS) && cached.nutrients != null && cached.allergens != null))) return cached;
   try {
     const { food, raw } = await off().product(barcode);
     const saved = await upsertOffFood(food, { raw });

@@ -91,6 +91,9 @@ model User {
   fastSchedule           FastSchedule?
   weightGoal             WeightGoal?
   biomarkerDefs          BiomarkerDef[]
+  allergyProfile         AllergyProfile?
+  proNotesWritten        ProClientNote[]        @relation("ProNotesAuthor")
+  proNotesAbout          ProClientNote[]        @relation("ProNotesClient")
   biomarkerEntries       BiomarkerEntry[]
   healthDaily            HealthDaily[]
   glucoseSamples         GlucoseSample[]
@@ -1368,6 +1371,8 @@ model FoodProduct {
   sourceVersion    String?
   originalName     String?
   nameStatus       String?
+  /// v3.6 NC14 · Alérgenos de OFF: { tags, traces, known }. null = aún no leído o fuente sin datos (nunca «sin alérgenos»).
+  allergens        Json?
 
   entries       Macros[]
   templateItems MealTemplateItem[]
@@ -3432,4 +3437,30 @@ model FoodShare {
   @@index([toUserId, status])
   @@index([fromUserId, createdAt])
   @@index([expiresAt])
+}
+
+/// v3.6 NC14 · Alergias e intolerancias de la usuaria (salud, art. 9): todo en `data` cifrado (`sealJson`). Solo la dueña;
+/// la profesional solo las ve con el consentimiento `COACH_ALLERGIES`.
+model AllergyProfile {
+  userId    String   @id
+  data      String // cifrado: { items: [{ tag, kind }], other: string[] }
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// v3.6 NC14 · Notas privadas de una profesional sobre una clienta: cifradas, solo las lee su autora; nunca salen en una exportación.
+model ProClientNote {
+  id        String   @id @default(cuid())
+  authorId  String
+  clientId  String
+  data      String // cifrado: { text }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author User @relation("ProNotesAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  client User @relation("ProNotesClient", fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([authorId, clientId])
+  @@index([clientId])
 }

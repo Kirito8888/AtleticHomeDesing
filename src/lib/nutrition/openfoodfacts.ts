@@ -5,6 +5,7 @@
 // OFF exige un User-Agent identificable: "App/versión (contacto)".
 // =============================================================================
 
+import { allergensFromOff, type FoodAllergens } from "./allergens";
 import { nutrientsFromOff, type NutrientMap } from "./nutrients";
 
 export const OFF_FIELDS = [
@@ -16,6 +17,9 @@ export const OFF_FIELDS = [
   "serving_quantity",
   "nutriscore_grade",
   "nutriments",
+  "allergens_tags",
+  "traces_tags",
+  "ingredients_n",
 ].join(",");
 
 export interface OffNutriments {
@@ -49,6 +53,10 @@ export interface OffProduct {
   serving_quantity?: number | string;
   nutriscore_grade?: string;
   nutriments?: OffNutriments;
+  /** v3.6 NC14 */
+  allergens_tags?: string[];
+  traces_tags?: string[];
+  ingredients_n?: number | string;
 }
 
 export interface NormalizedFood {
@@ -77,6 +85,8 @@ export interface NormalizedFood {
   nutriScore: string | null;
   /** v3.4 NC1 · Todos los nutrientes que trae OFF, por 100 g, con las claves y unidades del catálogo (ausente = sin datos). */
   nutrients: NutrientMap;
+  /** v3.6 NC14 · Alérgenos de OFF (null/ausente = sin datos). */
+  allergens?: FoodAllergens | null;
 }
 
 function num(v: unknown): number | null {
@@ -123,6 +133,7 @@ export function normalizeOffProduct(p: OffProduct): NormalizedFood | null {
     nutriScore: grade && /^[A-E]$/.test(grade) ? grade : null,
     // Hidratos tal cual: en la UE la etiqueta ya excluye la fibra (nunca se resta a OFF)
     nutrients: nutrientsFromOff(n),
+    allergens: allergensFromOff(p),
   };
 }
 

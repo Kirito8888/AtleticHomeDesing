@@ -9,6 +9,8 @@ import { OcrFill } from "@/components/ocr-fill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/client-api";
+import { Select } from "@/components/ui/select";
+import { ALLERGEN_CATALOG } from "@/lib/nutrition/allergens";
 import { NUTRIENT_GROUPS, NUTRIENT_KEYS, type NutrientKey, NUTRIENTS } from "@/lib/nutrition/nutrients";
 
 const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
@@ -151,6 +153,11 @@ export function OwnFoodForm({ draft, barcode, onSaved }: { draft?: OwnFoodDraft;
         }
         if (Object.keys(nutrients).length) body.nutrients = nutrients;
         if (f.get("labelIncludesFiber") === "on") body.labelIncludesFiber = true;
+        // v3.6 NC14 · alérgenos: solo si la usuaria los declara (si no, el alimento queda «sin datos de alérgenos»)
+        if (f.get("allergenDeclared") === "on") {
+          body.allergenTags = ALLERGEN_CATALOG.filter((a) => f.get(`al:${a.tag}`) === "contains").map((a) => a.tag);
+          body.allergenTraces = ALLERGEN_CATALOG.filter((a) => f.get(`al:${a.tag}`) === "traces").map((a) => a.tag);
+        }
         if (barcode) body.barcode = barcode;
         setBusy(true);
         try {
@@ -195,6 +202,27 @@ export function OwnFoodForm({ draft, barcode, onSaved }: { draft?: OwnFoodDraft;
         La etiqueta incluye la fibra en los hidratos (p. ej. de EE. UU.): réstala
       </label>
       <p className="text-xs text-muted-foreground">En las etiquetas europeas los hidratos ya vienen sin la fibra: déjala sin marcar.</p>
+      <details className="rounded-md border" data-testid="own-food-allergens">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm">Alérgenos (opcional)</summary>
+        <div className="grid gap-2 p-3">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" name="allergenDeclared" className="size-5" />
+            Declaro los alérgenos de este alimento
+          </label>
+          <p className="text-xs text-muted-foreground">Si no lo marcas, el alimento queda «sin datos de alérgenos» (nunca «sin alérgenos»).</p>
+          <div className="grid grid-cols-2 gap-3">
+            {ALLERGEN_CATALOG.map((a) => (
+              <Field key={a.tag} label={a.label} htmlFor={`of-al-${a.tag}`}>
+                <Select id={`of-al-${a.tag}`} name={`al:${a.tag}`} defaultValue="">
+                  <option value="">No</option>
+                  <option value="contains">Contiene</option>
+                  <option value="traces">Trazas</option>
+                </Select>
+              </Field>
+            ))}
+          </div>
+        </div>
+      </details>
       <div className="grid gap-2" data-testid="own-food-groups">
         <p className="text-sm font-medium">Más nutrientes (opcional; lo que dejes vacío queda «sin datos»)</p>
         {NUTRIENT_GROUPS.map((g) => {

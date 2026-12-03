@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { prefsSchema } from "@/lib/rules/prefs";
 import { EVENTS } from "@/lib/training/disciplines";
 import { profileSchema } from "@/lib/training/profile-schema";
+import { restoreAllergies } from "@/lib/nutrition/allergy-service";
 import { createBiomarker, setBiomarkerEntry, updateBiomarker } from "@/lib/health/biomarker-service";
 import { addWellbeing, parseWellbeing } from "@/lib/recovery/wellbeing-service";
 import { dataKeyConfigured } from "@/lib/security/data-key";
@@ -299,6 +300,9 @@ export async function restoreExport(userId: string, data: unknown) {
         skipped.push("marcador de biometría");
       }
     }
+    // NC14 · alergias e intolerancias (cifradas con la clave de este servidor)
+    const al = get(data, "recovery", "allergies");
+    if (al) await restoreAllergies(userId, al).then((ok) => ok && add("alergias"), () => skipped.push("alergias"));
     const wh = get(data, "recovery", "womenHealth");
     if (get(wh, "settings")) await saveWomenSettings(userId, get(wh, "settings")).catch(() => skipped.push("ajustes de salud de la mujer"));
     for (const l of arr(get(wh, "logs"))) {

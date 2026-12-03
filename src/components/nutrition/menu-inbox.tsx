@@ -12,7 +12,7 @@ import { api } from "@/lib/client-api";
 import { formatDate } from "@/lib/format";
 import { PLAN_MEALS, type PlanMeal } from "@/lib/nutrition/planning";
 
-type Day = { index: number; accepted: boolean; macros: { kcal: number; proteinG: number; carbsG: number; fatG: number } | null; items: Array<{ meal: PlanMeal; name: string; detail: string; kcal: number }> };
+type Day = { index: number; accepted: boolean; macros: { kcal: number; proteinG: number; carbsG: number; fatG: number } | null; allergenWarning?: string | null; items: Array<{ meal: PlanMeal; name: string; detail: string; kcal: number; warning?: string | null }> };
 export type InboxMenu = { id: string; name: string; note: string | null; from: string; status: string; openDays: number[]; days: Day[] };
 
 const addDaysIso = (iso: string, n: number) => {
@@ -71,10 +71,20 @@ export function MenuCard({ menu, defaultStart }: { menu: InboxMenu; defaultStart
               </span>
               {d.macros ? <span className="text-xs tabular-nums text-muted-foreground">{d.macros.kcal} kcal · P {d.macros.proteinG} · HC {d.macros.carbsG} · G {d.macros.fatG}</span> : null}
             </div>
+            {d.allergenWarning ? (
+              <p className="mt-1 text-xs font-medium text-amber-800 dark:text-amber-300" data-testid="allergen-day-warning">
+                ⚠ Este día: {d.allergenWarning}. Revisa siempre la etiqueta.
+              </p>
+            ) : null}
             <ul className="mt-1 grid gap-0.5">
               {d.items.map((it, i) => (
                 <li key={i}>
                   {PLAN_MEALS[it.meal]}: {it.name} <span className="text-xs text-muted-foreground">· {it.detail}</span>
+                  {it.warning ? (
+                    <span className="mt-0.5 block text-xs font-medium text-amber-800 dark:text-amber-300" data-testid="allergen-warning">
+                      ⚠ {it.warning}
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>

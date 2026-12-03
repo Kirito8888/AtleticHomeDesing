@@ -18,6 +18,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/client-api";
 import { sendOrQueue } from "@/lib/offline/outbox";
+import { allergenCheck, readFoodAllergens, warningText } from "@/lib/nutrition/allergens";
 import { formatNum } from "@/lib/format";
 import { attribution, isLabSource, LAB_BADGE } from "@/lib/nutrition/reference/sources";
 import { sortRecentsForMeal, type RecentFood } from "@/lib/nutrition/recent-foods-rank";
@@ -38,6 +39,8 @@ interface Food {
   sourceVersion?: string | null;
   originalName?: string | null;
   nameStatus?: string | null;
+  /** v3.6 NC14 · alérgenos del producto (`{ tags, traces, known }`; null = sin datos) */
+  allergens?: unknown;
 }
 
 /** Insignia solo para CIQUAL y USDA (nunca OFF, propios ni recetas). */
@@ -74,9 +77,22 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
   const [warning, setWarning] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [picked, setPicked] = useState<Food | null>(null);
+  // v3.6 NC14 · tu lista de alergias (se pide una vez al elegir un alimento; sin red o sin lista, sin aviso)
+  const [myAllergens, setMyAllergens] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!picked || myAllergens) return;
+    let live = true;
+    api<{ items: { tag: string }[] }>("/api/nutrition/allergies")
+      .then((r) => live && setMyAllergens(r.items.map((i) => i.tag)))
+      .catch(() => live && setMyAllergens([]));
+    return () => {
+      live = false;
+    };
+  }, [picked, myAllergens]);
   // Alimento reciente manual (sin producto): se reescala por gramo al confirmar.
   const [custom, setCustom] = useState<RecentFood | null>(null);
   const [grams, setGrams] = useState<number | null>(100);
+  const allergenNote = picked && myAllergens?.length && !custom ? warningText(allergenCheck(myAllergens, readFoodAllergens(picked.allergens))) : null;
   const [busy, setBusy] = useState(false);
   // Escanear y «a mano» son vías secundarias dentro de «Buscar» (una sola acción principal por vista).
   const [mode, setMode] = useState<"search" | "scan" | "manual">(initialMode);
@@ -227,6 +243,11 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
                 </div>
               ) : null}
             </div>
+            {allergenNote ? (
+              <p role="status" className="rounded-md border border-amber-600/60 bg-amber-50 p-2 text-xs font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" data-testid="allergen-warning">
+                ⚠ {allergenNote}. Revisa la etiqueta; puedes añadirlo igualmente.
+              </p>
+            ) : null}
             <Field label="Cantidad">
               <Stepper label="Cantidad en gramos" value={grams} onChange={setGrams} step={10} max={5000} suffix="g" />
             </Field>

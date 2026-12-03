@@ -13,6 +13,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 
 import { recipeItemSchema, recipeSchema } from "./kitchen";
+import { readFoodAllergens } from "./allergens";
 import { type NutrientMap, sanitizeNutrients } from "./nutrients";
 
 export const LINK_HOURS_DEFAULT = 48;
@@ -30,17 +31,22 @@ export const foodPayloadSchema = z.object({
   carbsPer100g: z.number().min(0).max(100),
   fatPer100g: z.number().min(0).max(100),
   nutrients: z.record(z.string(), z.number().finite().min(0).max(1_000_000)),
+  /** v3.6 NC14 · Alérgenos del alimento (dato del producto, no personal); ausentes = sin datos. */
+  allergenTags: z.array(z.string()).max(14).optional(),
+  allergenTraces: z.array(z.string()).max(14).optional(),
 });
 export type FoodPayload = z.infer<typeof foodPayloadSchema>;
 export const recipePayloadSchema = recipeSchema;
 export type RecipePayload = z.infer<typeof recipePayloadSchema>;
 
-type FoodRow = { name: string; brand: string | null; kcalPer100g: number | null; proteinPer100g: number | null; carbsPer100g: number | null; fatPer100g: number | null; nutrients: unknown };
+type FoodRow = { name: string; brand: string | null; kcalPer100g: number | null; proteinPer100g: number | null; carbsPer100g: number | null; fatPer100g: number | null; nutrients: unknown; allergens?: unknown };
 
 /** Foto saneada de un alimento propio. Sin código de barras ni dueña; nutrientes solo del catálogo. */
 export function foodPayload(f: FoodRow): FoodPayload {
   const nutrients: NutrientMap = sanitizeNutrients(f.nutrients);
+  const al = readFoodAllergens(f.allergens);
   return foodPayloadSchema.parse({
+    ...(al?.known ? { allergenTags: al.tags, allergenTraces: al.traces } : {}),
     name: f.name,
     brand: f.brand || null,
     kcalPer100g: f.kcalPer100g ?? 0,

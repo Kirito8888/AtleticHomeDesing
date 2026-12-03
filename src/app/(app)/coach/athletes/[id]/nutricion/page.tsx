@@ -10,6 +10,10 @@ import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { formatDate, formatInt } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/nutrition/nutrient-goals";
 import { CORE_NUTRIENTS, formatNutrient } from "@/lib/nutrition/nutrients";
+import { AllergyBanner } from "@/components/nutrition/allergy-banner";
+import { ProNotes } from "@/components/nutrition/pro-notes";
+import { proAllergies } from "@/lib/nutrition/allergy-pro";
+import { listProNotes } from "@/lib/nutrition/pro-notes-service";
 import { isoDayOr, proClientName, proNutritionDay, proNutritionReport } from "@/lib/nutrition/pro-view";
 
 export const metadata = { title: "Nutrición de la clienta · Atlenza" };
@@ -30,7 +34,8 @@ export default async function ProNutritionPage({ params, searchParams }: { param
   try {
     const name = await proClientName(user, id);
     const [d, r] = await Promise.all([proNutritionDay(user, id, day), proNutritionReport(user, id, one(sp.from), one(sp.to))]);
-    data = { name, d, r };
+    const [allergies, notes] = await Promise.all([proAllergies(user, id), listProNotes(user, id)]);
+    data = { name, d, r, allergies, notes: notes.map((n) => ({ id: n.id, text: n.text, updatedAt: n.updatedAt.toISOString() })) };
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) notFound();
     if (e instanceof ApiError && e.status === 403) {
@@ -46,7 +51,7 @@ export default async function ProNutritionPage({ params, searchParams }: { param
     }
     throw e;
   }
-  const { name, d, r } = data;
+  const { name, d, r, allergies, notes } = data;
   const prev = toIsoDay(addDays(dateOnly(day), -1));
   const next = toIsoDay(addDays(dateOnly(day), 1));
   const meals = Object.keys(MEAL_LABEL) as Array<keyof typeof MEAL_LABEL>;
@@ -56,8 +61,9 @@ export default async function ProNutritionPage({ params, searchParams }: { param
       <BackLink />
       <header className="mb-4">
         <h1 className="text-2xl font-bold tracking-tight">Nutrición de {name}</h1>
-        <p className="text-sm text-muted-foreground">Solo lectura. Nunca se muestran peso, composición corporal, ciclo, ayuno ni datos de salud.</p>
+        <p className="text-sm text-muted-foreground">Solo lectura. Nunca se muestran peso, composición corporal, ciclo, ayuno ni datos de salud, salvo las alergias que la clienta decida compartir contigo.</p>
       </header>
+      <AllergyBanner allergies={allergies} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="gap-3 py-4" data-testid="pro-diary">
           <CardHeader className="px-4">
@@ -164,6 +170,7 @@ export default async function ProNutritionPage({ params, searchParams }: { param
           </CardContent>
         </Card>
       </div>
+      <ProNotes clientId={id} initial={notes} />
     </>
   );
 }

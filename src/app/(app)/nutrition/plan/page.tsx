@@ -10,6 +10,7 @@ import { pageUser } from "@/lib/auth/page";
 import { addDays, dateOnly, startOfIsoWeek, today, toIsoDay } from "@/lib/dates";
 import { formatDate } from "@/lib/format";
 import { weekDays } from "@/lib/nutrition/planning";
+import { planWarnings } from "@/lib/nutrition/allergy-service";
 import { mealPlanWeek } from "@/lib/nutrition/planning-service";
 import { pendingMenuCount } from "@/lib/nutrition/menu-service";
 
@@ -21,6 +22,8 @@ export default async function MealPlanPage({ searchParams }: PageProps<"/nutriti
   const { week: raw } = await searchParams;
   const ws = toIsoDay(startOfIsoWeek(typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? dateOnly(raw) : today()));
   const [w, pendingMenus] = await Promise.all([mealPlanWeek(user.id, ws), pendingMenuCount(user.id)]);
+  // v3.6 NC14 · aviso de alérgenos según tu lista (solo tuya)
+  const warnings = await planWarnings(user.id, w.entries.map((e) => e.id));
   return (
     <>
       <PageHeader title="Plan de comidas" description="Tus recetas repartidas en la semana; los ingredientes pasan a la lista de la compra con un toque." />
@@ -48,7 +51,7 @@ export default async function MealPlanPage({ searchParams }: PageProps<"/nutriti
           <MealPlanWeek
             week={ws}
             days={weekDays(ws)}
-            entries={w.entries.map((e) => ({ id: e.id, date: e.date, mealType: e.mealType, servings: e.servings, recipeName: e.recipeName, grams: e.grams, menuName: e.menuName }))}
+            entries={w.entries.map((e) => ({ id: e.id, date: e.date, mealType: e.mealType, servings: e.servings, recipeName: e.recipeName, grams: e.grams, menuName: e.menuName, warning: warnings[e.id] ?? null }))}
             recipes={w.recipes.map((r) => ({ id: r.id, name: r.name }))}
             macros={w.macros}
           />

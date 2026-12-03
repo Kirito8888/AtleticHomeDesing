@@ -25,6 +25,7 @@ import {
 import type { PlanMeal } from "@/lib/nutrition/planning";
 import { resolveNutritionClient } from "@/lib/nutrition/pro-view";
 import { foodPayload, recipeFoodIds, recipePayload } from "@/lib/nutrition/share";
+import { menuWarnings, profileTagsOf } from "@/lib/nutrition/allergy-service";
 import { copyFoodPayload, copyRecipePayload } from "@/lib/nutrition/share-service";
 import { prisma } from "@/lib/prisma";
 import { recordEvent, type AuditContext } from "@/lib/security/audit";
@@ -297,6 +298,8 @@ export async function menuDetail(user: CurrentUser, id: string) {
   const m = await prisma.mealMenu.findFirst({ where: { id, clientId: user.id, status: { not: "DRAFT" } }, include: { author: { select: { name: true, email: true } } } });
   if (!m) throw new ApiError(404, "No encontrado");
   const p = menuPayloadSchema.parse(m.payload);
+  // v3.6 NC14 · aviso de alérgenos con la lista de la clienta (solo para ella; nunca se guarda en el menú)
+  const warn = await menuWarnings(await profileTagsOf(user.id), p);
   return {
     ...row(m),
     from: m.author.name ?? m.author.email,
@@ -305,7 +308,9 @@ export async function menuDetail(user: CurrentUser, id: string) {
       index: i,
       accepted: m.acceptedDays.includes(i),
       macros: menuDayMacros(p, i),
-      items: dayItems(d).map(({ meal, item }) => ({
+      allergenWarning: warn[i]?.day ?? null,
+      items: dayItems(d).map(({ meal, item }, k) => ({
+        warning: warn[i]?.items[k] ?? null,
         meal: meal as PlanMeal,
         name: itemName(p, item),
         detail: item.kind === "RECIPE" ? `${item.servings} ${item.servings === 1 ? "ración" : "raciones"}` : `${Math.round(item.grams)} g`,

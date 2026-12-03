@@ -32,7 +32,7 @@ function useRun() {
   return { busy, run };
 }
 
-type Entry = { id: string; date: string; mealType: PlanMeal; servings: number; recipeName: string; grams?: number | null; menuName?: string | null };
+type Entry = { id: string; date: string; mealType: PlanMeal; servings: number; recipeName: string; grams?: number | null; menuName?: string | null; warning?: string | null };
 
 /** 18 · Plan semanal: receta por día y comida, macros del día y lista de la compra de la semana. */
 export function MealPlanWeek({ week, days, entries, recipes, macros }: { week: string; days: string[]; entries: Entry[]; recipes: Array<{ id: string; name: string }>; macros: Record<string, { kcal: number; proteinG: number; carbsG: number; fatG: number }> }) {
@@ -98,6 +98,11 @@ export function MealPlanWeek({ week, days, entries, recipes, macros }: { week: s
                         {PLAN_MEALS[e.mealType]}: {e.recipeName}
                         {e.grams ? ` · ${Math.round(e.grams)} g` : e.servings !== 1 ? ` ×${String(e.servings).replace(".", ",")}` : ""}
                         {e.menuName ? <span className="text-xs text-muted-foreground"> · menú «{e.menuName}»</span> : null}
+                        {e.warning ? (
+                          <span className="block whitespace-normal text-xs font-medium text-amber-800 dark:text-amber-300" data-testid="allergen-warning">
+                            ⚠ {e.warning}
+                          </span>
+                        ) : null}
                       </span>
                       <Button type="button" size="sm" variant="ghost" aria-label={`Quitar ${e.recipeName}`} disabled={busy} onClick={() => run(() => api(`/api/nutrition/plan/${e.id}`, { method: "DELETE" }))}>
                         Quitar
