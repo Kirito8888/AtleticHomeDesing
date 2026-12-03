@@ -43,6 +43,17 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/nutrition/expenditure-service"]);
   });
 
+  it("pilla un import de lib/health/biomarker (NC9: biometría propia cifrada, sin IA)", () => {
+    const read = () => 'import { listBiomarkers } from "@/lib/health/biomarker-service";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/health/biomarker-service"]);
+  });
+
+  it("NC9: solo la dueña lee la biometría: ni coach, clubes, informe, .ics ni compartidos importan lib/health/biomarker*", () => {
+    const ALLOWED = [/^src\/lib\/health\/biomarker/, /^src\/lib\/charts\/(charts-service|build)\.ts$/, /^src\/lib\/account\/(service|restore)\.ts$/, /^src\/app\/api\/health\/biomarkers\//, /^src\/app\/\(app\)\/nutrition\/biometria\//, /^src\/components\/health\//];
+    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /health\/biomarker/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+  });
+
   it("pilla un import de lib/charts (NC5: gráficos personalizados con ISAK y báscula, solo de la dueña, sin IA)", () => {
     const read = () => 'import { buildPanels } from "@/lib/charts/build";\nimport { chartsData } from "@/lib/charts/charts-service";';
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/charts/build", "src/lib/charts/charts-service"]);

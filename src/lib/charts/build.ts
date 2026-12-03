@@ -8,9 +8,10 @@
  * - La VFC rMSSD y la SDNN de Apple van en paneles distintos.
  */
 import { trendWord } from "@/lib/charts/alt-text";
-import { MAX_RANGE_DAYS, nutrientPanelId, panelNutrient, sanitizeSelection } from "@/lib/charts/series";
+import { biomarkerPanelId, MAX_RANGE_DAYS, nutrientPanelId, panelBiomarker, panelNutrient, sanitizeSelection } from "@/lib/charts/series";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { formatDate, formatNum } from "@/lib/format";
+import { type BiomarkerKind, type BiomarkerValue, chartValue, SCALE_MAX } from "@/lib/health/biomarkers";
 import { BIA_BAND_PTS, BIA_LABEL, biaBand } from "@/lib/health/bia-chart";
 import { NUTRIENT_KEYS, type NutrientKey, type NutrientMap, nutrientDef } from "@/lib/nutrition/nutrients";
 
@@ -31,7 +32,9 @@ export type Metric = {
   mood: number | null;
 };
 export type IsakChartPoint = { date: string; fatPct: number; leanKg: number };
-export type ChartInput = { from: string; to: string; meals: Meal[]; metrics: Metric[]; isak: IsakChartPoint[] | null };
+/** NC9 · Marcadores propios (cifrados): null para quien no es la dueña o sin clave de cifrado. */
+export type BiomarkerChart = { id: string; name: string; unit: string; kind: BiomarkerKind; points: { date: string; value: BiomarkerValue }[] };
+export type ChartInput = { from: string; to: string; meals: Meal[]; metrics: Metric[]; isak: IsakChartPoint[] | null; biomarkers?: BiomarkerChart[] | null };
 
 export type SeriesSpec = {
   key: string;
@@ -123,6 +126,12 @@ export function buildPanels(selectionRaw: unknown, input: ChartInput): Panel[] {
   const out: Panel[] = [];
 
   for (const id of sanitizeSelection(selectionRaw)) {
+    const bioId = panelBiomarker(id);
+    if (bioId) {
+      const b = input.biomarkers?.find((x) => x.id === bioId);
+      if (b) out.push(biomarkerPanel(b, days));
+      continue;
+    }
     const k = panelNutrient(id);
     if (k) {
       const def = nutrientDef(k);
@@ -194,6 +203,27 @@ export function buildPanels(selectionRaw: unknown, input: ChartInput): Panel[] {
     }
   }
   return out;
+}
+
+/** Un marcador = un panel. Sin dato = null (nunca 0); el sí/no son puntos (1 = sí, 0 = no) y no se unen. */
+function biomarkerPanel(b: BiomarkerChart, days: string[]): Panel {
+  const by = new Map(b.points.map((p) => [p.date, chartValue(b.kind, p.value)]));
+  const bool = b.kind === "bool";
+  const rows: ChartRow[] = days.map((date) => ({ date, v: by.get(date) ?? null }));
+  const unit = b.kind === "number" ? b.unit : "";
+  const panel = make({
+    id: biomarkerPanelId(b.id),
+    title: `${b.name}${bool ? " (sí/no)" : b.kind === "scale" ? ` (0-${SCALE_MAX})` : unit ? ` (${unit})` : ""}`,
+    unit,
+    series: [{ key: "v", label: b.name, slot: 1, mark: bool ? "points" : "line", ...(bool ? { shape: "square" as const } : {}), connect: false }],
+    rows,
+    note: "Marcador propio: se guarda cifrado y solo lo ves tú.",
+  });
+  if (bool) {
+    const vals = rows.map((r) => r.v).filter((v): v is number => typeof v === "number");
+    if (vals.length) panel.summary = `${b.name}: sí en ${vals.filter((v) => v === 1).length} de ${vals.length} días con dato.`;
+  }
+  return panel;
 }
 
 function bodyPanel(o: {

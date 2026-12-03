@@ -81,6 +81,30 @@ CREATE TABLE "WeightGoal" (
     CONSTRAINT "WeightGoal_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "BiomarkerDef" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "data" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "BiomarkerDef_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "BiomarkerEntry" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "defId" TEXT NOT NULL,
+    "date" DATE NOT NULL,
+    "data" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "BiomarkerEntry_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE INDEX "RecurringItem_userId_idx" ON "RecurringItem"("userId");
 
@@ -98,6 +122,15 @@ CREATE UNIQUE INDEX "FastSchedule_userId_key" ON "FastSchedule"("userId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "WeightGoal_userId_key" ON "WeightGoal"("userId");
+
+-- CreateIndex
+CREATE INDEX "BiomarkerDef_userId_idx" ON "BiomarkerDef"("userId");
+
+-- CreateIndex
+CREATE INDEX "BiomarkerEntry_userId_date_idx" ON "BiomarkerEntry"("userId", "date");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "BiomarkerEntry_defId_date_key" ON "BiomarkerEntry"("defId", "date");
 
 -- AddForeignKey
 ALTER TABLE "RecurringItem" ADD CONSTRAINT "RecurringItem_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -125,4 +158,13 @@ ALTER TABLE "FastSchedule" ADD CONSTRAINT "FastSchedule_userId_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "WeightGoal" ADD CONSTRAINT "WeightGoal_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "BiomarkerDef" ADD CONSTRAINT "BiomarkerDef_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "BiomarkerEntry" ADD CONSTRAINT "BiomarkerEntry_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "BiomarkerEntry" ADD CONSTRAINT "BiomarkerEntry_defId_fkey" FOREIGN KEY ("defId") REFERENCES "BiomarkerDef"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { prefsSchema } from "@/lib/rules/prefs";
 import { EVENTS } from "@/lib/training/disciplines";
 import { profileSchema } from "@/lib/training/profile-schema";
+import { createBiomarker, setBiomarkerEntry, updateBiomarker } from "@/lib/health/biomarker-service";
 import { addWellbeing, parseWellbeing } from "@/lib/recovery/wellbeing-service";
 import { dataKeyConfigured } from "@/lib/security/data-key";
 import { sessionInputFromSnapshot } from "@/lib/account/session-snapshot";
@@ -286,6 +287,17 @@ export async function restoreExport(userId: string, data: unknown) {
         () => add("composición corporal"),
         () => skipped.push("composición corporal"),
       );
+    }
+    // NC9 · biometría propia: definiciones y registros (se cifran con la clave de este servidor)
+    for (const b of arr(get(data, "recovery", "biomarkers"))) {
+      try {
+        const { id } = await createBiomarker(userId, { name: get(b, "name"), unit: get(b, "unit") ?? "", kind: get(b, "kind") });
+        if (get(b, "archived") === true) await updateBiomarker(userId, id, { archived: true });
+        for (const e of arr(get(b, "entries"))) await setBiomarkerEntry(userId, id, String(get(e, "date")), get(e, "value")).catch(() => skipped.push("registro de biometría"));
+        add("biometría propia");
+      } catch {
+        skipped.push("marcador de biometría");
+      }
     }
     const wh = get(data, "recovery", "womenHealth");
     if (get(wh, "settings")) await saveWomenSettings(userId, get(wh, "settings")).catch(() => skipped.push("ajustes de salud de la mujer"));

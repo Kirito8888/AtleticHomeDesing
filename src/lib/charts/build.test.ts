@@ -112,3 +112,23 @@ describe("chartRange", () => {
     expect(chartRange("2020-01-01", "2026-11-30", "2026-11-30", 7).from).toBe("2025-11-30");
   });
 });
+
+describe("NC9 · marcadores propios (cifrados)", () => {
+  const bio = (kind: "number" | "bool" | "scale", points: { date: string; value: number | boolean }[]) => [{ id: "b1", name: "Marcador", unit: kind === "number" ? "u" : "", kind, points }];
+  it("un panel por marcador: sin dato = null, nunca 0, y los huecos no se unen", () => {
+    const [p] = buildPanels(["bio:b1"], base({ biomarkers: bio("number", [{ date: "2026-11-02", value: 5 }]) }));
+    expect(p.title).toContain("Marcador");
+    expect(p.rows.map((r) => r.v)).toEqual([null, 5, null, null, null, null, null]);
+    expect(p.series[0].connect).toBe(false);
+  });
+  it("sí/no: puntos 1/0 y resumen en texto", () => {
+    const [p] = buildPanels(["bio:b1"], base({ biomarkers: bio("bool", [{ date: "2026-11-02", value: true }, { date: "2026-11-03", value: false }]) }));
+    expect(p.series[0].mark).toBe("points");
+    expect(p.summary).toBe("Marcador: sí en 1 de 2 días con dato.");
+  });
+  it("sin clave (null), de otra persona o inexistente: no hay panel; el id se sanea", () => {
+    expect(buildPanels(["bio:b1"], base({ biomarkers: null }))).toEqual([]);
+    expect(buildPanels(["bio:otro"], base({ biomarkers: bio("scale", []) }))).toEqual([]);
+    expect(sanitizeSelection(["bio:b1", "bio:../x", "sleep"])).toEqual(["sleep", "bio:b1"]);
+  });
+});

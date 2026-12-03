@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { pageUser } from "@/lib/auth/page";
 import { buildPanels, nutrientsWithData } from "@/lib/charts/build";
 import { chartsData } from "@/lib/charts/charts-service";
-import { chartRange, FIXED_PANELS, nutrientPanelId, panelNutrient, sanitizeRange, sanitizeSelection } from "@/lib/charts/series";
+import { biomarkerPanelId, chartRange, FIXED_PANELS, nutrientPanelId, panelNutrient, sanitizeRange, sanitizeSelection } from "@/lib/charts/series";
 import { toIsoDay, today } from "@/lib/dates";
 import { formatDate } from "@/lib/format";
 import { nutrientDef } from "@/lib/nutrition/nutrients";
@@ -38,6 +38,7 @@ export default async function GraficosPage({ searchParams }: { searchParams: Pro
     { id: "nutricion", label: "Nutrición", items: FIXED_PANELS.filter((p) => p.group === "nutrition").map((p) => ({ id: p.id, label: p.label })) },
     { id: "nutrientes", label: "Nutrientes con datos", items: nutrientItems, fold: true },
     { id: "cuerpo", label: "Cuerpo", items: FIXED_PANELS.filter((p) => p.group === "body").map((p) => ({ id: p.id, label: p.label })) },
+    ...(data.biomarkers?.length ? [{ id: "biometria", label: "Biometría propia (cifrada)", items: data.biomarkers.map((b) => ({ id: biomarkerPanelId(b.id), label: b.name })) }] : []),
     { id: "recuperacion", label: "Recuperación", items: FIXED_PANELS.filter((p) => p.group === "recovery").map((p) => ({ id: p.id, label: p.label })) },
   ];
   const fmt = (d: string) => formatDate(d, { day: "numeric", month: "short", year: "numeric" });

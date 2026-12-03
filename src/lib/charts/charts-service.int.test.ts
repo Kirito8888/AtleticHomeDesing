@@ -48,4 +48,18 @@ describe.skipIf(!HAS_DB)("gráficos NC5 (BD real)", () => {
       key.on = true;
     }
   });
+  it("NC9: los marcadores propios solo salen de la dueña y, sin clave de cifrado, son null", async () => {
+    const bio = await import("@/lib/health/biomarker-service");
+    const { id } = await bio.createBiomarker(a, { name: "Mi marcador", kind: "scale" });
+    await bio.setBiomarkerEntry(a, id, "2026-11-02", 6);
+    const mine = await svc.chartsData(a, "2026-11-01", "2026-11-07");
+    expect(mine.biomarkers?.map((x) => x.name)).toEqual(["Mi marcador"]);
+    expect((await svc.chartsData(b, "2026-11-01", "2026-11-07")).biomarkers).toEqual([]);
+    key.on = false;
+    try {
+      expect((await svc.chartsData(a, "2026-11-01", "2026-11-07")).biomarkers).toBeNull();
+    } finally {
+      key.on = true;
+    }
+  });
 });

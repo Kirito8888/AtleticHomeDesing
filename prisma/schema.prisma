@@ -90,6 +90,8 @@ model User {
   fasts                  Fast[]
   fastSchedule           FastSchedule?
   weightGoal             WeightGoal?
+  biomarkerDefs          BiomarkerDef[]
+  biomarkerEntries       BiomarkerEntry[]
   nutritionGoals         NutritionGoal[]
   studyDocuments         StudyDocument[]
   studyModules           StudyModule[]
@@ -3256,4 +3258,36 @@ model WeightGoal {
   updatedAt    DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// NC9 · Marcador de biometría propio. Todo cifrado en `data` (nombre, unidad, tipo, archivado): el nombre ya puede ser
+/// salud (art. 9). Solo para su dueña: nunca a la IA, la entrenadora, el club, el informe ni el .ics.
+model BiomarkerDef {
+  id        String   @id @default(cuid())
+  userId    String
+  data      String // cifrado: { name, unit, kind, archived }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries BiomarkerEntry[]
+
+  @@index([userId])
+}
+
+/// NC9 · Un valor por marcador y día (de Madrid). Solo la fecha va en claro; el valor, cifrado.
+model BiomarkerEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  defId     String
+  date      DateTime @db.Date
+  data      String // cifrado: { value }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  def  BiomarkerDef @relation(fields: [defId], references: [id], onDelete: Cascade)
+
+  @@unique([defId, date])
+  @@index([userId, date])
 }
