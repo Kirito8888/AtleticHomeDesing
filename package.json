@@ -48,6 +48,7 @@
     "e2e:diario": "tsx e2e/diario.mts",
     "e2e:informe": "tsx e2e/informe.mts",
     "e2e:propios": "tsx e2e/propios.mts",
+    "e2e:asesor": "tsx e2e/asesor.mts",
     "e2e:exportar": "tsx e2e/exportar.mts",
     "e2e:eventos": "tsx e2e/eventos.mts",
     "e2e:entrenadora": "tsx e2e/entrenadora.mts",

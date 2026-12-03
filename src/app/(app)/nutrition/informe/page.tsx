@@ -62,6 +62,9 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
                 </Link>
               ))}
             </nav>
+            <a href={`/api/nutrition/informe/pdf?from=${r.from}&to=${r.to}`} download data-testid="report-pdf" className="inline-flex min-h-11 items-center justify-center rounded-md border px-3 text-sm">
+              Descargar PDF para una profesional
+            </a>
             {r.clipped ? <p className="text-xs text-muted-foreground">El periodo era demasiado largo: se muestran los últimos 3660 días.</p> : null}
           </CardContent>
         </Card>
