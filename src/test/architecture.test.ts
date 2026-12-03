@@ -53,6 +53,11 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/nutrition/nutrient-goals", "src/lib/nutrition/report-service"]);
   });
 
+  it("pilla un import de scores, suggestions y rich-in (NC6: puntuaciones y sugerencias solo de la dueña, sin IA)", () => {
+    const read = () => 'import { allScores } from "@/lib/nutrition/scores";\nimport { todayGaps } from "@/lib/nutrition/suggestions";\nimport { richIn } from "@/lib/nutrition/rich-in";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/nutrition/rich-in", "src/lib/nutrition/scores", "src/lib/nutrition/suggestions"]);
+  });
+
   it("pilla un import de lib/apple-fitness (v3.1: sus datos no van a la IA)", () => {
     const read = () => 'import { listPending } from "@/lib/apple-fitness/inbox-service";';
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/apple-fitness/inbox-service"]);
