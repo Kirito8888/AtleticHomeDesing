@@ -3,6 +3,8 @@ import { RecipeActions, RecipeBuilder } from "@/components/nutrition/kitchen";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { pageUser } from "@/lib/auth/page";
 import { today, toIsoDay } from "@/lib/dates";
+import { checkRecipes, profileTagsOf } from "@/lib/nutrition/allergy-service";
+import { warningText } from "@/lib/nutrition/allergens";
 import { recipeMacros, recipeSchema } from "@/lib/nutrition/kitchen";
 import { prisma } from "@/lib/prisma";
 
@@ -16,6 +18,9 @@ export default async function RecipesPage() {
     const p = recipeSchema.safeParse({ name: r.name, servings: r.servings, items: r.items });
     return p.success ? [{ id: r.id, ...p.data, m: recipeMacros(p.data.items, p.data.servings) }] : [];
   });
+  // v3.6 NC14 · aviso de alérgenos de cada receta según tu lista
+  const tags = await profileTagsOf(user.id);
+  const checks = await checkRecipes(tags, rows.map((r) => ({ id: r.id, items: r.items })));
   return (
     <>
       <PageHeader title="Recetas" description="Tus platos con sus macros por ración; anótalos en el día o pásalos a favoritas." />
@@ -38,6 +43,11 @@ export default async function RecipesPage() {
                 <p className="text-xs text-muted-foreground tabular-nums">
                   Por ración ({r.m.perServing.grams} g): {r.m.perServing.kcal} kcal · P {r.m.perServing.proteinG} · H {r.m.perServing.carbsG} · G {r.m.perServing.fatG}
                 </p>
+                {checks.get(r.id) && warningText(checks.get(r.id)!) ? (
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300" data-testid="allergen-warning">
+                    ⚠ {warningText(checks.get(r.id)!)}. Revisa la etiqueta.
+                  </p>
+                ) : null}
                 <RecipeActions id={r.id} name={r.name} today={day} />
               </CardContent>
             </Card>

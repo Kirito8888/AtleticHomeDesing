@@ -37,6 +37,7 @@ export function MenuEditor({
   status,
   managed,
   recipes,
+  warnings = {},
 }: {
   clientId: string;
   menuId: string | null;
@@ -45,6 +46,8 @@ export function MenuEditor({
   status: string;
   managed: boolean;
   recipes: Recipe[];
+  /** v3.6 NC14 · `día:comida:posición:id` → aviso de alérgenos (solo si la clienta comparte sus alergias). */
+  warnings?: Record<string, string>;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initial?.name ?? "");
@@ -230,6 +233,11 @@ export function MenuEditor({
                     <li key={ii} className="flex items-center justify-between gap-2">
                       <span className="min-w-0 truncate">
                         {label(it)} <span className="text-xs text-muted-foreground">· {detail(it)}</span>
+                        {warnings[`${di}:${m}:${ii}:${it.kind === "RECIPE" ? it.recipeId : it.foodId}`] ? (
+                          <span className="block whitespace-normal text-xs font-medium text-amber-800 dark:text-amber-300" data-testid="allergen-warning">
+                            ⚠ {warnings[`${di}:${m}:${ii}:${it.kind === "RECIPE" ? it.recipeId : it.foodId}`]}
+                          </span>
+                        ) : null}
                       </span>
                       {editable ? (
                         <Button type="button" size="sm" variant="ghost" className="min-h-11" aria-label={`Quitar ${label(it)}`} onClick={() => setDays((x) => x.map((dd, i) => (i === di ? { ...dd, [m]: dd[m].filter((_, k) => k !== ii) } : dd)))}>

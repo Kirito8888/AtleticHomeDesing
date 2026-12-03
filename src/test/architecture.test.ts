@@ -48,6 +48,20 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/health/biomarker-service"]);
   });
 
+  it("pilla un import de lib/nutrition/allergy y pro-notes (NC14: alergias cifradas y notas privadas, sin IA)", () => {
+    const a = () => 'import { profileTagsOf } from "@/lib/nutrition/allergy-service";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], a, () => false).map((c) => c.at(-1))).toEqual(["src/lib/nutrition/allergy-service"]);
+    const n = () => 'import { listProNotes } from "@/lib/nutrition/pro-notes-service";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], n, () => false).map((c) => c.at(-1))).toEqual(["src/lib/nutrition/pro-notes-service"]);
+  });
+
+  it("NC14: las notas privadas solo las toca su servicio, su API y la página de la profesional; ninguna exportación las lee", () => {
+    const ALLOWED = [/^src\/lib\/nutrition\/pro-notes-service/, /^src\/app\/api\/coach\/athletes\/\[id\]\/notes\//, /^src\/app\/\(app\)\/coach\/athletes\/\[id\]\/nutricion\//, /^src\/components\/nutrition\/pro-notes\.tsx$/, /^src\/lib\/nutrition\/allergies\.int\.test\.ts$/, /^src\/generated\//, /^src\/lib\/privacy\//, /^src\/lib\/account\/(service|restore)\.ts$/];
+    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /proClientNote|pro-notes-service/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+    for (const f of ["src/lib/account/service.ts", "src/lib/account/restore.ts"]) expect(readFileSync(f, "utf8")).not.toMatch(/proClientNote|pro-notes-service/);
+  });
+
   it("NC9: solo la dueña lee la biometría: ni coach, clubes, informe, .ics ni compartidos importan lib/health/biomarker*", () => {
     const ALLOWED = [/^src\/lib\/health\/biomarker/, /^src\/lib\/charts\/(charts-service|build)\.ts$/, /^src\/lib\/account\/(service|restore)\.ts$/, /^src\/app\/api\/health\/biomarkers\//, /^src\/app\/\(app\)\/nutrition\/biometria\//, /^src\/components\/health\//];
     const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /health\/biomarker/.test(readFileSync(f, "utf8")));

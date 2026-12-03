@@ -44,7 +44,7 @@ describe.skipIf(!HAS_DB)("exportación guiada (BD real)", () => {
     expect(data.notice).toBe(AUTHORSHIP_NOTICE);
     expect(data.format).toBe("lifeos-export/2");
     expect(data.selection.sensitive).toBe(false);
-    for (const k of ["wellbeing", "menstrualCycle", "womenHealth", "bodyComposition", "biomarkers"]) expect(Object.keys(data.recovery)).not.toContain(k);
+    for (const k of ["wellbeing", "menstrualCycle", "womenHealth", "bodyComposition", "biomarkers", "allergies"]) expect(Object.keys(data.recovery)).not.toContain(k);
     expect(data.recovery.metrics).toBeDefined();
   });
 
@@ -67,7 +67,7 @@ describe.skipIf(!HAS_DB)("exportación guiada (BD real)", () => {
   it("lo cifrado sin el módulo de recuperación sale solo en `recovery` y sin lo demás", async () => {
     const { exportAccount } = await import("./service");
     const data = JSON.parse(JSON.stringify(await exportAccount(me, { modules: ["finance"], sensitive: true })));
-    expect(Object.keys(data.recovery).sort()).toEqual(["biomarkers", "bodyComposition", "menstrualCycle", "wellbeing", "womenHealth"]);
+    expect(Object.keys(data.recovery).sort()).toEqual(["allergies", "biomarkers", "bodyComposition", "menstrualCycle", "wellbeing", "womenHealth"]);
     expect(data.recovery.metrics).toBeUndefined();
     expect(Object.keys(data)).toContain("finance");
   });

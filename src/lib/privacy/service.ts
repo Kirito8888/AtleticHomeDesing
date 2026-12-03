@@ -37,6 +37,11 @@ export const CONSENT_TEXT = {
     label: "Nutrición para tu entrenador/a, nutricionista o club",
     text: "La profesional con la que tienes vínculo (o el staff de tu club) ve tu diario de comidas, tus objetivos y tu informe de nutrición, solo para leerlos, y puede enviarte menús de comidas que llegan como borrador y solo entran en tu plan si los aceptas (enteros o por días). Nunca ve tu peso, tu composición corporal, tu ciclo, tu salud cifrada, tu ayuno ni tu energía calculada con esos datos. Solo lo activas tú, de forma expresa; lo retiras quitando ese permiso o revocando el vínculo.",
   },
+  COACH_ALLERGIES: {
+    version: "2026-12-07",
+    label: "Alergias e intolerancias para tu profesional",
+    text: "La profesional con la que compartes tu nutrición ve la lista de tus alergias e intolerancias (datos de salud, art. 9 RGPD) y le avisa al preparar menús. Solo lo activas tú, aparte del permiso de nutrición, y lo retiras cuando quieras o al quitar ese permiso. Ella no puede cambiarlas.",
+  },
   SAFETY: {
     version: "2026-10",
     label: "Contacto de «Entreno sola»",

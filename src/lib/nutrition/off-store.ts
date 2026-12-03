@@ -14,9 +14,12 @@ const OFF = "openfoodfacts";
 export async function upsertOffFood(food: NormalizedFood, opts: { raw?: unknown; syncedAt?: Date; now?: Date } = {}) {
   if (!food.barcode) return null;
   const now = opts.now ?? new Date();
+  const { allergens, ...rest } = food;
   const data = {
-    ...food,
+    ...rest,
     nutrients: food.nutrients as Prisma.InputJsonValue,
+    // v3.6 NC14 · sin datos de OFF = no se toca lo que ya hubiera (nunca se borra un dato por un envío incompleto)
+    ...(allergens ? { allergens: allergens as unknown as Prisma.InputJsonValue } : {}),
     source: OFF,
     fetchedAt: now,
     ...(opts.syncedAt ? { syncedAt: opts.syncedAt } : {}),

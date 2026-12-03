@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { COACH_ALLERGIES, allergiesConsented } from "@/lib/coach/allergy-consent";
 import { recordConsent } from "@/lib/privacy/service";
 import type { AuditContext } from "@/lib/security/audit";
 
@@ -37,5 +38,9 @@ export async function syncNutritionConsent(athleteId: string, ctx: AuditContext,
     prisma.coachAthlete.count({ where: { athleteId, status: "ACTIVE", scopes: { has: "NUTRITION" } } }),
     prisma.orgMember.count({ where: { userId: athleteId, role: "ATHLETE", status: "ACTIVE", scopes: { has: "NUTRITION" } } }),
   ]);
-  if (consented && !links && !members) await recordConsent(athleteId, COACH_NUTRITION, false, ctx);
+  if (!links && !members) {
+    if (consented) await recordConsent(athleteId, COACH_NUTRITION, false, ctx);
+    // v3.6 NC14 · sin ningún acceso de nutrición, tampoco se comparten las alergias (no se reabre sola al volver a vincular)
+    if ((await allergiesConsented([athleteId])).has(athleteId)) await recordConsent(athleteId, COACH_ALLERGIES, false, ctx);
+  }
 }

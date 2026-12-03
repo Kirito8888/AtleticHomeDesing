@@ -300,6 +300,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                 ["/nutrition/compartir", "Compartir alimentos y recetas"],
                 ["/nutrition/plan", "Plan semanal"],
                 ["/nutrition/menus", "Menús recibidos"],
+                ["/nutrition/alergias", "Alergias e intolerancias"],
                 ["/nutrition/gasto", "Gasto energético"],
                 ["/nutrition/dietas", "Dietas y peso objetivo"],
                 ["/nutrition/disponibilidad", "Disponibilidad energética"],
