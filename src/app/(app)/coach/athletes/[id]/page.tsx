@@ -63,6 +63,9 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
           </Button>
         )}
       </section>
+      <Link href={`/coach/athletes/${id}/menus`} className="mb-3 flex min-h-11 items-center justify-between rounded-lg border px-3 text-sm font-medium hover:bg-accent" data-testid="ficha-menus-link">
+        Menús de comidas <ArrowRight className="size-4" aria-hidden />
+      </Link>
       {hasPlan ? (
         <Link href={`/coach/athletes/${id}/plan`} className="mb-3 flex min-h-11 items-center justify-between rounded-lg border px-3 text-sm font-medium hover:bg-accent" data-testid="ficha-plan-link">
           Ver el plan completo <ArrowRight className="size-4" aria-hidden />

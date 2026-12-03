@@ -11,6 +11,7 @@ import { addDays, dateOnly, startOfIsoWeek, today, toIsoDay } from "@/lib/dates"
 import { formatDate } from "@/lib/format";
 import { weekDays } from "@/lib/nutrition/planning";
 import { mealPlanWeek } from "@/lib/nutrition/planning-service";
+import { pendingMenuCount } from "@/lib/nutrition/menu-service";
 
 export const metadata = { title: "Plan de comidas · Atlenza" };
 
@@ -19,10 +20,15 @@ export default async function MealPlanPage({ searchParams }: PageProps<"/nutriti
   const user = await pageUser();
   const { week: raw } = await searchParams;
   const ws = toIsoDay(startOfIsoWeek(typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? dateOnly(raw) : today()));
-  const w = await mealPlanWeek(user.id, ws);
+  const [w, pendingMenus] = await Promise.all([mealPlanWeek(user.id, ws), pendingMenuCount(user.id)]);
   return (
     <>
       <PageHeader title="Plan de comidas" description="Tus recetas repartidas en la semana; los ingredientes pasan a la lista de la compra con un toque." />
+      <p className="mb-3 text-sm">
+        <Link href="/nutrition/menus" className="inline-flex min-h-11 items-center underline underline-offset-2" data-testid="menus-link">
+          Menús recibidos{pendingMenus ? ` (${pendingMenus} por decidir)` : ""}
+        </Link>
+      </p>
       <Card className="max-w-2xl gap-3 py-4">
         <CardHeader className="flex flex-row items-center justify-between px-4">
           <Button asChild variant="ghost" size="icon" aria-label="Semana anterior">
@@ -42,7 +48,7 @@ export default async function MealPlanPage({ searchParams }: PageProps<"/nutriti
           <MealPlanWeek
             week={ws}
             days={weekDays(ws)}
-            entries={w.entries.map((e) => ({ id: e.id, date: e.date, mealType: e.mealType, servings: e.servings, recipeName: e.recipeName }))}
+            entries={w.entries.map((e) => ({ id: e.id, date: e.date, mealType: e.mealType, servings: e.servings, recipeName: e.recipeName, grams: e.grams, menuName: e.menuName }))}
             recipes={w.recipes.map((r) => ({ id: r.id, name: r.name }))}
             macros={w.macros}
           />

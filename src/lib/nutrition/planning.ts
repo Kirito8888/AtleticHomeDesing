@@ -16,26 +16,42 @@ export const mealPlanEntrySchema = z.object({
   servings: z.number().min(0.5).max(20).default(1),
 });
 
-type PlannedRecipe = { servings: number; recipe: { servings: number; items: RecipeItem[] } };
+/** Un elemento del plan: una receta (por raciones) o, si viene de un menú, un alimento suelto (por gramos). */
+type PlannedRecipe = {
+  servings: number;
+  recipe?: { servings: number; items: RecipeItem[] } | null;
+  food?: { name: string; kcalPer100g: number; proteinPer100g: number; carbsPer100g: number; fatPer100g: number } | null;
+  grams?: number | null;
+};
 
 /** 18 · Ingredientes de las recetas planificadas, escalados a las raciones, sin repetir lo que ya está en la lista. */
 export function shoppingFromPlan(entries: PlannedRecipe[], existing: string[]) {
   return shoppingFromFavorites(
-    entries.map((e) => ({ items: e.recipe.items.map((i) => ({ name: i.name, grams: (i.grams * e.servings) / e.recipe.servings })) })),
+    entries.flatMap((e) => {
+      if (e.recipe) return [{ items: e.recipe.items.map((i) => ({ name: i.name, grams: (i.grams * e.servings) / e.recipe!.servings })) }];
+      if (e.food && e.grams) return [{ items: [{ name: e.food.name, grams: e.grams }] }];
+      return [];
+    }),
     existing,
   );
 }
 
-/** Kcal y macros planificados por día (por ración de cada receta). */
+/** Kcal y macros planificados por día (por ración de cada receta; por gramos en un alimento de un menú). */
 export function planDayMacros(entries: Array<PlannedRecipe & { date: string }>) {
   const out = new Map<string, { kcal: number; proteinG: number; carbsG: number; fatG: number }>();
   for (const e of entries) {
-    const per = recipeMacros(e.recipe.items, e.recipe.servings).perServing;
+    let per: { kcal: number; proteinG: number; carbsG: number; fatG: number };
+    let k = e.servings;
+    if (e.recipe) per = recipeMacros(e.recipe.items, e.recipe.servings).perServing;
+    else if (e.food && e.grams) {
+      k = e.grams / 100;
+      per = { kcal: e.food.kcalPer100g, proteinG: e.food.proteinPer100g, carbsG: e.food.carbsPer100g, fatG: e.food.fatPer100g };
+    } else continue;
     const cur = out.get(e.date) ?? { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
-    cur.kcal += per.kcal * e.servings;
-    cur.proteinG += per.proteinG * e.servings;
-    cur.carbsG += per.carbsG * e.servings;
-    cur.fatG += per.fatG * e.servings;
+    cur.kcal += per.kcal * k;
+    cur.proteinG += per.proteinG * k;
+    cur.carbsG += per.carbsG * k;
+    cur.fatG += per.fatG * k;
     out.set(e.date, cur);
   }
   return Object.fromEntries([...out].map(([d, m]) => [d, { kcal: Math.round(m.kcal), proteinG: Math.round(m.proteinG), carbsG: Math.round(m.carbsG), fatG: Math.round(m.fatG) }]));

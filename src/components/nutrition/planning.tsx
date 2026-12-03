@@ -32,7 +32,7 @@ function useRun() {
   return { busy, run };
 }
 
-type Entry = { id: string; date: string; mealType: PlanMeal; servings: number; recipeName: string };
+type Entry = { id: string; date: string; mealType: PlanMeal; servings: number; recipeName: string; grams?: number | null; menuName?: string | null };
 
 /** 18 · Plan semanal: receta por día y comida, macros del día y lista de la compra de la semana. */
 export function MealPlanWeek({ week, days, entries, recipes, macros }: { week: string; days: string[]; entries: Entry[]; recipes: Array<{ id: string; name: string }>; macros: Record<string, { kcal: number; proteinG: number; carbsG: number; fatG: number }> }) {
@@ -41,11 +41,12 @@ export function MealPlanWeek({ week, days, entries, recipes, macros }: { week: s
   const [meal, setMeal] = useState<PlanMeal | null>("LUNCH");
   const [recipeId, setRecipeId] = useState(recipes[0]?.id ?? "");
   const [servings, setServings] = useState("1");
-  if (!recipes.length) return <p className="text-sm text-muted-foreground">Primero crea alguna receta: el plan se monta con tus recetas.</p>;
   return (
     <div className="grid gap-4 text-sm">
+      {!recipes.length ? <p className="text-sm text-muted-foreground">Crea alguna receta para montar tu plan; lo que aceptes de un menú aparece abajo.</p> : null}
       <form
         className="grid gap-3 rounded-md border p-3"
+        hidden={!recipes.length}
         onSubmit={(e) => {
           e.preventDefault();
           void run(() => api("/api/nutrition/plan", { body: { date, mealType: meal, recipeId, servings: Number(servings.replace(",", ".")) || 1 } }), "Añadida al plan");
@@ -95,7 +96,8 @@ export function MealPlanWeek({ week, days, entries, recipes, macros }: { week: s
                     <li key={e.id} className="flex items-center justify-between gap-2">
                       <span className="min-w-0 truncate">
                         {PLAN_MEALS[e.mealType]}: {e.recipeName}
-                        {e.servings !== 1 ? ` ×${String(e.servings).replace(".", ",")}` : ""}
+                        {e.grams ? ` · ${Math.round(e.grams)} g` : e.servings !== 1 ? ` ×${String(e.servings).replace(".", ",")}` : ""}
+                        {e.menuName ? <span className="text-xs text-muted-foreground"> · menú «{e.menuName}»</span> : null}
                       </span>
                       <Button type="button" size="sm" variant="ghost" aria-label={`Quitar ${e.recipeName}`} disabled={busy} onClick={() => run(() => api(`/api/nutrition/plan/${e.id}`, { method: "DELETE" }))}>
                         Quitar

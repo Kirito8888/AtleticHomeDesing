@@ -1,12 +1,39 @@
--- v3.6 NC12: ámbito NUTRITION y alimentos/recetas compartidos por copia; solo añade
+-- v3.6 NC12 + NC13: ámbito NUTRITION, compartir por copia y menús de la profesional; solo añade (recipeId de MealPlanEntry pasa a opcional)
+-- CreateEnum
+CREATE TYPE "MealMenuStatus" AS ENUM ('DRAFT', 'SENT', 'PARTIAL', 'ACCEPTED', 'REJECTED', 'WITHDRAWN');
+
 -- CreateEnum
 CREATE TYPE "FoodShareKind" AS ENUM ('FOOD', 'RECIPE');
 
 -- CreateEnum
 CREATE TYPE "FoodShareStatus" AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED', 'REVOKED');
 
--- AlterEnum
-ALTER TYPE "CoachScope" ADD VALUE 'NUTRITION';
+-- AlterTable
+ALTER TABLE "MealPlanEntry" ADD COLUMN     "foodId" TEXT,
+ADD COLUMN     "grams" DOUBLE PRECISION,
+ADD COLUMN     "menuId" TEXT,
+ALTER COLUMN "recipeId" DROP NOT NULL;
+
+-- CreateTable
+CREATE TABLE "MealMenu" (
+    "id" TEXT NOT NULL,
+    "authorId" TEXT NOT NULL,
+    "clientId" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "note" TEXT,
+    "days" INTEGER NOT NULL,
+    "draft" JSONB NOT NULL,
+    "payload" JSONB,
+    "status" "MealMenuStatus" NOT NULL DEFAULT 'DRAFT',
+    "acceptedDays" INTEGER[] DEFAULT ARRAY[]::INTEGER[],
+    "copied" JSONB,
+    "sentAt" TIMESTAMP(3),
+    "decidedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "MealMenu_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
 CREATE TABLE "FoodShare" (
@@ -27,6 +54,12 @@ CREATE TABLE "FoodShare" (
 );
 
 -- CreateIndex
+CREATE INDEX "MealMenu_clientId_status_idx" ON "MealMenu"("clientId", "status");
+
+-- CreateIndex
+CREATE INDEX "MealMenu_authorId_clientId_idx" ON "MealMenu"("authorId", "clientId");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "FoodShare_tokenHash_key" ON "FoodShare"("tokenHash");
 
 -- CreateIndex
@@ -37,6 +70,21 @@ CREATE INDEX "FoodShare_fromUserId_createdAt_idx" ON "FoodShare"("fromUserId", "
 
 -- CreateIndex
 CREATE INDEX "FoodShare_expiresAt_idx" ON "FoodShare"("expiresAt");
+
+-- CreateIndex
+CREATE INDEX "MealPlanEntry_menuId_idx" ON "MealPlanEntry"("menuId");
+
+-- AddForeignKey
+ALTER TABLE "MealPlanEntry" ADD CONSTRAINT "MealPlanEntry_foodId_fkey" FOREIGN KEY ("foodId") REFERENCES "FoodProduct"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MealPlanEntry" ADD CONSTRAINT "MealPlanEntry_menuId_fkey" FOREIGN KEY ("menuId") REFERENCES "MealMenu"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MealMenu" ADD CONSTRAINT "MealMenu_authorId_fkey" FOREIGN KEY ("authorId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MealMenu" ADD CONSTRAINT "MealMenu_clientId_fkey" FOREIGN KEY ("clientId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "FoodShare" ADD CONSTRAINT "FoodShare_fromUserId_fkey" FOREIGN KEY ("fromUserId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
