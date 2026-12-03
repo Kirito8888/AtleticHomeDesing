@@ -2,13 +2,23 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
-## v3.4 (en curso, sin cerrar)
+## v3.6.0 — Nutrición completa (03/12/2026)
 
-**Con migraciones aditivas:** `20271101080000_v3_4_features` (NC1–NC4) y `20271115080000_v3_4_nc10a` (columnas `RecoveryMetrics.leanMassKg` y `bodyCompSource`, y los valores `BODY_FAT_PCT` y `LEAN_MASS` de `HealthMetric`).
+Agrupa las versiones 3.4, 3.5 y 3.6 (bloques NC1–NC14, NE3). **Con migraciones aditivas:** `20271101080000_v3_4_features`, `20271115080000_v3_4_nc10a`, `20271201080000_v3_5_features` y `20280101080000_v3_6_features` (guía: `docs/migracion-v3-3-a-v3-6.md`).
 
 **Funciones**
+- **Diario y alimentos (NC1–NC3):** más de 30 nutrientes por alimento con «sin datos» (nunca 0), hidratos netos según la UE, hora de la toma, copiar/mover/borrar varias tomas con deshacer, un único menú «Añadir», alimentos de laboratorio (ANSES-CIQUAL y USDA, con atribución), alimentos propios completos, foto de la etiqueta y receta desde texto con la IA local.
+- **Análisis (NC4–NC6, NE3, NC10a):** objetivos por nutriente (EFSA por sexo), informe de 7 días e historial, gráficos personalizados, puntuaciones y «ricos en X», báscula separada del ISAK y disponibilidad energética.
 - **Disponibilidad energética, «lo que te queda hoy» y desplazamientos (NE3, sin migración):** nueva página `/nutrition/disponibilidad` (media de 7 días con la masa libre de grasa del ISAK o, si no, de la báscula marcada como aproximada; umbrales 40/45/30 editables; solo para ti); bloque «Lo que te queda hoy» que recalcula los macros que faltan y compensa la grasa de más con hidratos sin bajar de tu mínimo del día; desplazamientos en bici o coche como factor de actividad por día (no como sesión); y las kcal del reloj ya no cuentan dos veces la actividad diaria de esa hora (una sesión de 500 kcal en una hora suma ≈ 470 al objetivo). `/recovery/women` usa las mismas kcal de sesión.
 - **Báscula separada del ISAK (NC10a):** la grasa y la masa magra de tu báscula (Zepp → Apple Salud) se importan por el Atajo o `export.xml` solo como datos de recuperación, con avisos de conflicto si ya las anotaste a mano. Nunca van a tu composición corporal ISAK ni al basal mientras tengas un ISAK de ≤ 90 días. La disponibilidad energética usa ahora tu ISAK y, sin él, la báscula marcada como aproximada. Nueva gráfica «% de grasa por fuente»: ISAK como puntos y báscula como media de 7 días con banda de ±2 puntos.
+- **Hábitos (NC7–NC8):** recurrentes como borrador, ayuno (solo mayores de 18) con aviso fijo, plantillas de dieta y barreras del peso objetivo.
+- **Biometría y Apple Salud (NC9–NC10):** marcadores propios cifrados, pasos, glucosa con unidad explícita, sueño y energía de Apple.
+- **Asesor (NC11):** consejos por reglas, redacción con la IA local solo sobre agregados, tendencias de 4 semanas e informe PDF.
+- **Profesional (NC12–NC14):** ámbito «Nutrición» con consentimiento expreso, vista de solo lectura, compartir alimentos y recetas por copia, menús que llegan como borrador y se aceptan por días, **alergias e intolerancias cifradas con aviso al anotar, en recetas, en el plan y en los menús (visibles para la profesional solo con un permiso aparte) y notas privadas de la profesional** que la clienta no ve y no salen en ninguna exportación.
+
+**Otros**
+- `TERMS_VERSION` = `2026-12-07` (todas las cuentas vuelven a aceptar condiciones).
+- **Pendiente:** el texto legal sigue provisional; podría exigirse dar acceso a la clienta a las notas privadas (art. 15), pendiente del abogado. Plantillas de comida, recurrentes y foto del plato aún sin aviso de alérgenos.
 
 ## v3.3.0 — Energía y macros, y fichas de atletas sin cuenta (01/12/2026)
 

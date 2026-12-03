@@ -221,7 +221,10 @@ Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el 
 - **Importar un Word de mesociclo** en una ficha: sube el .docx y revisa el borrador; la cabecera con el nombre no se importa. Nada entra en el plan hasta que lo aceptas.
 - **Aún no disponible:** exportar o borrar una ficha entera, enlaces para que la atleta vea su plan y el resto de la Suite. No cargues datos reales de atletas sin cuenta hasta entonces.
 
-## Novedades de la v3.4 (en curso)
+## Novedades de la v3.4 a la v3.6 (nutrición completa)
+
+- **Alergias e intolerancias:** en Nutrición → «Cocina y herramientas» → «Alergias e intolerancias» marcas las tuyas (se guardan cifradas). Al anotar un alimento, planificar una receta o recibir un menú te avisamos si coincide según Open Food Facts; **solo es un aviso, revisa siempre la etiqueta**, y un alimento sin datos se marca «sin datos», nunca como seguro. Si quieres, dejas que tu profesional las vea (permiso aparte, retirable).
+- **Notas privadas (profesionales):** en la página de nutrición de una clienta puedes apuntar notas que solo ves tú; ella no las ve.
 
 - **Alimentos de laboratorio:** al buscar un alimento, los genéricos de las tablas oficiales **ANSES-CIQUAL** (Francia) y **USDA FoodData Central** (EE. UU.) salen primero y llevan la insignia «Datos de laboratorio» (nunca los productos de marca ni los tuyos). La ficha dice de dónde viene el dato y, si el nombre está traducido automáticamente, te enseña el original. Los hidratos de USDA se guardan netos (sin la fibra). Lo que una tabla no trae sale como «sin datos», nunca como 0. Administración los importa una vez desde el servidor y revisa los nombres en español en **Administración → Alimentos de laboratorio**.
 
