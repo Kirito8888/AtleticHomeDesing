@@ -9,6 +9,7 @@ import { BulkBar, EntriesMenu, EntryTime } from "@/components/nutrition/diary-bu
 import { DeleteEntry, IronToggle } from "@/components/nutrition/delete-entry";
 import { LoadTemplate, MenuManager, RepeatYesterday, SaveMealFavorite } from "@/components/nutrition/meal-shortcuts";
 import { MEAL_LABEL } from "@/components/nutrition/meals";
+import { RecurringDrafts } from "@/components/nutrition/recurring-drafts";
 import { WaterCard } from "@/components/nutrition/water-card";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -51,7 +52,7 @@ function EntryNutrients({ entry }: { entry: Parameters<typeof entryNutrients>[0]
 /** Zona de `/nutrition` (O16): todo lo que cambia al registrar o quitar; se recarga con `GET /api/nutrition/day-view`. */
 export function NutritionDayZone({ initial, date, showIron }: { initial: NutritionDayView; date: string; showIron: boolean }) {
   const { data, reload } = useZoneData(initial, `/api/nutrition/day-view?date=${date}`);
-  const { day, yesterday, favorites, water, recents } = data;
+  const { day, yesterday, favorites, water, recents, drafts, fasting } = data;
   const totals = day.totals as Record<"kcal" | "proteinG" | "carbsG" | "fatG", number>;
   const prev = toIsoDay(addDays(dateOnly(date), -1));
   const next = toIsoDay(addDays(dateOnly(date), 1));
@@ -214,6 +215,8 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
         </div>
       ) : null}
 
+      <RecurringDrafts date={date} drafts={drafts} />
+
       <div className="grid gap-3">
         {meals
           .filter((m) => day.entries.some((e) => e.mealType === m))
@@ -283,6 +286,8 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                 ["/nutrition/plan", "Plan semanal"],
                 ["/nutrition/gasto", "Gasto energético"],
                 ["/nutrition/disponibilidad", "Disponibilidad energética"],
+                ["/nutrition/recurrentes", "Recurrentes"],
+                ...(fasting ? ([["/nutrition/ayuno", "Ayuno"]] as const) : []),
                 ["/nutrition/sweat", "Sudoración"],
                 ["/nutrition/informe", "Informe e historial"],
                 ["/nutrition/graficos", "Gráficos"],

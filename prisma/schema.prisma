@@ -85,6 +85,10 @@ model User {
   budgets                Budget[]
   subscriptions          Subscription[]
   macros                 Macros[]
+  recurringItems         RecurringItem[]
+  recurringOccurrences   RecurringOccurrence[]
+  fasts                  Fast[]
+  fastSchedule           FastSchedule?
   nutritionGoals         NutritionGoal[]
   studyDocuments         StudyDocument[]
   studyModules           StudyModule[]
@@ -1353,12 +1357,13 @@ model FoodProduct {
 
   entries       Macros[]
   templateItems MealTemplateItem[]
+  recurring     RecurringItem[]
   owner         User?              @relation("OwnFoods", fields: [ownerId], references: [id], onDelete: Cascade)
 
+  @@unique([source, sourceRef])
   @@index([name])
   @@index([brand])
   @@index([ownerId])
-  @@unique([source, sourceRef])
   // v2.9 · O13: la búsqueda local usa ILIKE '%palabra%' (pg_trgm)
   @@index([name(ops: raw("gin_trgm_ops"))], map: "FoodProduct_name_trgm_idx", type: Gin)
   @@index([brand(ops: raw("gin_trgm_ops"))], map: "FoodProduct_brand_trgm_idx", type: Gin)
@@ -1379,9 +1384,9 @@ enum MealType {
 /// Los macros se guardan como snapshot: si OpenFoodFacts cambia el producto,
 /// el histórico no se altera.
 model Macros {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   userId        String
-  date          DateTime @db.Date
+  date          DateTime  @db.Date
   mealType      MealType
   foodProductId String?
   customName    String? // alimento manual sin producto
@@ -1392,7 +1397,7 @@ model Macros {
   fatG          Float
   fiberG        Float?
   ironMg        Float? // v1.6: hierro (si el producto lo trae)
-  ironRich      Boolean  @default(false) // v1.6: marcado a mano como rico en hierro
+  ironRich      Boolean   @default(false) // v1.6: marcado a mano como rico en hierro
   // v1.10 · micronutrientes de la toma (si el alimento los trae)
   calciumMg     Float?
   vitDUg        Float?
@@ -1400,7 +1405,7 @@ model Macros {
   magnesiumMg   Float?
   sodiumMg      Float?
   potassiumMg   Float?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime  @default(now())
   /// v3.2 J · Idempotencia de la bandeja sin conexión (uuid del cliente); null = anotado sin bandeja.
   clientKey     String?
   /// v3.4 NC1 · Azúcares de la toma (g); null = el alimento no lo trae.
@@ -1781,8 +1786,9 @@ model MealTemplate {
   mealType  MealType?
   createdAt DateTime  @default(now())
 
-  user  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items MealTemplateItem[]
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     MealTemplateItem[]
+  recurring RecurringItem[]
 
   @@unique([userId, name])
 }
@@ -2519,8 +2525,9 @@ model Recipe {
   items     Json
   createdAt DateTime @default(now())
 
-  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planned MealPlanEntry[]
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planned   MealPlanEntry[]
+  recurring RecurringItem[]
 
   @@unique([userId, name])
 }
@@ -3140,4 +3147,99 @@ model ApiMetricMinute {
 
   @@id([replica, minute, route])
   @@index([minute])
+}
+
+// ── v3.5 NC7 · Recurrentes y ayuno ──────────────────────────────────────────
+enum RecurringKind {
+  FOOD
+  MEAL
+  RECIPE
+}
+
+enum RecurringRepeat {
+  DAILY
+  WEEKDAYS
+  EVERY_N
+}
+
+enum RecurringOutcome {
+  LOGGED
+  SKIPPED
+}
+
+/// Regla recurrente: sale como borrador en el diario (no cuenta hasta anotarla). Días en Madrid.
+model RecurringItem {
+  id             String          @id @default(cuid())
+  userId         String
+  kind           RecurringKind
+  foodProductId  String?
+  quantityG      Float?
+  mealTemplateId String?
+  recipeId       String?
+  servings       Float?
+  mealType       MealType
+  /// "HH:mm" de Madrid (opcional)
+  time           String?
+  repeat         RecurringRepeat
+  /// 0 = domingo … 6 = sábado
+  weekdays       Int[]
+  everyN         Int?
+  startDate      DateTime        @db.Date
+  endDate        DateTime?       @db.Date
+  active         Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foodProduct  FoodProduct?          @relation(fields: [foodProductId], references: [id], onDelete: Cascade)
+  mealTemplate MealTemplate?         @relation(fields: [mealTemplateId], references: [id], onDelete: Cascade)
+  recipe       Recipe?               @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  occurrences  RecurringOccurrence[]
+
+  @@index([userId])
+}
+
+/// Lo ya resuelto de una regla en un día (anotado u omitido): el borrador no vuelve a salir.
+model RecurringOccurrence {
+  id        String           @id @default(cuid())
+  itemId    String
+  userId    String
+  date      DateTime         @db.Date
+  outcome   RecurringOutcome
+  createdAt DateTime         @default(now())
+
+  item RecurringItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, date])
+  @@index([userId, date])
+}
+
+/// Ayuno. Solo mayores de 18; nunca a la IA, la entrenadora, el informe ni el .ics.
+model Fast {
+  id            String    @id @default(cuid())
+  userId        String
+  startAt       DateTime
+  endAt         DateTime?
+  targetMinutes Int
+  note          String?
+  createdAt     DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startAt])
+}
+
+/// Horario previsto de ayuno (no arranca solo).
+model FastSchedule {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  /// Días (0 = domingo) en que empieza la ventana
+  weekdays      Int[]
+  /// "HH:mm" de Madrid
+  startTime     String
+  targetMinutes Int
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

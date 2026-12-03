@@ -240,7 +240,10 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
   // v1.7: llaves de acceso (solo nombre y fechas), consentimientos, derechos, rutinas, bienestar (descifrado),
   // fotos y justificantes (solo metadatos: los ficheros cifrados no van en el JSON), plan de comidas,
   // tomas de suplementos, sudoración, trabajos, presupuesto de temporada y cambios de precio
-  const [passkeys, consents, privacyRequests, routines, wellbeing, bodyComposition, injuryPhotos, mealPlan, supplementLogs, sweatTests, assignments, seasonBudgets, receipts, priceChanges] = await Promise.all([
+  const [recurring, fasts, fastSchedule, passkeys, consents, privacyRequests, routines, wellbeing, bodyComposition, injuryPhotos, mealPlan, supplementLogs, sweatTests, assignments, seasonBudgets, receipts, priceChanges] = await Promise.all([
+    prisma.recurringItem.findMany({ where, orderBy: { createdAt: "asc" }, include: { occurrences: { select: { date: true, outcome: true }, orderBy: { date: "asc" } } } }),
+    prisma.fast.findMany({ where, orderBy: { startAt: "asc" }, omit: { userId: true } }),
+    prisma.fastSchedule.findUnique({ where, omit: { userId: true } }),
     prisma.passkey.findMany({ where, select: { name: true, createdAt: true, lastUsedAt: true, backedUp: true } }),
     prisma.consent.findMany({ where, orderBy: { createdAt: "asc" }, omit: { userId: true } }),
     prisma.privacyRequest.findMany({ where, orderBy: { createdAt: "asc" }, omit: { userId: true } }),
@@ -328,7 +331,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       priceChanges,
       categoryRules: categoryRules.map((r) => ({ pattern: r.pattern, category: r.category.name, createdAt: r.createdAt })),
     },
-    nutrition: { ownFoods, entries: macros, goals: nutritionGoals, favorites: mealTemplates, hydration, recipes, shopping, mealPlan: mealPlan.map(({ recipe, ...m }) => ({ ...m, recipeName: recipe.name })), sweatTests },
+    nutrition: { ownFoods, entries: macros, goals: nutritionGoals, favorites: mealTemplates, hydration, recipes, shopping, mealPlan: mealPlan.map(({ recipe, ...m }) => ({ ...m, recipeName: recipe.name })), sweatTests, recurring, fasts, fastSchedule },
     study: { documents: studyDocuments, chatThreads, flashcardDecks, flashcardReviews, classSlots, sessions: studySessions, habits, planBlocks: studyPlanBlocks, grades, assignments, selfTestAttempts, microSessions },
     coach: { reports: coachReports, links: linksOut, sharedReports },
     clubs: { memberships: clubMemberships },

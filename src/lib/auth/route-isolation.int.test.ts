@@ -46,7 +46,7 @@ const TESTED_HERE = [
 const TESTED_ELSEWHERE = [
   /^ai-plan\//, /^ai\/flashcards\//, /^ai\/study\/pack\//, /^account\/passkeys\//, /^finance\/(receipts|transactions|trips)\//,
   /^recovery\/(injuries\/\[id\]\/photos|photos|physio)/, /^training\/(reference-curves|exercises)\//, /^planning\/(manual\/day|plan\/day)/,
-  /^study\/(modules\/\[id\]\/documents|quest-progress|self-test-history|topics)/, /^trash\//, /^safety\/contacts\//, /^clubs\/\[id\]\/(fees|members|events)$/,
+  /^study\/(modules\/\[id\]\/documents|quest-progress|self-test-history|topics)/, /^trash\//, /^safety\/contacts\//, /^clubs\/\[id\]\/(fees|members|events)$/, /^nutrition\/(recurring|fasting)\//, /^nutrition\/(recurring|fasting)\//,
 ];
 /** Sin vínculo con una cuenta (token, lista cerrada, solo ADMIN o gestionada por Auth.js). */
 const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/health\//, /^export\//];
