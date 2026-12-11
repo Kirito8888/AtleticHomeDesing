@@ -42,6 +42,7 @@ Pensada para el móvil y autoalojada en tu propio servidor.
 | Contribuir o probar en local | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | Avisar de un fallo de seguridad | [`SECURITY.md`](SECURITY.md) |
 | Ver qué cambió en cada versión | [`CHANGELOG.md`](CHANGELOG.md) |
+| Seguimiento del atleta (plan v3.7–v3.10) | [`docs/roadmap-atleta.md`](docs/roadmap-atleta.md) (prompts: [`docs/roadmap-atleta-prompts.md`](docs/roadmap-atleta-prompts.md)) |
 
 ## Inicio rápido
 
