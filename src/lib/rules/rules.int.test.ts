@@ -6,7 +6,7 @@ const HAS_DB = Boolean(process.env.DATABASE_URL);
 describe.skipIf(!HAS_DB)("motor de reglas (BD real)", () => {
   let prisma: typeof import("@/lib/prisma").prisma;
   let svc: typeof import("./rules-service");
-  let prefs: typeof import("./prefs-service");
+  let ar: typeof import("./athlete-rules-service");
   let userId: string;
   const TODAY = "2026-11-11";
 
@@ -29,7 +29,7 @@ describe.skipIf(!HAS_DB)("motor de reglas (BD real)", () => {
   beforeAll(async () => {
     prisma = (await import("@/lib/prisma")).prisma;
     svc = await import("./rules-service");
-    prefs = await import("./prefs-service");
+    ar = await import("./athlete-rules-service");
     userId = (await prisma.user.create({ data: { email: `rules-${Date.now()}@test.dev` } })).id;
     await prisma.recoveryMetrics.create({ data: { userId, date: new Date("2026-11-09"), squeezePain: 5 } });
     // 4 semanas de base con 10 lanzamientos; esta semana: competición sin intentos (6) + 8 + un salto (no cuenta).
@@ -44,16 +44,62 @@ describe.skipIf(!HAS_DB)("motor de reglas (BD real)", () => {
     await prisma.user.delete({ where: { id: userId } });
   });
 
-  it("competición sin intentos = 6 y los saltos no cuentan", async () => {
+  it("cuenta nueva: ningún aviso ni tope, aunque los datos los dispararían (v3.7 AT1a)", async () => {
+    expect(await svc.rulesToday(userId, TODAY)).toEqual([]);
+    expect((await svc.throwWeeks(userId, TODAY)).cap).toBeNull();
+    expect(await ar.throwGapHours(userId)).toBeNull();
+  });
+
+  it("competición sin intentos = 6 y los saltos no cuentan; el tope sale de la regla", async () => {
+    await ar.upsertRule(userId, { key: "throw-cap", kind: "throw-cap", enabled: true, params: { ratio: 1.3 } });
     const { weeks, cap } = await svc.throwWeeks(userId, TODAY);
     expect(weeks.map((w) => w.throws)).toEqual([10, 10, 10, 18, 14]);
     expect(cap).toBe(Math.round(12 * 1.3));
+    await ar.deleteRule(userId, "throw-cap");
   });
 
-  it("squeeze alto y 48 h; los umbrales salen de Mis reglas", async () => {
-    expect((await svc.rulesToday(userId, TODAY)).map((a) => a.id).sort()).toEqual(["squeeze", "throw-48h"]);
-    await prefs.updatePrefs(userId, { squeezeMax: 6, throwMinHours: 24 });
+  it("regla sintética activa avisa, desactivada no, y el umbral es el de la regla", async () => {
+    await ar.upsertRule(userId, { key: "zona-a", kind: "pain-check", enabled: true, params: { field: "squeezePain", max: 3, repeat: false } });
+    await ar.upsertRule(userId, { key: "throw-gap", kind: "throw-gap", enabled: true, params: { hours: 48 } });
+    expect((await svc.rulesToday(userId, TODAY)).map((a) => a.id).sort()).toEqual(["throw-gap", "zona-a"]);
+    expect(await ar.throwGapHours(userId)).toBe(48);
+    await ar.setRuleEnabled(userId, "zona-a", false);
+    expect((await svc.rulesToday(userId, TODAY)).map((a) => a.id)).toEqual(["throw-gap"]);
+    await ar.upsertRule(userId, { key: "throw-gap", kind: "throw-gap", enabled: true, params: { hours: 24 } });
     expect(await svc.rulesToday(userId, TODAY)).toEqual([]);
+  });
+
+  it("valida con el catálogo y solo toca reglas propias", async () => {
+    await expect(ar.upsertRule(userId, { key: "x", kind: "throw-gap", enabled: true, params: { hours: 999 } })).rejects.toMatchObject({ status: 400 });
+    await expect(ar.setRuleEnabled(userId, "no-existe", true)).rejects.toMatchObject({ status: 404 });
+    const other = (await prisma.user.create({ data: { email: `rules-other-${Date.now()}@test.dev` } })).id;
+    try {
+      await expect(ar.setRuleEnabled(other, "zona-a", true)).rejects.toMatchObject({ status: 404 });
+      await expect(ar.deleteRule(other, "throw-gap")).rejects.toMatchObject({ status: 404 });
+      expect(await ar.listRules(other)).toEqual([]);
+    } finally {
+      await prisma.user.delete({ where: { id: other } });
+    }
+  });
+
+  it("las reglas salen en la exportación y la restauración las recupera validadas", async () => {
+    const { exportAccount } = await import("@/lib/account/service");
+    const { restoreExport } = await import("@/lib/account/restore");
+    const data = (await exportAccount(userId, { modules: ["training"] })) as { training: { alertRules: Array<{ key: string }> } };
+    expect(data.training.alertRules.map((r) => r.key).sort()).toEqual(["throw-gap", "zona-a"]);
+    const copy = (await prisma.user.create({ data: { email: `rules-copy-${Date.now()}@test.dev` } })).id;
+    try {
+      data.training.alertRules.push({ key: "mala", kind: "throw-gap", enabled: true, params: { hours: -1 } } as never);
+      await restoreExport(copy, data);
+      expect((await ar.listRules(copy)).map((r) => [r.key, r.enabled]).sort()).toEqual([["throw-gap", true], ["zona-a", false]]);
+    } finally {
+      await prisma.user.delete({ where: { id: copy } });
+    }
+  });
+
+  it("una regla guardada con parámetros inválidos (p. ej. editada a mano en la BD) se ignora", async () => {
+    await prisma.athleteRule.create({ data: { userId, key: "rota", kind: "pain-check", enabled: true, params: { field: "squeezePain" } } });
+    expect((await svc.rulesToday(userId, TODAY)).map((a) => a.id)).toEqual([]);
   });
 });
 
@@ -76,6 +122,9 @@ describe.skipIf(!HAS_DB)("motor de reglas · combinadas (BD real)", () => {
     svc = await import("./rules-service");
     userId = (await prisma.user.create({ data: { email: `rules-comb-${Date.now()}@test.dev` } })).id;
     await prisma.athleteProfile.create({ data: { userId, primaryEvent: "decatlon" } });
+    const ar = await import("./athlete-rules-service");
+    await ar.upsertRule(userId, { key: "fast-cap", kind: "sprint-cap", enabled: true, params: { ratio: 1.3 } });
+    await ar.upsertRule(userId, { key: "jump-cap", kind: "jump-cap", enabled: true, params: { ratio: 1.3 } });
     for (const d of ["2026-10-13", "2026-10-20", "2026-10-27", "2026-11-03"]) {
       await series(d, 6); // 600 m
       await jumps(d, 20);

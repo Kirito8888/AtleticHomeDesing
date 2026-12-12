@@ -5,7 +5,8 @@ import { compMealSchema, DEFAULT_COMP_MEALS } from "@/lib/nutrition/kitchen";
 
 /**
  * «Mis reglas»: umbrales y preferencias del usuario (AthleteProfile.prefs).
- * Los valores por defecto son genéricos; ninguno es un dato personal.
+ * Los valores por defecto son genéricos; ninguno es un dato personal. Los umbrales de avisos (v3.7 AT1a)
+ * no tienen valor por defecto: viven en `AthleteRule`.
  */
 /** v3.0 extra · regla de macros: suma (`delta`) o fija (`set`) sobre el objetivo base; null = sin cambio en ese macro. */
 export const macroRuleSchema = z.object({
@@ -41,28 +42,33 @@ export const prefsSchema = z.object({
   kgStep: z.union([z.literal(0.5), z.literal(1), z.literal(1.25), z.literal(2.5)]).default(2.5),
   /** Cambio mínimo para actualizar la RM con una serie de test (5 %). */
   rmTestThreshold: z.number().min(0).max(0.5).default(0.05),
+  /**
+   * v3.7 AT1a · LEGADO. Los umbrales de avisos ya no tienen valor por defecto ni se leen: la fuente es `AthleteRule`
+   * (`lib/rules/catalog.ts`). Solo los usó la migración de datos `20280201080000_v3_7_features` (Puerta 0.2:
+   * los distintos del valor por defecto antiguo pasaron a reglas activas). `null` = sin regla. AT1b los retira del todo.
+   */
   /** Dolor (0-10) a partir del cual saltan los avisos. */
-  squeezeMax: z.number().int().min(0).max(10).default(3),
-  heelMax: z.number().int().min(0).max(10).default(3),
+  squeezeMax: z.number().int().min(0).max(10).nullable().default(null),
+  heelMax: z.number().int().min(0).max(10).nullable().default(null),
   /** Sensaciones al cerrar la sesión: avisar por encima de este dolor. */
-  feelingPainMax: z.number().int().min(0).max(10).default(4),
+  feelingPainMax: z.number().int().min(0).max(10).nullable().default(null),
   /** Peso: aviso si sube ≥ X kg dos semanas seguidas, si cambia ≥ Y kg en el bloque o si baja de un mínimo (opcional). */
-  weightGainWeekKg: z.number().min(0).max(5).default(0.5),
-  weightBlockKg: z.number().min(0).max(10).default(1),
+  weightGainWeekKg: z.number().min(0).max(5).nullable().default(null),
+  weightBlockKg: z.number().min(0).max(10).nullable().default(null),
   weightMinKg: z.number().min(30).max(250).nullable().default(null),
-  bodyFatBlockPts: z.number().min(0).max(20).default(3),
+  bodyFatBlockPts: z.number().min(0).max(20).nullable().default(null),
   /** Lanzamientos: tope semanal = ratio × media de las 4 semanas previas; horas mínimas entre sesiones. */
-  throwCapRatio: z.number().min(1).max(3).default(1.3),
-  throwMinHours: z.number().int().min(0).max(168).default(48),
+  throwCapRatio: z.number().min(1).max(3).nullable().default(null),
+  throwMinHours: z.number().int().min(0).max(168).nullable().default(null),
   /** v2.2 · pista: velocistas, tope semanal de metros en series = ratio × media de 4 semanas; fondistas, subida máxima de km frente a la semana anterior (y km mínimos para que cuente); saltadoras, tope semanal de saltos (ratio). */
-  sprintVolumeRatio: z.number().min(1).max(3).default(1.3),
-  kmRampPct: z.number().min(1).max(100).default(10),
-  kmRampMinKm: z.number().min(0).max(100).default(5),
-  jumpCapRatio: z.number().min(1).max(3).default(1.3),
+  sprintVolumeRatio: z.number().min(1).max(3).nullable().default(null),
+  kmRampPct: z.number().min(1).max(100).nullable().default(null),
+  kmRampMinKm: z.number().min(0).max(100).nullable().default(null),
+  jumpCapRatio: z.number().min(1).max(3).nullable().default(null),
   /** VFC: caída (%) de la media de la semana marcada frente a la referencia. */
-  hrvDropPct: z.number().min(0).max(30).default(3),
+  hrvDropPct: z.number().min(0).max(30).nullable().default(null),
   /** Vídeo contado: % mínimo de lanzamientos correctos antes de avisar (dos semanas seguidas). */
-  videoMinPct: z.number().min(0).max(100).default(50),
+  videoMinPct: z.number().min(0).max(100).nullable().default(null),
   /** Recordatorios push. */
   remindTomorrowHour: z.number().int().min(0).max(23).nullable().default(20),
   remindMondayCheck: z.boolean().default(true),
@@ -91,10 +97,10 @@ export const prefsSchema = z.object({
   seasonGoals: z.array(z.object({ label: z.string().min(1).max(40), markM: z.number().min(0).max(120) })).max(6).default([]),
   // --- v1.5 ---
   /** Monotonía de Foster (media / desviación de la carga diaria de 7 días): aviso por encima. */
-  monotonyMax: z.number().min(1).max(5).default(2),
+  monotonyMax: z.number().min(1).max(5).nullable().default(null),
   /** Sueño: horas objetivo y deuda de 7 días a partir de la que se avisa. */
   sleepTargetH: z.number().min(5).max(12).default(8),
-  sleepDebtMaxH: z.number().min(1).max(30).default(5),
+  sleepDebtMaxH: z.number().min(1).max(30).nullable().default(null),
   /** Hidratación: ml por kg de peso, extra en días con sesión y en días de calor (≥ hotTempC). */
   waterMlPerKg: z.number().int().min(20).max(60).default(35),
   waterSessionExtraMl: z.number().int().min(0).max(3000).default(500),

@@ -47,9 +47,11 @@ describe("tendencias de meses", () => {
   it("molestias: más días por encima de tus umbrales que antes", () => {
     const checks = [...month("2026-08", 8, 100), ...month("2026-09", 8, 100), ...month("2026-10", 8, 100)];
     const feelings: TrendFeeling[] = [1, 2, 3, 4, 5].map((d) => ({ date: day("2026-10", d), pain: 6 }));
-    const alerts = trendAlerts(monthlyTrends({ today: TODAY, prefs, checks, sessions: [], feelings, hrvWeeks: [] }), prefs);
+    const alerts = trendAlerts(monthlyTrends({ today: TODAY, prefs, painLimits: { feeling: 4 }, checks, sessions: [], feelings, hrvWeeks: [] }), prefs);
     expect(alerts.map((a) => a.id)).toEqual(["trend-pain"]);
     expect(alerts[0].cause).toContain("5 días con molestia");
+    // v3.7 AT1a: sin regla de dolor activa, las molestias no cuentan (sin valor por defecto)
+    expect(trendAlerts(monthlyTrends({ today: TODAY, prefs, checks, sessions: [], feelings, hrvWeeks: [] }), prefs)).toEqual([]);
   });
 
   it("los umbrales son los de «Mis reglas»", () => {

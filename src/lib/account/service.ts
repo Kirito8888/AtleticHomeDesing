@@ -295,6 +295,8 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
   const commentsOut = sessionComments.map((c) => ({ id: c.id, sessionId: c.sessionId, createdAt: c.createdAt, writtenByMe: c.authorId === userId, aboutMe: c.athleteId === userId, ...(c.authorId === userId ? { body: c.body } : {}) }));
   // Vínculos con entrenadoras o atletas: mi papel, estado, permisos y fechas; sin nombre ni correo de la otra persona
   const linksOut = coachLinks.map((l) => ({ id: l.id, status: l.status, canPlan: l.canPlan, scopes: l.scopes, createdAt: l.createdAt, acceptedAt: l.acceptedAt, myRole: l.coachId === userId ? "COACH" : "ATHLETE" }));
+  // v3.7 AT1a · reglas de aviso propias (umbrales y mensajes que escribió la usuaria)
+  const alertRules = await prisma.athleteRule.findMany({ where, orderBy: { createdAt: "asc" }, select: { key: true, kind: true, enabled: true, params: true, message: true, createdAt: true, updatedAt: true } });
   const full = {
     exportedAt: new Date().toISOString(),
     format: "lifeos-export/2",
@@ -317,6 +319,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       weekTemplates,
       prehabRoutines,
       routines,
+      alertRules,
     },
     recovery: { metrics: recoveryMetrics, injuries, returnProtocols, menstrualCycle: cycle, womenHealth: women ? { settings: women.settings, logs: women.logs } : null,
       bodyMeasures,

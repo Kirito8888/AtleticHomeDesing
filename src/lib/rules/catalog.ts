@@ -1,0 +1,160 @@
+import { z } from "zod";
+
+/**
+ * v3.7 AT1a · Catálogo de TIPOS de regla de aviso (puro, sin BD).
+ *
+ * Regla del documento: **ningún tipo trae valor por defecto**. Cada regla de la usuaria (`AthleteRule`)
+ * guarda sus propios `params`, validados aquí; sin regla activa no se evalúa nada (ni avisa ni bloquea).
+ * Nada personal en este fichero: ni cifras, ni zonas propias, ni textos de pauta ligados a una lesión
+ * (`src/lib/rules/catalog.test.ts` falla si un tipo trae un número o un `default`).
+ */
+
+/** Controles diarios de dolor 0-10 que ya existen como columnas de `RecoveryMetrics` (AT5 los hará zonas genéricas). */
+export const PAIN_FIELDS = ["squeezePain", "heelPain"] as const;
+/** Síntomas sí/no de `RecoveryMetrics`. */
+export const SYMPTOM_FIELDS = ["elbowSymptoms"] as const;
+/** Focos técnicos contados en vídeo (`TechnicalSession.videoElbowOk|videoHeadOk`). */
+export const VIDEO_FOCUS = ["elbow", "head"] as const;
+
+/** Nombre en pantalla de cada campo (el de la interfaz actual; la regla puede llevar `label` propia). */
+export const FIELD_LABEL: Record<(typeof PAIN_FIELDS)[number] | (typeof SYMPTOM_FIELDS)[number], string> = {
+  squeezePain: "Squeeze",
+  heelPain: "Talón",
+  elbowSymptoms: "Codo",
+};
+export const VIDEO_LABEL: Record<(typeof VIDEO_FOCUS)[number], string> = {
+  elbow: "el codo estirado al apoyar",
+  head: "la cabeza estable en los cruces",
+};
+
+/**
+ * Quién puede ver el aviso además de la dueña:
+ * - `pain`: dolor o síntomas (art. 9) → solo con `RECOVERY` + consentimiento `COACH_RECOVERY`.
+ * - `recovery`: peso, grasa, VFC, sueño, vuelta tras lesión → `RECOVERY` (que ya exige `COACH_RECOVERY`).
+ * - `load`: carga y técnica → `LOAD`.
+ */
+export type RuleScope = "pain" | "recovery" | "load";
+
+const label = z.string().trim().min(1).max(40).optional();
+const int010 = z.number().int().min(0).max(10);
+
+export const RULE_KINDS = {
+  "pain-check": {
+    title: "Dolor en un control diario",
+    scope: "pain",
+    params: z.object({ field: z.enum(PAIN_FIELDS), max: int010, repeat: z.boolean(), label }).strict(),
+  },
+  "symptom-check": {
+    title: "Síntomas sí/no en un control diario",
+    scope: "pain",
+    params: z.object({ field: z.enum(SYMPTOM_FIELDS), label }).strict(),
+  },
+  "feeling-pain": {
+    title: "Molestia anotada al cerrar una sesión",
+    scope: "pain",
+    params: z.object({ max: int010 }).strict(),
+  },
+  "weight-gain": {
+    title: "Peso subiendo dos semanas seguidas",
+    scope: "recovery",
+    params: z.object({ kg: z.number().min(0).max(5) }).strict(),
+  },
+  "weight-change": {
+    title: "Cambio de peso en un mes",
+    scope: "recovery",
+    params: z.object({ kg: z.number().min(0).max(10) }).strict(),
+  },
+  "weight-min": {
+    title: "Peso por debajo de un mínimo",
+    scope: "recovery",
+    params: z.object({ kg: z.number().min(30).max(250) }).strict(),
+  },
+  "fat-change": {
+    title: "Cambio del % de grasa en un mes",
+    scope: "recovery",
+    params: z.object({ pts: z.number().min(0).max(20) }).strict(),
+  },
+  "hrv-drop": {
+    title: "Caída de la VFC en semana marcada",
+    scope: "recovery",
+    params: z.object({ pct: z.number().min(0).max(30) }).strict(),
+  },
+  "throw-cap": {
+    title: "Tope semanal de lanzamientos (× media de 4 semanas)",
+    scope: "load",
+    params: z.object({ ratio: z.number().min(1).max(3) }).strict(),
+  },
+  "throw-gap": {
+    title: "Horas mínimas entre sesiones de lanzamiento",
+    scope: "load",
+    params: z.object({ hours: z.number().int().min(0).max(168) }).strict(),
+  },
+  "sprint-cap": {
+    title: "Tope semanal de metros en series (× media de 4 semanas)",
+    scope: "load",
+    params: z.object({ ratio: z.number().min(1).max(3) }).strict(),
+  },
+  "jump-cap": {
+    title: "Tope semanal de saltos (× media de 4 semanas)",
+    scope: "load",
+    params: z.object({ ratio: z.number().min(1).max(3) }).strict(),
+  },
+  "km-ramp": {
+    title: "Subida de kilómetros frente a la semana anterior",
+    scope: "load",
+    params: z.object({ pct: z.number().min(1).max(100), minKm: z.number().min(0).max(100) }).strict(),
+  },
+  monotony: {
+    title: "Monotonía de Foster (7 días)",
+    scope: "load",
+    params: z.object({ max: z.number().min(1).max(5) }).strict(),
+  },
+  "sleep-debt": {
+    title: "Deuda de sueño (7 días)",
+    scope: "recovery",
+    params: z.object({ targetH: z.number().min(5).max(12), maxH: z.number().min(1).max(30) }).strict(),
+  },
+  "video-check": {
+    title: "Vídeo contado: % correcto dos semanas seguidas",
+    scope: "load",
+    params: z.object({ focus: z.enum(VIDEO_FOCUS), pct: z.number().min(0).max(100) }).strict(),
+  },
+} as const satisfies Record<string, { title: string; scope: RuleScope; params: z.ZodType }>;
+
+export type RuleKind = keyof typeof RULE_KINDS;
+export type RuleParams<K extends RuleKind> = z.infer<(typeof RULE_KINDS)[K]["params"]>;
+export const RULE_KIND_LIST = Object.keys(RULE_KINDS) as RuleKind[];
+
+/** Clave de la regla (única por usuaria; es también el id del aviso). */
+export const ruleKeySchema = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/);
+
+/** Regla ya validada y lista para el motor. */
+export type ActiveRule = { [K in RuleKind]: { key: string; kind: K; params: RuleParams<K>; message: string | null } }[RuleKind];
+
+/** Valida una regla guardada (tipo + parámetros). `null` si el tipo no existe o los parámetros no valen: esa regla no se evalúa. */
+export function parseRule(row: { key: string; kind: string; params: unknown; message?: string | null }): ActiveRule | null {
+  if (!(row.kind in RULE_KINDS) || !ruleKeySchema.safeParse(row.key).success) return null;
+  const kind = row.kind as RuleKind;
+  const p = RULE_KINDS[kind].params.safeParse(row.params);
+  if (!p.success) return null;
+  const message = row.message?.trim() ? row.message.trim().slice(0, 500) : null;
+  return { key: row.key, kind, params: p.data, message } as ActiveRule;
+}
+
+/** Entrada de alta/edición de una regla (la usará la UI de AT1b; hoy, el servicio y los tests). */
+export const ruleInputSchema = z
+  .object({
+    key: ruleKeySchema,
+    kind: z.enum(RULE_KIND_LIST as [RuleKind, ...RuleKind[]]),
+    enabled: z.boolean(),
+    params: z.unknown(),
+    message: z.string().trim().max(500).nullable().optional(),
+  })
+  .superRefine((v, ctx) => {
+    const r = RULE_KINDS[v.kind].params.safeParse(v.params);
+    if (!r.success) ctx.addIssue({ code: "custom", path: ["params"], message: `Parámetros no válidos para «${RULE_KINDS[v.kind].title}»` });
+  });
+export type RuleInput = z.infer<typeof ruleInputSchema>;
+
+/** Ámbito de visibilidad de un tipo. */
+export const scopeOf = (kind: RuleKind): RuleScope => RULE_KINDS[kind].scope;

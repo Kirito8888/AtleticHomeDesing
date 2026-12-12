@@ -1,6 +1,7 @@
 // E2E de la v1.4 en un móvil de 390 px (app con ALLOW_REGISTRATION=true y LIFEOS_FAKE_AI=1:
 // la CI no tiene clave de Gemini, así que el plan lo genera un simulador determinista).
 //   BASE_URL=http://localhost:3000 npm run e2e:v14
+import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 
 import { zipSync } from "fflate";
@@ -42,7 +43,8 @@ const next = () => page.getByRole("button", { name: "Siguiente" }).click();
 // 1. Registro y perfil de mujer
 await go(B + "/register");
 await page.fill("#name", "Atleta Prueba");
-await page.fill("#email", `v14${Date.now()}@test.dev`);
+const EMAIL = `v14${Date.now()}@test.dev`;
+await page.fill("#email", EMAIL);
 await page.fill("#password", "contraseña-segura-1");
 await page.check("input[name=terms]");
 await Promise.all([page.waitForURL(/\/settings\?welcome=1/), page.click("button[type=submit]")]);
@@ -168,7 +170,10 @@ await page.getByText("Sentadilla frontal").first().waitFor();
 await shot("06-registered");
 log("registrar desde el plan con kg precargados, como sesión mixta");
 
-// 6. Bloque B: control rápido → aviso en Inicio → «Mis reglas» lo ajusta
+// 6. Bloque B: control rápido → (v3.7 AT1a) sin regla no hay aviso; con una regla sintética activa sí; desactivada, no
+const dbUrl = (process.env.DATABASE_URL ?? "").replace(/\?.*/, "");
+const psql = (sql: string) => execFileSync("psql", [dbUrl, "-Atqc", sql], { encoding: "utf8" }).trim();
+const me = psql(`select id from "User" where email='${EMAIL}'`);
 await go(B + "/recovery");
 await page.getByText("Control rápido").click();
 await radio("Squeeze", "5").click();
@@ -176,19 +181,21 @@ await radio("Codo", "No").click();
 await page.getByRole("button", { name: "Guardar y calcular readiness" }).click();
 await toast(/Readiness|Guardado/);
 await go(B + "/");
+if (await page.getByText("Squeeze 5/10").count()) errors.push("reglas: una cuenta nueva recibe un aviso sin regla configurada");
+psql(`insert into "AthleteRule"(id,"userId",key,kind,enabled,params,"updatedAt") values ('v14r${Date.now()}','${me}','zona-a','pain-check',true,'{"field":"squeezePain","max":3,"repeat":false}',now())`);
+await go(B + "/");
 await page.getByLabel("Avisos de mis reglas").getByText("Squeeze 5/10").waitFor();
 await shot("07-rule-alert");
 await noOverflow("inicio con avisos");
-await go(B + "/settings#mis-reglas");
-await page.getByRole("textbox", { name: "Squeeze: avisar por encima de", exact: true }).fill("6");
-await page.getByRole("button", { name: "Guardar mis reglas" }).click();
-await toast(/Reglas guardadas/);
+psql(`update "AthleteRule" set enabled=false where "userId"='${me}' and key='zona-a'`);
 await go(B + "/");
-if (await page.getByText("Squeeze 5/10").count()) errors.push("mis reglas: el aviso del squeeze sigue tras subir el umbral a 6");
+if (await page.getByText("Squeeze 5/10").count()) errors.push("reglas: el aviso sigue con la regla desactivada");
+// Molestias al cerrar la sesión (paso 8): regla sintética activa
+psql(`insert into "AthleteRule"(id,"userId",key,kind,enabled,params,"updatedAt") values ('v14f${Date.now()}','${me}','feeling','feeling-pain',true,'{"max":4}',now())`);
 await go(B + "/training/performance");
 await page.getByRole("heading", { name: /los 3 mejores por implemento/ }).waitFor();
 await noOverflow("rendimiento");
-log("control rápido, aviso, mis reglas y rendimiento");
+log("control rápido: sin regla nada, regla activa avisa, desactivada no; rendimiento");
 
 // 7. Bloque C: modo competición (checklist + hoja de intentos), temporada y calendario .ics
 const madrid = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());

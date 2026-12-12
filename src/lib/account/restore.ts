@@ -8,6 +8,7 @@ import { logCycleDay, saveCycleSettings } from "@/lib/health/cycle-service";
 import { saveBodyComposition } from "@/lib/health/isak-service";
 import { addHealthLog, saveWomenSettings } from "@/lib/health/women-service";
 import { prisma } from "@/lib/prisma";
+import { upsertRule } from "@/lib/rules/athlete-rules-service";
 import { prefsSchema } from "@/lib/rules/prefs";
 import { EVENTS } from "@/lib/training/disciplines";
 import { profileSchema } from "@/lib/training/profile-schema";
@@ -88,6 +89,16 @@ export async function restoreExport(userId: string, data: unknown) {
       await prisma.athleteProfile.upsert({ where: { userId }, create: { userId, ...profile }, update: profile });
       add("perfil");
     } else skipped.push("perfil de atleta");
+  }
+
+  // v3.7 AT1a · reglas de aviso: se validan otra vez con el catálogo; las inválidas se saltan
+  for (const r of arr(get(data, "training", "alertRules"))) {
+    try {
+      await upsertRule(userId, pick(r, { key: "key", kind: "kind", enabled: "enabled", params: "params", message: "message" }));
+      add("reglas de aviso");
+    } catch {
+      skipped.push("regla de aviso no válida");
+    }
   }
 
   // Umbrales (antes de las sesiones: el TSS de cada fecha los usa)

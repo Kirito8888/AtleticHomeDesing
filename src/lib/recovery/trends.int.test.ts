@@ -21,7 +21,10 @@ describe.skipIf(!HAS_DB)("tendencias y semanas de VFC (BD real)", () => {
     trends = await import("./trends-service");
     a = (await prisma.user.create({ data: { email: `trend-a-${stamp}@test.dev` } })).id;
     b = (await prisma.user.create({ data: { email: `trend-b-${stamp}@test.dev` } })).id;
+    const ar = await import("@/lib/rules/athlete-rules-service");
     for (const u of [a, b]) {
+      // v3.7 AT1a: el aviso de VFC solo existe con una regla activa (umbral sintético)
+      await ar.upsertRule(u, { key: "hrv", kind: "hrv-drop", enabled: true, params: { pct: 3 } });
       await hrv(u, "2026-10-26", 100);
       await hrv(u, "2026-11-02", 100);
       await hrv(u, "2026-11-09", 90); // −10 %

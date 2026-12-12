@@ -19,6 +19,9 @@ import { getPrefs } from "@/lib/rules/prefs-service";
 import { getPerformanceSeries } from "@/lib/training/service";
 
 /** Todo lo que necesita el panel de inicio, en paralelo. */
+/** Tipos de regla que no aplican en embarazo o posparto (peso, grasa y lanzamientos). */
+const PAUSED_IN_PREGNANCY = new Set<string>(["weight-gain", "weight-change", "weight-min", "fat-change", "throw-cap", "throw-gap"]);
+
 export async function getDashboard(userId: string) {
   const now = today();
   const day = toIsoDay(now);
@@ -54,7 +57,7 @@ export async function getDashboard(userId: string) {
     equipmentAlertsToday(userId, day),
   ]);
   // En embarazo o posparto no aplican los avisos de peso, grasa ni tope de lanzamientos.
-  const ruleAlerts = women && women.mode !== "NONE" ? allRuleAlerts.filter((a) => !/^(weight|fat|throw)/.test(a.id)) : allRuleAlerts;
+  const ruleAlerts = women && women.mode !== "NONE" ? allRuleAlerts.filter((a) => !PAUSED_IN_PREGNANCY.has(a.kind)) : allRuleAlerts;
   const rank = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as const;
   // Versión suave sugerida para la sesión planificada de hoy (síntomas o ciclo; cálculo local).
   const planned = sessions.filter((s) => s.status === "PLANNED").map((s) => s.id);
