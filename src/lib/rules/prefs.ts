@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { throwCountConfigSchema } from "@/lib/training/throw-count";
+
 import { DEFAULT_FLOORS } from "@/lib/nutrition/macro-plan-shared";
 import { compMealSchema, DEFAULT_COMP_MEALS } from "@/lib/nutrition/kitchen";
 
@@ -49,6 +51,11 @@ export const prefsSchema = z.object({
    */
   /** AT1b · cuándo cerró el aviso único «Tus avisos ahora son reglas» (no es un umbral). */
   rulesNoticeSeenAt: z.string().max(40).nullable().default(null),
+  /**
+   * v3.7 AT3 · Puerta 0.7: qué cuenta como lanzamiento (tipos y pesos que no cuentan). Sin valor de partida:
+   * `null` = sin configurar → los topes `throw-cap-session`/`throw-cap-week` no se evalúan (`lib/training/throw-count.ts`).
+   */
+  throwCount: throwCountConfigSchema.nullable().default(null),
   /** Dolor (0-10) a partir del cual saltan los avisos. */
   squeezeMax: z.number().int().min(0).max(10).nullable().default(null),
   heelMax: z.number().int().min(0).max(10).nullable().default(null),

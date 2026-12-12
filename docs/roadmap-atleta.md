@@ -111,7 +111,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Esquema de importación (rechaza claves desconocidas, rangos imposibles); ida y vuelta exportar → importar = mismas reglas; otra cuenta 404; E2E nueva `e2e:reglas` (390 px) |
   | Terminado = | En 390 px creo una regla, la desactivo, exporto, borro y reimporto el JSON y vuelvo a tenerla igual; un JSON con un campo de otra versión se rechaza con un mensaje claro |
 
-- [ ] **AT3 · Conteo real de lanzamientos (esquema; Opus).**
+- [x] **AT3 · Conteo real de lanzamientos (esquema; Opus).** Hecho el 12/12/2026 (ver `docs/estado.md`).
   | | |
   |---|---|
   | Tareas | 1) `TechnicalAttempt.kind` (completo, aproximación, desde parado, calentamiento…) e `implementWeightG` por intento (opcional; si falta, el de la sesión), más un recuento rápido por tipo en la sesión para quien no anota intento a intento. 2) Una sola función `countThrows(session, prefs)` (pura) que sustituye a las dos `COMPETITION_THROWS` (`rules-service.ts`, `equipment-service.ts`) y aplica **qué cuenta** según la configuración (Puerta 0.7; sin configurar = no hay tope). 3) Tope por sesión y semanal como reglas de AT1 (tipo `throw-cap-session`, `throw-cap-week`), semana lunes-domingo con el día de `Europe/Madrid` (test en el cambio de hora). 4) Vista semanal (`throwWeeks`) con el desglose por tipo |

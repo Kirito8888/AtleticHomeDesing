@@ -5,29 +5,32 @@ import { today, toIsoDay } from "@/lib/dates";
 import { formatNum, TECHNICAL_EVENT_LABEL } from "@/lib/format";
 import { bestTimesByDistance, formatSeconds } from "@/lib/training/disciplines";
 import { prisma } from "@/lib/prisma";
+import { getPrefs } from "@/lib/rules/prefs-service";
 import { compareSeasons } from "@/lib/training/seasons";
+import { countThrows, readThrowConfig } from "@/lib/training/throw-count";
 
 export const metadata = { title: "Temporadas · Atlenza" };
 
-const COMPETITION_THROWS = 6;
 /** Últimas temporadas que se comparan (acota la consulta). */
 const SEASONS_SHOWN = 6;
 
 export default async function SeasonsPage() {
   const user = await pageUser();
-  const [sessions, injuries] = await Promise.all([
+  const [sessions, injuries, prefs] = await Promise.all([
     prisma.trainingSession.findMany({
       where: { userId: user.id, status: "COMPLETED", date: { gte: new Date(Date.UTC(new Date().getUTCFullYear() - SEASONS_SHOWN + 1, 0, 1)) } },
-      select: { date: true, sessionRpe: true, durationSec: true, track: { select: { modality: true, intervals: { select: { distanceM: true, timeSec: true } } } }, technical: { select: { event: true, implementWeightG: true, bestMarkM: true, isCompetition: true, _count: { select: { attempts: true } } } } },
+      select: { date: true, sessionRpe: true, durationSec: true, track: { select: { modality: true, intervals: { select: { distanceM: true, timeSec: true } } } }, technical: { select: { event: true, implementWeightG: true, bestMarkM: true, isCompetition: true, quickCounts: true, attempts: { select: { kind: true, implementWeightG: true } } } } },
     }),
     prisma.injury.findMany({ where: { userId: user.id }, select: { startedOn: true, resolvedOn: true } }),
+    getPrefs(user.id),
   ]);
+  const config = readThrowConfig(prefs.throwCount);
   const seasons = compareSeasons(
     sessions.map((s) => ({
       date: toIsoDay(s.date),
       sessionRpe: s.sessionRpe,
       durationSec: s.durationSec,
-      throws: s.technical ? s.technical._count.attempts || (s.technical.isCompetition ? COMPETITION_THROWS : 0) : 0,
+      throws: s.technical ? countThrows(s.technical, config).total : 0,
       marks: s.track && ["SPRINT", "HURDLES", "RUN"].includes(s.track.modality) ? bestTimesByDistance(s.track.intervals).map((b) => ({ key: `track|${b.distanceM}`, markM: b.timeSec, higherIsBetter: false })) : [],
       best: s.technical?.bestMarkM ? { key: `${s.technical.event}|${s.technical.implementWeightG ?? ""}`, markM: s.technical.bestMarkM } : null,
     })),

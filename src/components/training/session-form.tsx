@@ -10,7 +10,7 @@ import { RestTimer } from "@/components/training/rest-timer";
 import { type AutoregContext, blocksToSets, StrengthLogger, type ExerciseBlock, type ExerciseOption } from "@/components/training/strength-logger";
 import { type FeelingValue, FeelingsPicker } from "@/components/training/feelings-picker";
 import { FATIGUE_ZONES, type FatigueZone } from "@/lib/training/zone-fatigue";
-import { IMPLEMENTS, initialTechnical, TechnicalLogger, technicalPayload, type TechnicalState } from "@/components/training/technical-logger";
+import { hasTechnicalData, IMPLEMENTS, initialTechnical, TechnicalLogger, technicalPayload, type TechnicalState } from "@/components/training/technical-logger";
 import { initialTrack, TrackLogger, trackPayload, type TrackState } from "@/components/training/track-logger";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -212,12 +212,12 @@ export function SessionForm({
       const sets = blocksToSets(blocks);
       const t = trackPayload(track);
       const hasTrack = t.distanceM != null || t.movingTimeSec != null || t.intervals.length > 0;
-      if (!sets.length && !technical.attempts.length && !hasTrack && !planned) return "Añade algo de fuerza, técnica o pista";
+      if (!sets.length && !hasTechnicalData(technical) && !hasTrack && !planned) return "Añade algo de fuerza, técnica o pista";
       return {
         ...common,
         type: "MIXED",
         strength: sets.length ? { bodyWeightKg, sets } : null,
-        technical: technical.attempts.length ? technicalPayload(technical) : null,
+        technical: hasTechnicalData(technical) ? technicalPayload(technical) : null,
         track: hasTrack ? t : null,
       };
     }
@@ -227,7 +227,7 @@ export function SessionForm({
       return { ...common, type, discipline: "STRENGTH", strength: { bodyWeightKg, sets } };
     }
     if (type === "TECHNICAL") {
-      if (!technical.attempts.length && !planned) return "Añade al menos un intento";
+      if (!hasTechnicalData(technical) && !planned) return "Añade al menos un intento o un recuento rápido";
       return { ...common, type, discipline: technical.event.includes("JUMP") || technical.event === "POLE_VAULT" ? "JUMPS" : "THROWS", technical: technicalPayload(technical) };
     }
     return { ...common, type, discipline: disciplineForTrack(track.modality, eventDefaults?.profileDiscipline), track: trackPayload(track) };

@@ -1,6 +1,7 @@
 import { sleepDebt } from "@/lib/recovery/wellness";
 import type { Family } from "@/lib/training/disciplines";
 import { fosterWeek } from "@/lib/training/load-metrics";
+import { type CapRule, type ThrowCount, throwCapHits } from "@/lib/training/throw-count";
 
 import type { ActiveRule, RuleKind, RuleScope } from "./catalog";
 import { FIELD_LABEL, scopeOf, VIDEO_LABEL } from "./catalog";
@@ -21,7 +22,8 @@ export type DayCheck = {
   hrvRmssdMs: number | null;
   sleepHours?: number | null;
 };
-export type ThrowSession = { date: string; throws: number; videoTotal: number | null; videoElbowOk: number | null; videoHeadOk: number | null };
+/** `throws` = lo que cuenta (`countThrows`); `count` (AT3) trae el desglose para los topes por sesión y semana. */
+export type ThrowSession = { date: string; throws: number; videoTotal: number | null; videoElbowOk: number | null; videoHeadOk: number | null; id?: string; order?: number; count?: ThrowCount };
 /** v2.2 · carga de pista/saltos de una sesión: metros en series (velocidad/vallas), km de carrera y saltos. */
 export type TrackLoad = { date: string; fastM: number; runKm: number; jumps: number };
 /** Molestia anotada al cerrar una sesión. */
@@ -104,6 +106,8 @@ export function evaluateRules(input: {
   /** v2.2 · familia de la prueba y su carga: sin ellas (o con familia `throws`/`other`) no hay reglas de pista. */
   family?: Family;
   trackLoads?: TrackLoad[];
+  /** v3.7 AT3 · la usuaria configuró «qué cuenta» (Puerta 0.7): sin eso los topes por sesión y semana no se evalúan. */
+  throwConfigured?: boolean;
 }): RuleAlert[] {
   const { today, checks } = input;
   const alerts: RuleAlert[] = [];
@@ -219,6 +223,21 @@ export function evaluateRules(input: {
       push(r, { id: r.key, level: "warn", title: `Lanzamientos: ${now.throws} esta semana (tope ${cap})`, publicTitle: "Lanzamientos por encima del tope semanal", message: `Superas ${r.params.ratio} × la media de las 4 semanas anteriores. Corta aquí la semana.` });
     } else if (!input.returnProtocol && wt.slice(-3, -1).every((w) => w.throws === 0) && wt.slice(0, -1).some((w) => w.throws > 0)) {
       push(r, { id: `${r.key}-return`, level: "info", title: "Vuelta a lanzar", publicTitle: "Vuelta a lanzar tras parar", message: "Tras 2 semanas o más sin lanzar, el tope no sirve: vuelve a subir de forma progresiva según tu plan." }, false);
+    }
+  }
+  // AT3 · topes absolutos por sesión y por semana (lunes-domingo, día de Madrid): solo con «qué cuenta» configurado
+  const capRules = input.rules.filter((r): r is Extract<ActiveRule, { kind: "throw-cap-session" | "throw-cap-week" }> => r.kind === "throw-cap-session" || r.kind === "throw-cap-week");
+  if (capRules.length && input.throwConfigured) {
+    const week = input.throws.filter((s) => s.count && weekOf(s.date) === thisWeek && days(today, s.date) >= 0).map((s) => ({ id: s.id, date: s.date, order: s.order, count: s.count! }));
+    const hits = throwCapHits(week, capRules as CapRule[], true);
+    for (const r of capRules) {
+      const h = hits.filter((x) => x.key === r.key).at(-1);
+      if (!h) continue;
+      if (r.kind === "throw-cap-session") {
+        push(r, { id: r.key, level: "warn", title: `Sesión del ${h.date}: ${h.value} lanzamientos (tope ${h.max})`, publicTitle: "Una sesión por encima de su tope de lanzamientos", message: "Esa sesión pasó de tu tope por sesión. Ajusta las siguientes según tu plan." });
+      } else {
+        push(r, { id: r.key, level: "warn", title: `Lanzamientos: ${h.value} esta semana (tope ${h.max})`, publicTitle: "Lanzamientos por encima del tope semanal", message: "Has pasado tu tope semanal. Corta aquí los lanzamientos de la semana." });
+      }
     }
   }
   const throwDays = [...new Set(input.throws.filter((s) => s.throws > 0 && days(today, s.date) >= 0).map((s) => s.date))].sort().reverse();

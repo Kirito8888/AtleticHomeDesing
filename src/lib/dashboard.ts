@@ -20,7 +20,7 @@ import { getPerformanceSeries } from "@/lib/training/service";
 
 /** Todo lo que necesita el panel de inicio, en paralelo. */
 /** Tipos de regla que no aplican en embarazo o posparto (peso, grasa y lanzamientos). */
-const PAUSED_IN_PREGNANCY = new Set<string>(["weight-gain", "weight-change", "weight-min", "fat-change", "throw-cap", "throw-gap"]);
+const PAUSED_IN_PREGNANCY = new Set<string>(["weight-gain", "weight-change", "weight-min", "fat-change", "throw-cap", "throw-cap-session", "throw-cap-week", "throw-gap"]);
 
 export async function getDashboard(userId: string) {
   const now = today();

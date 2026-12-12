@@ -21,6 +21,7 @@
     "user": "tsx prisma/scripts/user-admin.ts",
     "ref:import": "tsx scripts/nutrition/import-reference.mts",
     "e2e:reglas": "tsx e2e/reglas.mts",
+    "e2e:lanzamientos": "tsx e2e/lanzamientos.mts",
     "e2e:referencia": "tsx e2e/referencia.mts",
     "a11y:contrast": "tsx scripts/a11y/contrast.mts",
     "e2e": "node e2e/smoke.mjs",

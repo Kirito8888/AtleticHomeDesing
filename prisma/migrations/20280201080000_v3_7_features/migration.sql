@@ -1,4 +1,14 @@
--- solo añade la tabla AthleteRule (+ reglas activas desde los umbrales cambiados a mano)
+-- añade la tabla AthleteRule (AT1a) y el conteo de lanzamientos por tipo (AT3: ThrowKind, TechnicalAttempt.kind|implementWeightG, TechnicalSession.quickCounts) (+ reglas activas desde los umbrales cambiados a mano)
+-- CreateEnum
+CREATE TYPE "ThrowKind" AS ENUM ('FULL', 'APPROACH', 'STANDING', 'WARMUP', 'DRILL');
+
+-- AlterTable
+ALTER TABLE "TechnicalAttempt" ADD COLUMN     "implementWeightG" INTEGER,
+ADD COLUMN     "kind" "ThrowKind";
+
+-- AlterTable
+ALTER TABLE "TechnicalSession" ADD COLUMN     "quickCounts" JSONB;
+
 -- CreateTable
 CREATE TABLE "AthleteRule" (
     "id" TEXT NOT NULL,
