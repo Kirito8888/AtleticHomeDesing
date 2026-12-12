@@ -75,6 +75,7 @@
   profesional y E4–E10. Arreglos y seguridad sí. **E11 sigue siendo obligatorio antes de cargar fichas reales.**
 
 ## Puerta 0 · decisiones de la usuaria (antes de AT1)
+**Resuelta el 11/12/2026: la usuaria aprueba las siete decisiones tal como están propuestas en la tabla** (0.1 expresamente; 0.2–0.7 con «Sí» a la lista). **0.2:** vale la propuesta original (solo se migran los umbrales cambiados a mano). Queda como alternativa no elegida: dejar el resto como reglas desactivadas pero visibles, con un contador «N reglas sin activar»; reabrir si AT1a muestra que se pierden avisos sin notarlo.
 | # | Decisión | Valor por defecto propuesto | Bloquea | Confianza |
 |---|---|---|---|---|
 | 0.1 | Congelar Finanzas, Estudio, Clubes, Nutrición profesional y E4–E10 hasta cerrar v3.9 | **Sí.** E11 no se congela | Todo | [Suponiendo] |
