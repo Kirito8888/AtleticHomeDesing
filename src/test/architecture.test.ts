@@ -216,3 +216,13 @@ describe("v3.7 AT1a · reglas sin valores por defecto", () => {
     expect(code).not.toMatch(/aductor|talón|codo|cruces por|72 h|12 lanzamientos|7 por semana|desde parado|fisioterapeuta/i);
   });
 });
+
+describe("v3.7 AT1b · private/ lo sube la usuaria, el servidor nunca lo lee", () => {
+  it("nada en src/ ni scripts de servidor abre private/ (y .gitignore lo ignora)", () => {
+    const bad = listSources("src").filter((f) => /["'`]\.?\/?private\//.test(readFileSync(f, "utf8")) && !f.endsWith("architecture.test.ts"));
+    expect(bad).toEqual([]);
+    const gi = readFileSync(".gitignore", "utf8").split("\n");
+    expect(gi).toContain("private/");
+    expect(gi).toContain("private/*.json");
+  });
+});

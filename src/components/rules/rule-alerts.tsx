@@ -8,7 +8,7 @@ export function RuleAlerts({
   alerts,
   className,
   label = "Avisos de mis reglas",
-  link = { href: "/settings#mis-reglas", text: "Ajustar mis reglas" },
+  link = { href: "/settings/reglas", text: "Ajustar mis reglas" },
 }: {
   alerts: Alert[];
   className?: string;

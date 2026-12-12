@@ -395,8 +395,11 @@ export default async function SettingsPage({
           <Section
             id="mis-reglas"
             title="Mis reglas"
-            description="Redondeo de los kg, semáforo del día y tendencias. Los avisos son reglas propias, sin valores por defecto. Son pautas de prudencia, no diagnósticos."
+            description="Redondeo de los kg, semáforo del día y tendencias. Los avisos son reglas propias, sin valores por defecto: se editan en «Mis reglas de aviso». Son pautas de prudencia, no diagnósticos."
           >
+            <a href="/settings/reglas" className="mb-3 inline-flex min-h-11 items-center text-sm underline underline-offset-2">
+              Mis reglas de aviso (crear, activar, importar y exportar)
+            </a>
             <RulesForm
               initial={{
                 kgStep: prefs.kgStep,

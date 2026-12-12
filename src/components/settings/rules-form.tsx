@@ -37,7 +37,7 @@ const KG_STEPS = [0.5, 1, 1.25, 2.5] as const;
 /**
  * «Mis reglas»: cálculo de kg, semáforo, tendencias y sueño (valores por defecto genéricos). v3.7 AT1a: los umbrales
  * de avisos (squeeze, peso, VFC, lanzamientos, vídeo…) ya son reglas (`AthleteRule`, sin valor por defecto) y salen de aquí;
- * su editor llega en AT1b.
+ * su editor es `/settings/reglas` (AT1b).
  */
 export function RulesForm({ initial }: { initial: RuleValues }) {
   const router = useRouter();
