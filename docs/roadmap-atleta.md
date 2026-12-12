@@ -93,7 +93,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
 
 ### v3.7 · Reglas, lanzamientos y fuerza (migración `20280201080000_v3_7_features`, la crea AT1a)
 
-- [ ] **AT1a · Motor de reglas configurable (esquema; Opus).**
+- [x] **AT1a · Motor de reglas configurable (esquema; Opus).** Hecho el 12/12/2026 (ver `docs/estado.md`).
   | | |
   |---|---|
   | Tareas | 1) Tabla `AthleteRule` (por usuaria: `key`, `kind`, `enabled`, `params` JSON validado con zod por tipo, `message` propio opcional) y catálogo de **tipos** de regla en código (`lib/rules/catalog.ts`: umbral de dolor por zona, síntoma sí/no, tope de lanzamientos, horas entre sesiones, peso, VFC, monotonía, sueño, vídeo…) **sin valores**. 2) `evaluateRules` pasa a recorrer las reglas activas: cada aviso fijo de hoy (`squeeze*`, `heel`, `elbow`, `feeling-*`, `weight-*`, `fat`, `hrv*`, `throw-*`, `fast-cap`, `jump-cap`, `km-ramp`, `monotony`, `sleep-debt`, `video-*`) es un tipo; **los textos de acción con zonas o cifras salen del código** (texto genérico + `message` propio). 3) Migración de datos según la Puerta 0.2 y quitar `default()` de los umbrales en `prefs.ts` (los campos pasan a `nullable`; `null` = sin regla). 4) `rulesTodayMany` filtra por ámbito (Puerta 0.4) |

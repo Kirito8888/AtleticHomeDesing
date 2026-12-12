@@ -6,7 +6,7 @@ import { readableScopes } from "@/lib/auth/session";
 import { compareAthletes } from "@/lib/coach/compare";
 import { addDays, toIsoDay, today } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
-import type { Alert } from "@/lib/rules/engine";
+import type { RuleAlert } from "@/lib/rules/engine";
 import { rulesTodayMany } from "@/lib/rules/rules-service";
 import { notFromStrava } from "@/lib/strava/policy";
 
@@ -36,7 +36,7 @@ export async function loadClubPanel(user: CurrentUser, orgId: string) {
           select: { id: true, userId: true, date: true, title: true, type: true, status: true, sessionRpe: true, durationSec: true, technical: { select: { bestMarkM: true } } },
         })
       : [],
-    rulesTodayMany(withRecovery, todayIso).catch(() => new Map<string, Alert[]>()),
+    rulesTodayMany(withRecovery, todayIso, { scopes }).catch(() => new Map<string, RuleAlert[]>()),
   ]);
 
   const rows = athletes.map((m) => {

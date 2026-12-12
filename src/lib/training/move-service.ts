@@ -7,7 +7,7 @@ import { addDays, dateOnly, isoDate, today, toIsoDay } from "@/lib/dates";
 import { cyclePredictions } from "@/lib/health/cycle-service";
 import { rescheduleOptions } from "@/lib/planning/reschedule";
 import { prisma } from "@/lib/prisma";
-import { getPrefs } from "@/lib/rules/prefs-service";
+import { throwGapHours } from "@/lib/rules/athlete-rules-service";
 import { listSlots } from "@/lib/study/schedule-service";
 
 export const moveSchema = z.object({ date: isoDate, copy: z.boolean().default(false) });
@@ -45,8 +45,9 @@ export async function moveSession(userId: string, id: string, input: z.infer<typ
   // ¿Rompe las horas mínimas entre sesiones de lanzamiento? (sesiones técnicas o días de plan con jabalina)
   let warning: string | null = null;
   const isThrow = (s.technical && THROWS.includes(s.technical.event)) || /jabalina|lanzamiento|javelin/i.test(s.title ?? "");
-  if (isThrow) {
-    const { throwMinHours } = await getPrefs(userId);
+  // v3.7 AT1a: solo con una regla «horas entre sesiones de lanzamiento» activa (sin regla, sin aviso)
+  const throwMinHours = isThrow ? await throwGapHours(userId) : null;
+  if (isThrow && throwMinHours) {
     const span = Math.ceil(throwMinHours / 24);
     const near = await prisma.trainingSession.findMany({
       where: {
@@ -71,8 +72,8 @@ export async function rescheduleSuggestions(userId: string, id: string, horizon 
   const from = addDays(dateOnly(todayIso), -3);
   const to = addDays(dateOnly(todayIso), horizon + 3);
   const isThrow = Boolean((s.technical && THROWS.includes(s.technical.event)) || /jabalina|lanzamiento|javelin/i.test(s.title ?? ""));
-  const [{ throwMinHours }, others, slots, predicted] = await Promise.all([
-    getPrefs(userId),
+  const [throwMinHours, others, slots, predicted] = await Promise.all([
+    throwGapHours(userId),
     prisma.trainingSession.findMany({
       where: { userId, id: { not: id }, status: { in: ["PLANNED", "COMPLETED"] }, date: { gte: from, lte: to } },
       select: { date: true, status: true, title: true, technical: { select: { event: true } } },
@@ -87,7 +88,7 @@ export async function rescheduleSuggestions(userId: string, id: string, horizon 
     horizon,
     isThrow,
     throwDates: others.filter((o) => (o.technical && THROWS.includes(o.technical.event)) || /jabalina|lanzamiento|javelin/i.test(o.title ?? "")).map((o) => toIsoDay(o.date)),
-    minHours: throwMinHours,
+    minHours: throwMinHours ?? 0,
     examDates: slots.filter((x) => x.kind === "EXAM" && x.date).map((x) => x.date!),
     symptomDates: predicted.filter((p) => p.symptoms).map((p) => p.date),
     busy,

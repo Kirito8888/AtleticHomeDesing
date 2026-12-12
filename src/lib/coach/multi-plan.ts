@@ -10,7 +10,7 @@ import { createManualDraftFromDays, planSourceDays, templateSourceDays, type Dra
 import { taperProposal } from "@/lib/planning/taper-service";
 import { prisma } from "@/lib/prisma";
 import { hasStravaIn, notFromStrava } from "@/lib/strava/policy";
-import { getPrefs } from "@/lib/rules/prefs-service";
+import { throwGapHours } from "@/lib/rules/athlete-rules-service";
 import { THROWS } from "@/lib/training/move-service";
 
 import { filterEligible, plannedTss, scenarios, type GrantInfo, type Rejection, type Scenario } from "./what-if";
@@ -119,10 +119,10 @@ export async function previewAssignment(coach: CurrentUser, input: z.infer<typeo
       return row;
     }
     const to = toIsoDay(addDays(dateOnly(lastDraft < todayIso ? todayIso : lastDraft), 14));
-    const [seed, profile, prefs, planned, comp] = await Promise.all([
+    const [seed, profile, gapHours, planned, comp] = await Promise.all([
       prisma.dailyLoad.findFirst({ where: { userId: p.id }, orderBy: { date: "desc" } }),
       prisma.athleteProfile.findUnique({ where: { userId: p.id }, select: { ctlTimeConstant: true, atlTimeConstant: true } }),
-      getPrefs(p.id),
+      throwGapHours(p.id),
       prisma.trainingSession.findMany({ where: { userId: p.id, status: "PLANNED", date: { gte: dateOnly(todayIso), lte: dateOnly(to) }, ...notFromStrava }, select: { date: true, title: true, tss: true, durationSec: true, technical: { select: { event: true } } } }),
       prisma.calendarEvent.findFirst({ where: { userId: p.id, type: "COMPETITION", startAt: { gte: dateOnly(todayIso) } }, orderBy: { startAt: "asc" }, select: { id: true } }),
     ]);
@@ -136,7 +136,7 @@ export async function previewAssignment(coach: CurrentUser, input: z.infer<typeo
       planned: planned.map((s) => ({ date: toIsoDay(s.date), tss: plannedTss(s, input.rpe) })),
       draft,
       throwDates: planned.filter((s) => (s.technical && THROWS.includes(s.technical.event)) || /jabalina|lanzamiento|javelin/i.test(s.title ?? "")).map((s) => toIsoDay(s.date)),
-      minHours: prefs.throwMinHours,
+      minHours: gapHours ?? 0,
       taper: taper ? { from: toIsoDay(addDays(dateOnly(taper.competition), -taper.nDays)), competition: taper.competition, pct: taper.pct } : undefined,
       ctlDays: profile?.ctlTimeConstant ?? 42,
       atlDays: profile?.atlTimeConstant ?? 7,

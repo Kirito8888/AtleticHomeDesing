@@ -28,6 +28,7 @@ import { readProtocol } from "@/lib/recovery/protocol-service";
 import { HrvImport } from "@/components/recovery/hrv-import";
 import { AppleImport } from "@/components/recovery/apple-import";
 import { hooperIndex, sleepDebt } from "@/lib/recovery/wellness";
+import { activeRuleOf } from "@/lib/rules/athlete-rules-service";
 import { getPrefs } from "@/lib/rules/prefs-service";
 import { dailySrpe, fosterWeek } from "@/lib/training/load-metrics";
 import { type FatigueZone, zoneTrend } from "@/lib/training/zone-fatigue";
@@ -52,12 +53,14 @@ export default async function RecoveryPage() {
   const showCycle = Boolean(cycle) && (profile?.sex === "FEMALE" || Boolean(cycle?.settings) || Boolean(cycle?.logs.length));
   const showWomen = await womenEnabled(user.id);
   // Carga y bienestar: monotonía de Foster (7 días), índice tipo Hooper y deuda de sueño
-  const [prefs, weekSessions, zoneRows] = await Promise.all([
+  const [prefs, monotonyRule, weekSessions, zoneRows] = await Promise.all([
     getPrefs(user.id),
+    activeRuleOf(user.id, "monotony"),
     prisma.trainingSession.findMany({ where: { userId: user.id, status: "COMPLETED", date: { gte: addDays(now, -6), lte: now } }, select: { date: true, sessionRpe: true, durationSec: true } }),
     prisma.trainingSession.findMany({ where: { userId: user.id, status: "COMPLETED", date: { gte: addDays(now, -27), lte: now }, zoneFatigue: { not: Prisma.DbNull } }, select: { date: true, zoneFatigue: true } }),
   ]);
   const zones = zoneTrend(zoneRows.map((r) => ({ date: toIsoDay(r.date), zones: r.zoneFatigue as Partial<Record<FatigueZone, number>> })), day);
+  const monotonyMax = monotonyRule?.params.max ?? null;
   const foster = fosterWeek(dailySrpe(weekSessions.map((s) => ({ ...s, date: toIsoDay(s.date) })), day));
   const hooper = [...recent].reverse().map((r) => ({ date: toIsoDay(r.date), value: hooperIndex(r) })).filter((h) => h.value != null);
   const debt = sleepDebt(recent.map((r) => ({ date: toIsoDay(r.date), sleepHours: r.sleepHours })), day, prefs.sleepTargetH);
@@ -134,7 +137,7 @@ export default async function RecoveryPage() {
               <dl className="grid grid-cols-3 gap-2" aria-label="Carga y bienestar">
                 <div>
                   <dt className="text-xs text-muted-foreground">Monotonía</dt>
-                  <dd className={foster.monotony != null && foster.monotony > prefs.monotonyMax ? "font-semibold text-destructive" : "font-semibold"}>{foster.monotony != null ? formatNum(foster.monotony, 2) : "—"}</dd>
+                  <dd className={monotonyMax != null && foster.monotony != null && foster.monotony > monotonyMax ? "font-semibold text-destructive" : "font-semibold"}>{foster.monotony != null ? formatNum(foster.monotony, 2) : "—"}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">Strain</dt>
@@ -152,7 +155,7 @@ export default async function RecoveryPage() {
               ) : (
                 <p className="text-xs text-muted-foreground">El índice tipo Hooper sale cuando registras sueño, fatiga, estrés y agujetas.</p>
               )}
-              <p className="text-xs text-muted-foreground">Monotonía de Foster = media / desviación de la carga diaria (RPE × minutos). Por encima de {formatNum(prefs.monotonyMax, 1)}, la semana es muy igual.</p>
+              <p className="text-xs text-muted-foreground">Monotonía de Foster = media / desviación de la carga diaria (RPE × minutos). {monotonyMax != null ? `Por encima de ${formatNum(monotonyMax, 1)} (tu regla), la semana es muy igual.` : "Sin regla de monotonía activa: no se marca ningún umbral."}</p>
               {zones.length ? (
                 <ul className="grid gap-0.5 border-t pt-2 text-xs" aria-label="Fatiga por zona">
                   {zones.map((z) => (

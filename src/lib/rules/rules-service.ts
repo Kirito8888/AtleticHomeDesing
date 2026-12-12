@@ -11,8 +11,11 @@ import { notFromStrava } from "@/lib/strava/policy";
 import { dailySrpe } from "@/lib/training/load-metrics";
 import { feelingSchema } from "@/lib/training/schemas";
 
-import { type Alert, type DayCheck, type TrackLoad, evaluateRules, type FeelingCheck, throwCap, type ThrowSession, weekOf, weeklyThrows } from "./engine";
-import { getPrefs, getPrefsMany } from "./prefs-service";
+import type { CoachScope } from "@/generated/prisma/enums";
+import { recoveryConsented } from "@/lib/coach/recovery-consent";
+
+import { type DayCheck, evaluateRules, type FeelingCheck, type RuleAlert, staffAlerts, throwCap, type ThrowSession, type TrackLoad, weekOf, weeklyThrows } from "./engine";
+import { activeRuleOf, activeRulesMany } from "./athlete-rules-service";
 
 /** Pruebas que cuentan como lanzamientos (la pelota u otros implementos van en OTHER). */
 const THROW_EVENTS = ["JAVELIN", "SHOT_PUT", "DISCUS", "HAMMER", "WEIGHT_THROW", "OTHER"] as const;
@@ -125,21 +128,33 @@ export async function loadRuleInputs(userId: string, day: string, days = 63) {
   return (await loadRuleInputsMany([userId], day, days)).get(userId)!;
 }
 
-/** Avisos de hoy según «Mis reglas». */
-export async function rulesToday(userId: string, day: string): Promise<Alert[]> {
+/** Avisos de hoy según «Mis reglas» (para la dueña: título y mensaje completos). */
+export async function rulesToday(userId: string, day: string): Promise<RuleAlert[]> {
   return (await rulesTodayMany([userId], day)).get(userId)!;
 }
 
-/** Avisos de hoy de varias personas con un nº fijo de consultas (panel del club). */
-export async function rulesTodayMany(userIds: string[], day: string): Promise<Map<string, Alert[]>> {
+/**
+ * Avisos de hoy de varias personas con un nº fijo de consultas. Sin `viewer` = cada una ve los suyos.
+ * Con `viewer` (entrenadora o club: los ámbitos de `readableScopes`), Puerta 0.4: solo el título sin umbral,
+ * los de dolor o síntomas solo con `RECOVERY` + `COACH_RECOVERY` (se comprueba de nuevo aquí), los de
+ * recuperación con `RECOVERY` y los de carga con `LOAD`.
+ */
+export async function rulesTodayMany(userIds: string[], day: string, viewer?: { scopes: Map<string, Set<CoachScope>> }): Promise<Map<string, RuleAlert[]>> {
   if (!userIds.length) return new Map();
-  const [prefs, inputs] = await Promise.all([getPrefsMany(userIds), loadRuleInputsMany(userIds, day)]);
-  return new Map(userIds.map((id) => [id, evaluateRules({ today: day, prefs: prefs.get(id)!, ...inputs.get(id)! })]));
+  const [rules, inputs, consented] = await Promise.all([activeRulesMany(userIds), loadRuleInputsMany(userIds, day), viewer ? recoveryConsented(userIds) : Promise.resolve(null)]);
+  return new Map(
+    userIds.map((id) => {
+      const all = evaluateRules({ today: day, rules: rules.get(id) ?? [], ...inputs.get(id)! });
+      if (!viewer) return [id, all] as const;
+      const s = viewer.scopes.get(id);
+      return [id, staffAlerts(all, { recovery: Boolean(s?.has("RECOVERY")), recoveryConsent: Boolean(consented?.has(id)), load: Boolean(s?.has("LOAD")) })] as const;
+    }),
+  );
 }
 
-/** Lanzamientos por semana con el tope (para la vista semanal). */
+/** Lanzamientos por semana con el tope (para la vista semanal). Sin regla `throw-cap` activa no hay tope. */
 export async function throwWeeks(userId: string, day: string, n = 5) {
-  const [prefs, { throws }] = await Promise.all([getPrefs(userId), loadRuleInputs(userId, day, n * 7 + 7)]);
+  const [rule, { throws }] = await Promise.all([activeRuleOf(userId, "throw-cap"), loadRuleInputs(userId, day, n * 7 + 7)]);
   const weeks = weeklyThrows(throws, day, n);
-  return { weeks, cap: throwCap(weeks, prefs.throwCapRatio) };
+  return { weeks, cap: rule ? throwCap(weeks, rule.params.ratio) : null };
 }

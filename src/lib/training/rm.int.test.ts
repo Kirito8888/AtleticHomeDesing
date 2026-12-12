@@ -89,7 +89,7 @@ describe.skipIf(!HAS_DB)("tabla de RM (BD real)", () => {
 
   it("mis reglas: por defecto y actualización parcial validada", async () => {
     expect((await prefs.getPrefs(userId)).kgStep).toBe(2.5);
-    expect(await prefs.updatePrefs(userId, { kgStep: 1.25, weightMinKg: 70 })).toMatchObject({ kgStep: 1.25, weightMinKg: 70, squeezeMax: 3 });
+    expect(await prefs.updatePrefs(userId, { kgStep: 1.25, weightMinKg: 70 })).toMatchObject({ kgStep: 1.25, weightMinKg: 70, squeezeMax: null });
     await expect(prefs.updatePrefs(userId, { kgStep: 7 })).rejects.toThrow();
     expect((await svc.rmContext(userId)).step).toBe(1.25);
   });

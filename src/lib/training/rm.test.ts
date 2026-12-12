@@ -127,7 +127,7 @@ describe("cumplimiento del plan", () => {
 
 describe("mis reglas", () => {
   it("valores por defecto y datos inválidos", () => {
-    expect(readPrefs(null)).toMatchObject({ kgStep: 2.5, squeezeMax: 3, throwCapRatio: 1.3, weightMinKg: null });
+    expect(readPrefs(null)).toMatchObject({ kgStep: 2.5, squeezeMax: null, throwCapRatio: null, weightMinKg: null }); // v3.7 AT1a: umbrales sin valor por defecto
     expect(readPrefs({ kgStep: 1.25, squeezeMax: 4 })).toMatchObject({ kgStep: 1.25, squeezeMax: 4 });
     expect(readPrefs({ kgStep: 3 }).kgStep).toBe(2.5); // inválido → por defecto
   });

@@ -101,7 +101,6 @@ export default async function ClubPage(props: PageProps<"/clubs/[id]">) {
                   {panel.alerts.map((a, i) => (
                     <li key={i} className="rounded-md border px-3 py-2">
                       <strong>{a.athlete}</strong> · {a.title}
-                      <span className="block text-xs text-muted-foreground">{a.message}</span>
                     </li>
                   ))}
                 </ul>

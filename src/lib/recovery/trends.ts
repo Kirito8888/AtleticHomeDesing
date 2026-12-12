@@ -69,9 +69,13 @@ export function lastMonths(today: string, n: number): string[] {
   });
 }
 
+export type PainLimits = { squeezePain?: number; heelPain?: number; feeling?: number };
+
 export function monthlyTrends(input: {
   today: string;
   prefs: Prefs;
+  /** v3.7 AT1a · umbrales de dolor de las reglas activas (`pain-check` por campo y `feeling-pain`). Sin regla, esa fuente no cuenta como «día con molestia». */
+  painLimits?: PainLimits;
   checks: TrendCheck[];
   sessions: TrendSession[];
   feelings: TrendFeeling[];
@@ -90,8 +94,10 @@ export function monthlyTrends(input: {
     const hrv = hrvRows.map((c) => c.hrvRmssdMs!);
     const load = sessions.filter((s) => inMonth(s.date) && s.sessionRpe != null && s.durationSec).reduce((a, s) => a + s.sessionRpe! * (s.durationSec! / 60), 0);
     const painDates = new Set<string>();
-    for (const c of cs) if ((c.squeezePain ?? 0) > prefs.squeezeMax || (c.heelPain ?? 0) > prefs.heelMax) painDates.add(c.date);
-    for (const f of feelings) if (inMonth(f.date) && f.pain > prefs.feelingPainMax) painDates.add(f.date);
+    const lim = input.painLimits ?? {};
+    const over = (v: number | null, max: number | undefined) => max != null && v != null && v > max;
+    for (const c of cs) if (over(c.squeezePain, lim.squeezePain) || over(c.heelPain, lim.heelPain)) painDates.add(c.date);
+    for (const f of feelings) if (inMonth(f.date) && over(f.pain, lim.feeling)) painDates.add(f.date);
     return {
       month,
       days,

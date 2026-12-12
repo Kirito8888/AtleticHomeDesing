@@ -395,30 +395,13 @@ export default async function SettingsPage({
           <Section
             id="mis-reglas"
             title="Mis reglas"
-            description="Umbrales de los avisos (squeeze, talón, peso, VFC, lanzamientos, vídeo) y redondeo de los kg. Son pautas de prudencia, no diagnósticos."
+            description="Redondeo de los kg, semáforo del día y tendencias. Los avisos son reglas propias, sin valores por defecto. Son pautas de prudencia, no diagnósticos."
           >
             <RulesForm
               initial={{
                 kgStep: prefs.kgStep,
                 rmTestThreshold: prefs.rmTestThreshold,
-                squeezeMax: prefs.squeezeMax,
-                heelMax: prefs.heelMax,
-                feelingPainMax: prefs.feelingPainMax,
-                weightGainWeekKg: prefs.weightGainWeekKg,
-                weightBlockKg: prefs.weightBlockKg,
-                weightMinKg: prefs.weightMinKg,
-                bodyFatBlockPts: prefs.bodyFatBlockPts,
-                throwCapRatio: prefs.throwCapRatio,
-                throwMinHours: prefs.throwMinHours,
-                sprintVolumeRatio: prefs.sprintVolumeRatio,
-                kmRampPct: prefs.kmRampPct,
-                kmRampMinKm: prefs.kmRampMinKm,
-                jumpCapRatio: prefs.jumpCapRatio,
-                hrvDropPct: prefs.hrvDropPct,
-                videoMinPct: prefs.videoMinPct,
-                monotonyMax: prefs.monotonyMax,
                 sleepTargetH: prefs.sleepTargetH,
-                sleepDebtMaxH: prefs.sleepDebtMaxH,
                 vbtMvt: prefs.vbtMvt,
                 vbtLossMax: prefs.vbtLossMax,
                 autoregMaxPct: prefs.autoregMaxPct,

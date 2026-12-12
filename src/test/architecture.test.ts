@@ -191,3 +191,28 @@ describe("NC10a · la báscula nunca llega al ISAK ni a la IA", () => {
   });
 });
 
+
+describe("v3.7 AT1a · reglas sin valores por defecto", () => {
+  const LEGACY = ["squeezeMax", "heelMax", "feelingPainMax", "weightGainWeekKg", "weightBlockKg", "weightMinKg", "bodyFatBlockPts", "throwCapRatio", "throwMinHours", "sprintVolumeRatio", "kmRampPct", "kmRampMinKm", "jumpCapRatio", "hrvDropPct", "videoMinPct", "monotonyMax", "sleepDebtMaxH"];
+
+  it("el catálogo es puro: solo importa zod (nada de BD, prefs ni datos personales)", () => {
+    const code = readFileSync("src/lib/rules/catalog.ts", "utf8");
+    expect([...code.matchAll(/from "([^"]+)"/g)].map((m) => m[1])).toEqual(["zod"]);
+  });
+
+  it("el motor no lee umbrales de prefs: solo recorre reglas activas", () => {
+    const code = readFileSync("src/lib/rules/engine.ts", "utf8");
+    expect(code).not.toMatch(/from "\.\/prefs"|prefs\./);
+  });
+
+  it("ningún fichero de la app lee los umbrales antiguos de prefs (la fuente es AthleteRule)", () => {
+    const re = new RegExp(`\\b(prefs|p)\\.(${LEGACY.join("|")})\\b`);
+    const bad = listSources("src").filter((f) => f !== "src/lib/rules/prefs.ts" && re.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+  });
+
+  it("los textos genéricos del motor no nombran zonas del cuerpo ni pautas con cifras fijas", () => {
+    const code = readFileSync("src/lib/rules/engine.ts", "utf8");
+    expect(code).not.toMatch(/aductor|talón|codo|cruces por|72 h|12 lanzamientos|7 por semana|desde parado|fisioterapeuta/i);
+  });
+});
