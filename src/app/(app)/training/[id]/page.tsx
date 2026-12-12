@@ -17,7 +17,6 @@ import { annotateKg } from "@/lib/training/plan-to-form";
 import { rmContext } from "@/lib/training/rm-service";
 import { RuleAlerts } from "@/components/rules/rule-alerts";
 import { today, toIsoDay } from "@/lib/dates";
-import { rulesToday } from "@/lib/rules/rules-service";
 import { cycleToday } from "@/lib/health/cycle-service";
 import type { VariantOption } from "@/lib/planning/plan-import/types";
 import { planDayForSession } from "@/lib/planning/plan-import/service";
@@ -32,6 +31,8 @@ import { velocityLoss } from "@/lib/training/vbt";
 import { sessionPlanVsDone } from "@/lib/training/plan-vs-done-service";
 import { CommentThread } from "@/components/training/comment-thread";
 import { sessionThread } from "@/lib/training/comments-service";
+import { rulesToday, throwCapForSession } from "@/lib/rules/rules-service";
+import { THROW_KIND_LABEL, THROW_KINDS } from "@/lib/training/throw-count";
 
 const METHOD_LABEL: Record<string, string> = {
   HR_TSS: "hrTSS (FC)",
@@ -77,6 +78,9 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
     prisma.coachAthlete.count({ where: { athleteId: user.id, status: "ACTIVE", scopes: { has: "SESSIONS" } } }).then((n) => n > 0),
   ]);
   const trackStats = intervalStats(s.track?.intervals ?? []);
+  // AT3 · lanzamientos de esta sesión por tipo y, si pasa de un tope (por sesión o el acumulado semanal), el aviso aquí
+  const throwInfo = s.technical && s.status === "COMPLETED" ? await throwCapForSession(user.id, s.id, toIsoDay(s.date)) : null;
+  const { throwCount } = await getPrefs(user.id);
 
   return (
     <>
@@ -272,10 +276,30 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
                 </>
               );
             })()}
+            {throwInfo?.count && throwInfo.count.all > 0 ? (
+              <p className="text-xs text-muted-foreground tabular-nums" data-testid="session-throws">
+                {throwInfo.count.configured ? `Lanzamientos: ${throwInfo.count.total} cuentan de ${throwInfo.count.all}` : `Lanzamientos: ${throwInfo.count.all}`} ·{" "}
+                {THROW_KINDS.filter((k) => throwInfo.count!.byKind[k] > 0)
+                  .map((k) => `${THROW_KIND_LABEL[k]} ${throwInfo.count!.byKind[k]}${throwCount && !throwCount.kinds.includes(k) ? " (no cuenta)" : ""}`)
+                  .join(" · ")}
+              </p>
+            ) : null}
+            {throwInfo?.hits.map((h) => (
+              <div key={h.key} role="status" data-testid="throw-cap-alert" className="rounded-md border border-destructive p-2 text-sm">
+                <p className="font-medium text-destructive">
+                  {h.kind === "throw-cap-session" ? `Esta sesión pasa tu tope por sesión: ${h.value} de ${h.max}` : `Con esta sesión la semana suma ${h.value} lanzamientos (tope ${h.max})`}
+                </p>
+                {h.message ? <p className="text-xs text-muted-foreground">{h.message}</p> : null}
+              </div>
+            ))}
             {s.technical.attempts.map((a) => (
               <div key={a.id} className="rounded-md border p-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">#{a.order}</span>
+                  <span className="text-muted-foreground">
+                    #{a.order}
+                    {a.kind && a.kind !== "FULL" ? ` · ${THROW_KIND_LABEL[a.kind]}` : ""}
+                    {a.implementWeightG ? ` · ${a.implementWeightG} g` : ""}
+                  </span>
                   <span className="font-semibold tabular-nums">{a.isFoul ? "Nulo" : a.markM != null ? `${formatNum(a.markM, 2)} m` : "—"}</span>
                 </div>
                 {[a.runUpNotes, a.blockNotes, a.releaseNotes].some(Boolean) ? (

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { formatDuration } from "@/lib/format";
 import type { BodyAreaName } from "@/lib/recovery/injury-rules";
 import { createSessionSchema, feelingSchema } from "@/lib/training/schemas";
+import { readQuickCounts, type ThrowKind } from "@/lib/training/throw-count";
 import { type FatigueZone, zoneFatigueSchema } from "@/lib/training/zone-fatigue";
 
 export type FormKind = "STRENGTH" | "TECHNICAL" | "TRACK";
@@ -71,7 +72,10 @@ interface StoredSession {
     videoTotal?: number | null;
     videoElbowOk?: number | null;
     videoHeadOk?: number | null;
+    quickCounts?: unknown;
     attempts: Array<{
+      kind?: ThrowKind | null;
+      implementWeightG?: number | null;
       markM: number | null;
       isFoul: boolean;
       rating: number | null;
@@ -161,6 +165,7 @@ export function sessionToFormInitial(s: StoredSession, overrides: Partial<Sessio
       videoTotal: t.videoTotal ?? null,
       videoElbowOk: t.videoElbowOk ?? null,
       videoHeadOk: t.videoHeadOk ?? null,
+      quickCounts: readQuickCounts(t.quickCounts),
       // Ids negativos: no chocan con los que genera el cliente (1, 2, 3…).
       attempts: t.attempts.map((a, i) => ({
         id: -(i + 1),
@@ -171,6 +176,8 @@ export function sessionToFormInitial(s: StoredSession, overrides: Partial<Sessio
         runUpNotes: a.runUpNotes ?? "",
         blockNotes: a.blockNotes ?? "",
         releaseNotes: a.releaseNotes ?? "",
+        kind: a.kind ?? "FULL",
+        implementWeightG: a.implementWeightG ?? null,
       })),
     };
   }

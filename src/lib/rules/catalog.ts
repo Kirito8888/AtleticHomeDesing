@@ -84,6 +84,16 @@ export const RULE_KINDS = {
     scope: "load",
     params: z.object({ ratio: z.number().min(1).max(3) }).strict(),
   },
+  "throw-cap-session": {
+    title: "Tope de lanzamientos por sesión",
+    scope: "load",
+    params: z.object({ max: z.number().int().min(1).max(1000) }).strict(),
+  },
+  "throw-cap-week": {
+    title: "Tope de lanzamientos por semana (lunes-domingo)",
+    scope: "load",
+    params: z.object({ max: z.number().int().min(1).max(5000) }).strict(),
+  },
   "throw-gap": {
     title: "Horas mínimas entre sesiones de lanzamiento",
     scope: "load",

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { quickCountsSchema, THROW_KINDS } from "./throw-count";
+
 import { EVENT_KEYS } from "./disciplines";
 import { zoneFatigueSchema } from "./zone-fatigue";
 
@@ -67,6 +69,9 @@ export const technicalAttemptSchema = z.object({
   blockNotes: z.string().max(1000).nullish(),
   releaseNotes: z.string().max(1000).nullish(),
   videoUrl: z.string().url().max(500).nullish(),
+  // v3.7 AT3: tipo (null = completo) y peso del implemento si no es el de la sesión
+  kind: z.enum(THROW_KINDS).nullish(),
+  implementWeightG: optInt(0, 20_000),
 });
 
 export const technicalDetailSchema = z.object({
@@ -97,6 +102,8 @@ export const technicalDetailSchema = z.object({
   videoElbowOk: optInt(0, 200),
   videoHeadOk: optInt(0, 200),
   attempts: z.array(technicalAttemptSchema).max(150).default([]),
+  /** v3.7 AT3 · recuento rápido por tipo (sin anotar intento a intento). */
+  quickCounts: quickCountsSchema.nullish(),
 });
 
 export const strengthSetSchema = z.object({
