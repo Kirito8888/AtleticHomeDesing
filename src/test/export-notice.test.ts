@@ -12,6 +12,8 @@ import { renderManualHtml } from "@/lib/study/practical-manual";
 const unfold = (s: string) => s.replace(/\r\n[ \t]/g, "");
 const INSTALLATION = /https?:\/\/|localhost|127\.0\.0\.1|\b\d{1,3}(\.\d{1,3}){3}\b/;
 
+import { buildRulesFile } from "@/lib/rules/rules-file";
+
 describe("pie de autoría en las exportaciones", () => {
   it(".ics", () => {
     const ics = unfold(buildIcs("Plan", [{ uid: "1", title: "Sesión", start: new Date("2026-10-01T08:00:00Z"), end: null, allDay: false } as never]));
@@ -25,6 +27,11 @@ describe("pie de autoría en las exportaciones", () => {
   });
   it("exportación JSON", () => {
     expect(shapeExport({ user: {} }, { modules: [], sensitive: false }).notice).toBe(AUTHORSHIP_NOTICE);
+  });
+  it("reglas JSON (el fichero lo lleva y no trae datos de la instalación)", () => {
+    const f = buildRulesFile([], { notice: AUTHORSHIP_NOTICE, exportedAt: "2030-01-01T00:00:00Z" });
+    expect(f.notice).toBe(AUTHORSHIP_NOTICE);
+    expect(JSON.stringify(f)).not.toMatch(INSTALLATION);
   });
   it("informe de nutrición PDF (HTML de origen: pie en el cuerpo y sin datos de la instalación)", () => {
     const html = renderNutritionReportHtml({ from: "2026-12-01", to: "2026-12-07", days: 7, logged: [], missing: [], missingRanges: [], avg: null, rows: [], table: { by: "day", periods: [] } });

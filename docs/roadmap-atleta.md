@@ -102,7 +102,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Unitarios del evaluador (regla desactivada = sin aviso; sin regla = sin aviso; cada tipo con datos sintéticos); `rules.int.test.ts` adaptado; migración de datos sobre una cuenta con umbrales cambiados y otra sin cambiar; `architecture.test.ts` (nada personal en `catalog.ts`: test que falla si un tipo trae número por defecto) |
   | Terminado = | Con una cuenta nueva no sale **ningún** aviso de reglas; al crear y activar una regla sintética sale; al desactivarla desaparece; una cuenta con un umbral cambiado conserva su aviso tras migrar; la entrenadora sin `COACH_RECOVERY` no ve avisos de dolor |
 
-- [ ] **AT1b · Ajustes → Mis reglas (UI, importar/exportar JSON).**
+- [x] **AT1b · Ajustes → Mis reglas (UI, importar/exportar JSON).** Hecho el 12/12/2026 (ver `docs/estado.md`).
   | | |
   |---|---|
   | Tareas | 1) Página «Mis reglas»: lista con interruptor, editar parámetros y mensaje, añadir desde el catálogo (vacía). 2) Exportar todas a JSON versionado (`{ format: "atlenza-rules", version: 1, rules: [...] }`) e importar con vista previa (nuevas, cambiadas, inválidas) + «Aceptar». 3) `private/` en `.gitignore` y `docs/formato-reglas-json.md` con un ejemplo sintético. 4) Retirar del formulario antiguo (`rules-form.tsx`) los umbrales que ya son reglas |

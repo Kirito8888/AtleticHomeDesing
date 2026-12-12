@@ -54,3 +54,7 @@ next-env.d.ts
 
 # Informes de OWASP ZAP (CI)
 .zap/zap-report.*
+
+# Mis reglas (AT1b): JSON personal; el servidor nunca lee private/ (se sube desde Ajustes → Mis reglas)
+private/
+private/*.json

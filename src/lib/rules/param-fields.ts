@@ -1,0 +1,42 @@
+import { type RuleKind, FIELD_LABEL, PAIN_FIELDS, SYMPTOM_FIELDS, VIDEO_FOCUS, VIDEO_LABEL } from "./catalog";
+
+/**
+ * v3.7 AT1b · Descriptores de los parámetros de cada tipo para el editor (puro). Sin valores por defecto:
+ * los límites de rango son los del esquema zod del catálogo, no valores propuestos.
+ */
+export type ParamField =
+  | { name: string; label: string; type: "number"; min: number; max: number; step: number; int?: boolean; unit?: string }
+  | { name: string; label: string; type: "enum"; options: { value: string; label: string }[] }
+  | { name: string; label: string; type: "bool" }
+  | { name: string; label: string; type: "text"; max: number; optional: true };
+
+const lbl: ParamField = { name: "label", label: "Nombre en pantalla (opcional)", type: "text", max: 40, optional: true };
+const opts = (vals: readonly string[], labels: Record<string, string>) => vals.map((v) => ({ value: v, label: labels[v] ?? v }));
+const n = (name: string, label: string, min: number, max: number, step: number, o: { int?: boolean; unit?: string } = {}): ParamField => ({ name, label, type: "number", min, max, step, ...o });
+
+export const PARAM_FIELDS: Record<RuleKind, ParamField[]> = {
+  "pain-check": [
+    { name: "field", label: "Control", type: "enum", options: opts(PAIN_FIELDS, FIELD_LABEL) },
+    n("max", "Avisar por encima de", 0, 10, 1, { int: true, unit: "/10" }),
+    { name: "repeat", label: "Solo si se repite varios días", type: "bool" },
+    lbl,
+  ],
+  "symptom-check": [{ name: "field", label: "Control", type: "enum", options: opts(SYMPTOM_FIELDS, FIELD_LABEL) }, lbl],
+  "feeling-pain": [n("max", "Avisar por encima de", 0, 10, 1, { int: true, unit: "/10" })],
+  "weight-gain": [n("kg", "Subida en dos semanas", 0, 5, 0.1, { unit: "kg" })],
+  "weight-change": [n("kg", "Cambio en un mes", 0, 10, 0.1, { unit: "kg" })],
+  "weight-min": [n("kg", "Peso mínimo", 30, 250, 0.1, { unit: "kg" })],
+  "fat-change": [n("pts", "Cambio en un mes", 0, 20, 0.1, { unit: "puntos" })],
+  "hrv-drop": [n("pct", "Caída de la VFC", 0, 30, 0.5, { unit: "%" })],
+  "throw-cap": [n("ratio", "Veces la media de 4 semanas", 1, 3, 0.05, { unit: "×" })],
+  "throw-gap": [n("hours", "Horas mínimas entre sesiones", 0, 168, 1, { int: true, unit: "h" })],
+  "sprint-cap": [n("ratio", "Veces la media de 4 semanas", 1, 3, 0.05, { unit: "×" })],
+  "jump-cap": [n("ratio", "Veces la media de 4 semanas", 1, 3, 0.05, { unit: "×" })],
+  "km-ramp": [n("pct", "Subida frente a la semana anterior", 1, 100, 1, { unit: "%" }), n("minKm", "Solo si la semana pasa de", 0, 100, 1, { unit: "km" })],
+  monotony: [n("max", "Monotonía máxima", 1, 5, 0.1)],
+  "sleep-debt": [n("targetH", "Horas objetivo por noche", 5, 12, 0.5, { unit: "h" }), n("maxH", "Deuda máxima en 7 días", 1, 30, 0.5, { unit: "h" })],
+  "video-check": [
+    { name: "focus", label: "Foco", type: "enum", options: opts(VIDEO_FOCUS, VIDEO_LABEL) },
+    n("pct", "Avisar por debajo de", 0, 100, 1, { unit: "%" }),
+  ],
+};

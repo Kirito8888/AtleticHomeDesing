@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { OfflineDayCache } from "@/components/offline-day-cache";
 import { RuleAlerts } from "@/components/rules/rule-alerts";
+import { RulesNotice } from "@/components/rules/rules-notice";
 import { HabitsCard } from "@/components/study/habits-card";
 import { Stat } from "@/components/stat";
 import { explainPmc, explainReadiness } from "@/lib/training/explain";
@@ -55,7 +56,7 @@ export default async function DashboardPage() {
   const [d, prefs, onb, focus, goals, reviewed, recoveryPending, fasting, glucoseToday] = await Promise.all([
     getDashboard(user.id),
     getPrefs(user.id),
-    prisma.user.findUnique({ where: { id: user.id }, select: { onboardedAt: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { onboardedAt: true, createdAt: true } }),
     currentFocus(user.id),
     listGoals(user.id),
     prisma.weeklyReview.count({ where: { userId: user.id, weekStart: reviewWeek() } }),
@@ -164,6 +165,7 @@ export default async function DashboardPage() {
           {d.dailyLight.reasons.length ? <span className="block text-xs text-muted-foreground">{d.dailyLight.reasons.join(" · ")}</span> : null}
         </span>
       </Link>
+      {!prefs.rulesNoticeSeenAt && onb && onb.createdAt < new Date("2026-12-12T00:00:00Z") ? <RulesNotice /> : null}
       <RuleAlerts alerts={d.ruleAlerts} />
       <RuleAlerts alerts={d.womenAlerts} label="Avisos de salud" link={{ href: "/recovery/women", text: "Salud de la mujer" }} />
       <RuleAlerts alerts={d.equipmentAlerts} label="Avisos de material" link={{ href: "/training/equipment", text: "Ver material" }} />

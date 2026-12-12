@@ -47,6 +47,8 @@ export const prefsSchema = z.object({
    * (`lib/rules/catalog.ts`). Solo los usó la migración de datos `20280201080000_v3_7_features` (Puerta 0.2:
    * los distintos del valor por defecto antiguo pasaron a reglas activas). `null` = sin regla. AT1b los retira del todo.
    */
+  /** AT1b · cuándo cerró el aviso único «Tus avisos ahora son reglas» (no es un umbral). */
+  rulesNoticeSeenAt: z.string().max(40).nullable().default(null),
   /** Dolor (0-10) a partir del cual saltan los avisos. */
   squeezeMax: z.number().int().min(0).max(10).nullable().default(null),
   heelMax: z.number().int().min(0).max(10).nullable().default(null),

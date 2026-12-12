@@ -54,6 +54,8 @@ const TESTED_ELSEWHERE = [
   /^nutrition\/menus\/\[id\]/, /^coach\/menus\/\[menuId\]/, /^coach\/athletes\/\[id\]\/menus$/,
   // v3.6 NC14 · alergias y notas privadas: probadas a nivel de servicio y de ruta en `nutrition/allergies.int.test.ts`
   /^coach\/athletes\/\[id\]\/(notes|allergies)/,
+  // v3.7 AT1b · reglas de aviso: probadas en `rules/rules-io.int.test.ts`
+  /^settings\/rules\/\[key\]/,
 ];
 /** Sin vínculo con una cuenta (token, lista cerrada, solo ADMIN o gestionada por Auth.js). */
 const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/health\//, /^export\//];
