@@ -272,3 +272,31 @@ describe("reglas sobre el control de la mañana", () => {
     expect(staffAlerts(a, { recovery: true, recoveryConsent: true, load: false }).map((x) => x.message)).toEqual(["", ""]);
   });
 });
+
+// v3.8 AT6 · dolor por zona ligado a una sesión (ids y nombres sintéticos)
+describe("reglas sobre el dolor tras la sesión", () => {
+  const names = { zoneNames: { z1: "Zona A" } };
+  const sp = (moments: Partial<{ during: boolean; hour: boolean; nextDay: boolean }>) => [rule("sp", "session-pain", { zone: "z1", max: 3, during: false, hour: false, nextDay: false, ...moments })];
+  const p = (date: string, moment: "DURING" | "HOUR" | "NEXT_DAY", v: number) => ({ date, moment, zones: { z1: v } });
+
+  it("solo cuentan los momentos marcados y avisa por encima del umbral, no en el umbral", () => {
+    const data = [p("2026-11-11", "DURING", 2), p("2026-11-11", "HOUR", 4), p("2026-11-11", "NEXT_DAY", 3)];
+    expect(ids(evaluateRules({ today: TODAY, rules: sp({ during: true }), checks: [], throws: [], sessionPain: data, ...names }))).toEqual([]);
+    expect(ids(evaluateRules({ today: TODAY, rules: sp({ nextDay: true }), checks: [], throws: [], sessionPain: data, ...names }))).toEqual([]);
+    const a = evaluateRules({ today: TODAY, rules: sp({ hour: true }), checks: [], throws: [], sessionPain: data, ...names });
+    expect(ids(a)).toEqual(["sp"]);
+    expect(a[0]).toMatchObject({ scope: "pain", kind: "session-pain", title: "Zona A 4/10 tras la sesión", publicTitle: "Zona A: dolor por encima del umbral tras una sesión" });
+    expect(a[0].publicTitle).not.toMatch(/\d/); // la entrenadora no ve el umbral ni el valor
+  });
+
+  it("sin ningún momento marcado, sin dato o con datos de hace más de 3 días no avisa", () => {
+    const data = [p("2026-11-11", "HOUR", 9)];
+    expect(ids(evaluateRules({ today: TODAY, rules: sp({}), checks: [], throws: [], sessionPain: data, ...names }))).toEqual([]);
+    expect(ids(evaluateRules({ today: TODAY, rules: sp({ hour: true }), checks: [], throws: [], ...names }))).toEqual([]);
+    expect(ids(evaluateRules({ today: TODAY, rules: sp({ hour: true }), checks: [], throws: [], sessionPain: [p("2026-11-05", "HOUR", 9)], ...names }))).toEqual([]);
+  });
+
+  it("zona borrada (sin nombre): la regla deja de evaluarse", () => {
+    expect(ids(evaluateRules({ today: TODAY, rules: sp({ hour: true }), checks: [], throws: [], sessionPain: [p("2026-11-11", "HOUR", 9)] }))).toEqual([]);
+  });
+});

@@ -96,6 +96,7 @@ model User {
   bodyZones              BodyZone[]
   morningSymptoms        MorningSymptom[]
   morningChecks          MorningCheck[]
+  sessionPains           SessionPain[]
   proNotesWritten        ProClientNote[]        @relation("ProNotesAuthor")
   proNotesAbout          ProClientNote[]        @relation("ProNotesClient")
   biomarkerEntries       BiomarkerEntry[]
@@ -624,6 +625,8 @@ model TrainingSession {
   // v1.7 · etiquetas del diario técnico («salida», «bloqueo», «viento»…)
   tags          String[]      @default([])
   clientId      String?
+  // v3.8 AT6 · cuándo se cerró la sesión (base de los avisos de dolor «a la hora» y «al día siguiente»)
+  closedAt      DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -3544,4 +3547,31 @@ model MorningCheck {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, date])
+}
+
+/// v3.8 AT6 · momento del dolor ligado a una sesión
+enum SessionPainMoment {
+  DURING
+  HOUR
+  NEXT_DAY
+}
+
+/// v3.8 AT6 · Dolor por zona (0-10) de una sesión en uno de sus tres momentos. Salud (art. 9): `data` cifrado
+/// (`{ zones, savedAt }`); en claro solo sesión, momento, fecha y `clientKey`. SIN relación con `TrainingSession`
+/// a propósito: editar una sesión la borra y la recrea con el mismo id y una cascada se llevaría el dolor.
+model SessionPain {
+  id        String            @id @default(cuid())
+  userId    String
+  sessionId String
+  moment    SessionPainMoment
+  date      DateTime          @db.Date
+  data      String // cifrado: { zones: { [zoneId]: 0-10 }, savedAt }
+  clientKey String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, moment])
+  @@index([userId, date])
 }

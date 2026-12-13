@@ -65,6 +65,11 @@ export const prefsSchema = z.object({
    * `null` = no se pide. Solo días, ningún dato de salud (las lecturas van cifradas en `MorningCheck`).
    */
   morningHrvDays: z.array(z.number().int().min(1).max(7)).max(7).nullable().default(null),
+  /**
+   * v3.8 AT6 · avisos push para anotar el dolor «a la hora» y «al día siguiente» de una sesión. Sin valor por defecto:
+   * `null` = no se avisa. Solo interruptores, ningún dato de salud (el dolor va cifrado en `SessionPain`).
+   */
+  painFollowUp: z.object({ hour: z.boolean(), nextDay: z.boolean() }).nullable().default(null),
   /** Dolor (0-10) a partir del cual saltan los avisos. */
   squeezeMax: z.number().int().min(0).max(10).nullable().default(null),
   heelMax: z.number().int().min(0).max(10).nullable().default(null),

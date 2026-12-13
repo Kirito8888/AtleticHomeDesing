@@ -151,7 +151,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Cifrado (BD sin texto en claro), otra cuenta 404, entrenadora solo con `RECOVERY` + `COACH_RECOVERY`, sin red con dueña; las reglas de AT1 leen las zonas nuevas; E2E nueva `e2e:manana` (cronometra < 30 s con 3 zonas) |
   | Terminado = | A 390 px anoto 3 zonas, un síntoma y 3 lecturas de VFC en < 30 s, también sin red; una regla «zona X > n» de AT1 avisa con mi dato; nada sale a la IA ni al informe |
 
-- [ ] **AT6 · Cierre de sesión.**
+- [x] **AT6 · Cierre de sesión.** *(hecho 13/12/2026; amplía la migración v3.8 porque el servidor sigue en v3.7; ver `docs/estado.md`)*
   | | |
   |---|---|
   | Tareas | 1) Al cerrar: dolor durante (zonas de AT5, 0-10; los `feelings` antiguos se leen igual), sRPE (`sessionRpe`), lanzamientos por tipo (AT3), vídeo contado y RIR real prerrellenado con lo planificado. 2) Dolor «a la hora» y «al día siguiente» con push (`lib/push`, respetando `quietHours`, una vez por sesión con `NotificationLog`) que abre una hoja de 1 toque. 3) Las reglas de AT1 y el escalón de AT2 usan estos tres momentos. 4) Sin red por la bandeja |

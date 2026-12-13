@@ -58,6 +58,8 @@ const TESTED_ELSEWHERE = [
   /^settings\/rules\/\[key\]/,
   // v3.8 AT5 · zonas y síntomas del control de la mañana: probados a nivel de ruta en `recovery/morning.int.test.ts`
   /^recovery\/morning\/(zones|symptoms)\/\[id\]/,
+  // v3.8 AT6 · cierre rápido y dolor por sesión: probados a nivel de servicio y de ruta en `recovery/session-pain.int.test.ts`
+  /^training\/sessions\/\[id\]\/(close|pain)/,
 ];
 /** Sin vínculo con una cuenta (token, lista cerrada, solo ADMIN o gestionada por Auth.js). */
 const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/health\//, /^export\//];

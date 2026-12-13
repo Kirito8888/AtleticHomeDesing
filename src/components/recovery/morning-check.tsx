@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/client-api";
 import { formatDate } from "@/lib/format";
+import { BODY_AREA_LABEL } from "@/lib/recovery/injury-rules";
 import { sendOrQueue } from "@/lib/offline/outbox";
 import {
   daysLabel,
@@ -197,6 +198,7 @@ function MorningSetup({ zones, symptoms, hrvDays }: { zones: Zone[]; symptoms: S
   const [zName, setZName] = useState("");
   const [zSide, setZSide] = useState<Side>("none");
   const [zDays, setZDays] = useState<number[]>([]);
+  const [zArea, setZArea] = useState<string>("");
   const [sName, setSName] = useState("");
   const [sDays, setSDays] = useState<number[]>([]);
   const [hDays, setHDays] = useState<number[]>(hrvDays ?? []);
@@ -216,7 +218,7 @@ function MorningSetup({ zones, symptoms, hrvDays }: { zones: Zone[]; symptoms: S
       setBusy(false);
     }
   }
-  const addZone = () => run(async () => { await api("/api/recovery/morning/zones", { body: { name: zName, side: zSide, days: zDays } }); setZName(""); setZSide("none"); setZDays([]); }, "Zona creada");
+  const addZone = () => run(async () => { await api("/api/recovery/morning/zones", { body: { name: zName, side: zSide, days: zDays, ...(zArea ? { area: zArea } : {}) } }); setZName(""); setZSide("none"); setZDays([]); setZArea(""); }, "Zona creada");
   const addSymptom = () => run(async () => { await api("/api/recovery/morning/symptoms", { body: { name: sName, days: sDays } }); setSName(""); setSDays([]); }, "Síntoma creado");
   const saveHrv = () => run(() => api("/api/settings/prefs", { method: "PATCH", body: { morningHrvDays: hDays.length ? hDays : null } }), hDays.length ? "Días de la VFC guardados" : "La VFC ya no se pregunta");
   async function del(kind: "zones" | "symptoms", id: string, name: string) {
@@ -254,6 +256,12 @@ function MorningSetup({ zones, symptoms, hrvDays }: { zones: Zone[]; symptoms: S
           <Field label="Lado" htmlFor="mz-side">
             <Select id="mz-side" value={zSide} onChange={(e) => setZSide(e.target.value as Side)} className="min-h-11">
               {SIDES.map((s) => <option key={s} value={s}>{SIDE_LABEL[s]}</option>)}
+            </Select>
+          </Field>
+          <Field label="Zona de una lesión que sigue (opcional)" htmlFor="mz-area">
+            <Select id="mz-area" value={zArea} onChange={(e) => setZArea(e.target.value)} className="min-h-11">
+              <option value="">Ninguna</option>
+              {(Object.keys(BODY_AREA_LABEL) as Array<keyof typeof BODY_AREA_LABEL>).map((a) => <option key={a} value={a}>{BODY_AREA_LABEL[a]}</option>)}
             </Select>
           </Field>
           <Field label="Qué días se pregunta">

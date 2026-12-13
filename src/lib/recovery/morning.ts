@@ -8,6 +8,8 @@
  */
 import { z } from "zod";
 
+import { BODY_AREA_LABEL, type BodyAreaName } from "./injury-rules";
+
 export const MAX_ZONES = 20;
 export const MAX_SYMPTOMS = 20;
 /** Lecturas de VFC por mañana (la media es la que se guarda). */
@@ -34,12 +36,14 @@ const days = z
   .max(7)
   .transform((d) => [...new Set(d)].sort((a, b) => a - b));
 
-export const zoneInputSchema = z.object({ name, side: z.enum(SIDES), days }).strict();
-export const zonePatchSchema = z.object({ name: name.optional(), side: z.enum(SIDES).optional(), days: days.optional(), archived: z.boolean().optional() }).strict();
+/** v3.8 AT6 · zona del cuerpo de una lesión que esta zona propia sigue (opcional): así el escalón de AT2 la casa con el dolor de la sesión. */
+const area = z.enum(Object.keys(BODY_AREA_LABEL) as [BodyAreaName, ...BodyAreaName[]]).nullable();
+export const zoneInputSchema = z.object({ name, side: z.enum(SIDES), days, area: area.optional() }).strict();
+export const zonePatchSchema = z.object({ name: name.optional(), side: z.enum(SIDES).optional(), days: days.optional(), archived: z.boolean().optional(), area: area.optional() }).strict();
 export const symptomInputSchema = z.object({ name, days }).strict();
 export const symptomPatchSchema = z.object({ name: name.optional(), days: days.optional(), archived: z.boolean().optional() }).strict();
 
-export type StoredZone = { name: string; side: Side; days: number[]; archived: boolean };
+export type StoredZone = { name: string; side: Side; days: number[]; archived: boolean; area?: BodyAreaName | null };
 export type StoredSymptom = { name: string; days: number[]; archived: boolean };
 export type Zone = StoredZone & { id: string };
 export type Symptom = StoredSymptom & { id: string };

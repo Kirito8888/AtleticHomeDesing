@@ -9,6 +9,8 @@ import { feelingSchema } from "@/lib/training/schemas";
 
 import { clampPhase, protocolPhasesSchema, type ProtocolPhases } from "./return-protocol";
 import { returnStep, type StepResult } from "./return-step";
+import { worstPain } from "./session-pain";
+import { painForSessions, zonesForArea } from "./session-pain-service";
 
 /** Salud (art. 9): solo la dueña, o la entrenadora con `RECOVERY` + `COACH_RECOVERY` (lo resuelve `resolveAthleteId`). Nada a la IA ni al informe. */
 export type ReturnProposal = {
@@ -46,10 +48,21 @@ export async function returnProposal(userId: string, injuryId?: string): Promise
     // Nunca lo importado (Strava/Apple no traen dolor: contarlo como «sin dolor» inflaría el avance)
     where: { userId, status: "COMPLETED", date: { gte: dateOnly(toIsoDay(new Date(since))) }, ...notFromStrava },
     orderBy: [{ date: "asc" }, { startedAt: "asc" }, { createdAt: "asc" }],
-    select: { date: true, feelings: true },
+    select: { id: true, date: true, feelings: true },
     take: 200,
   });
-  const sessions = rows.map((s) => ({ date: toIsoDay(s.date), pain: zonePain(s.feelings, p.injury.area) }));
+  // v3.8 AT6 · además de los `feelings` antiguos, el dolor de los tres momentos (durante, a la hora, al día siguiente)
+  // de las zonas propias ligadas a la zona de la lesión. Con registro de AT6 pero sin dato de esas zonas = null (ni
+  // suma ni corta); sin ningún registro de AT6 = lo de siempre (feelings, o 0 si no hay molestia anotada).
+  const linked = await zonesForArea(userId, p.injury.area);
+  const logged = linked.length ? await painForSessions(userId, rows.map((r) => r.id)) : new Map();
+  const sessions = rows.map((s) => {
+    const old = zonePain(s.feelings, p.injury.area);
+    const view = logged.get(s.id);
+    if (!view) return { date: toIsoDay(s.date), pain: old };
+    const w = worstPain(view, linked);
+    return { date: toIsoDay(s.date), pain: w == null ? (old > 0 ? old : null) : Math.max(w, old) };
+  });
   const step = returnStep(phases, current, { sessions, painNow: p.injury.pain });
   return { injuryId: p.injuryId, area: p.injury.area, current, phases, step, sessionsSince: sessions.length, since };
 }

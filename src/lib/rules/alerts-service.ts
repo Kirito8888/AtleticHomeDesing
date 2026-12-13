@@ -4,6 +4,7 @@ import type { CoachScope } from "@/generated/prisma/enums";
 import { recoveryConsented } from "@/lib/coach/recovery-consent";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { morningForRules } from "@/lib/recovery/morning-service";
+import { sessionPainForRules } from "@/lib/recovery/session-pain-service";
 
 import { activeRulesMany } from "./athlete-rules-service";
 import { type DayCheck, evaluateRules, type RuleAlert, staffAlerts } from "./engine";
@@ -38,17 +39,18 @@ export async function rulesToday(userId: string, day: string): Promise<RuleAlert
  */
 export async function rulesTodayMany(userIds: string[], day: string, viewer?: { scopes: Map<string, Set<CoachScope>> }): Promise<Map<string, RuleAlert[]>> {
   if (!userIds.length) return new Map();
-  const [rules, inputs, morning, consented] = await Promise.all([
+  const [rules, inputs, morning, sessionPain, consented] = await Promise.all([
     activeRulesMany(userIds),
     loadRuleInputsMany(userIds, day),
     morningForRules(userIds, toIsoDay(addDays(dateOnly(day), -14)), day),
+    sessionPainForRules(userIds, toIsoDay(addDays(dateOnly(day), -3)), day),
     viewer ? recoveryConsented(userIds) : Promise.resolve(null),
   ]);
   return new Map(
     userIds.map((id) => {
       const inp = inputs.get(id)!;
       const m = morning.get(id)!;
-      const all = evaluateRules({ today: day, rules: rules.get(id) ?? [], ...inp, checks: mergeChecks(inp.checks, m.checks), zoneNames: m.zoneNames, symptomNames: m.symptomNames });
+      const all = evaluateRules({ today: day, rules: rules.get(id) ?? [], ...inp, checks: mergeChecks(inp.checks, m.checks), zoneNames: m.zoneNames, symptomNames: m.symptomNames, sessionPain: sessionPain.get(id) ?? [] });
       if (!viewer) return [id, all] as const;
       const s = viewer.scopes.get(id);
       return [id, staffAlerts(all, { recovery: Boolean(s?.has("RECOVERY")), recoveryConsent: Boolean(consented?.has(id)), load: Boolean(s?.has("LOAD")) })] as const;

@@ -23,6 +23,8 @@ import { runSafetyJob } from "@/lib/health/safety-service";
 import { flushMetrics, pruneMetrics } from "@/lib/admin/metrics";
 import { runWatchJob } from "@/lib/admin/watch";
 import { withJobLock } from "@/lib/job-lock";
+import { purgeOrphanPain } from "@/lib/recovery/session-pain-service";
+import { runSessionPainFollowUp } from "@/lib/recovery/session-pain-followup";
 import { runEventRemindersJob, runEventSummaryJob } from "@/lib/clubs/event-reminders-service";
 import { pollTelegram } from "@/lib/telegram/link";
 import { runCatalogSyncJob } from "@/lib/nutrition/catalog-sync";
@@ -110,6 +112,7 @@ export async function pruneAuditJob(now = new Date()): Promise<number> {
   await pruneRateLimits(now);
   await pruneMetrics(now.getTime());
   await purgeTrash(now);
+  await purgeOrphanPain(now);
   return count;
 }
 
@@ -356,6 +359,12 @@ async function safetyTick() {
     if (n) log.info("avisos de «entreno sola»", { job: "safety", count: Number(n) });
   } catch (err) {
     log.error("entreno sola", { job: "safety", err });
+  }
+  // v3.8 AT6 · avisos de dolor «a la hora» y «al día siguiente» (cada 5 min: la ventana es de horas)
+  try {
+    await job("session-pain", () => runSessionPainFollowUp());
+  } catch (err) {
+    log.error("avisos de dolor tras la sesión", { job: "session-pain", err });
   }
   // v1.8 · notificaciones pospuestas
   try {

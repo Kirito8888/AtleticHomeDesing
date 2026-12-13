@@ -21,6 +21,7 @@ import { cycleToday } from "@/lib/health/cycle-service";
 import type { VariantOption } from "@/lib/planning/plan-import/types";
 import { planDayForSession } from "@/lib/planning/plan-import/service";
 import { prisma } from "@/lib/prisma";
+import { isPrivateSource } from "@/lib/strava/policy";
 import { isEditableType } from "@/lib/training/form-initial";
 import { formatSeconds, intervalMetric, intervalStats } from "@/lib/training/disciplines";
 import { consistency } from "@/lib/training/consistency";
@@ -90,8 +91,18 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
         description={formatDate(s.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         action={
           <div className="flex gap-2">
+            {s.status === "PLANNED" && toIsoDay(s.date) <= todayIso ? (
+              <Button asChild size="sm" data-testid="close-session-link">
+                <Link href={`/training/${s.id}/cerrar`}>Cerrar sesión</Link>
+              </Button>
+            ) : null}
+            {s.status === "COMPLETED" && !isPrivateSource(s.source) ? (
+              <Button asChild variant="outline" size="sm" data-testid="pain-link">
+                <Link href={`/training/${s.id}/cerrar`}>Anotar dolor</Link>
+              </Button>
+            ) : null}
             {isEditableType(s.type) || s.status === "PLANNED" ? (
-              <Button asChild variant={s.status === "PLANNED" ? "default" : "outline"} size="sm">
+              <Button asChild variant={s.status === "PLANNED" ? "outline" : "outline"} size="sm">
                 <Link href={`/training/${s.id}/edit`}>
                   <Pencil /> {s.status === "PLANNED" ? "Registrar" : "Editar"}
                 </Link>

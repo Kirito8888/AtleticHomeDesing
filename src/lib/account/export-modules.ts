@@ -114,7 +114,7 @@ export function exportQuery(sel: ExportSelection): string {
 type Json = Record<string, unknown>;
 
 /** Claves de `recovery` que son salud cifrada. */
-export const SENSITIVE_RECOVERY_KEYS = ["menstrualCycle", "womenHealth", "wellbeing", "bodyComposition", "biomarkers", "allergies", "morningChecks"] as const;
+export const SENSITIVE_RECOVERY_KEYS = ["menstrualCycle", "womenHealth", "wellbeing", "bodyComposition", "biomarkers", "allergies", "morningChecks", "sessionPain"] as const;
 
 /**
  * Recorta la exportación completa a lo elegido y le pone el pie de autoría. Lo cifrado solo se conserva
