@@ -145,16 +145,80 @@ need(full.recovery?.bodyMeasures?.length === 2 && full.recovery?.progressPhotos?
 need(Boolean(full.notice), "la exportación pierde el pie de autoría");
 log("exportación: solo con sensitive=1");
 
+// 6b) AT7b · ajuste de kcal por medidas: borrador dentro de topes, «Aceptar» cambia el objetivo, menores y avisos de peso
+{
+  const rows: string[] = [];
+  const weights: string[] = [];
+  for (let i = 1; i <= 30; i++) {
+    const dd = `('${madridToday}'::date - ${i})`;
+    rows.push(`('ma${stamp}a${i}','${mine}',${dd},'LUNCH','Comida',500,1400,60,180,40)`, `('ma${stamp}b${i}','${mine}',${dd},'DINNER','Cena',400,1000,50,120,30)`);
+    if (i % 3 === 0) weights.push(`('mw${stamp}${i}','${mine}',${dd},${(65 + (0.2 / 7) * i).toFixed(3)},now())`);
+  }
+  psql(`insert into "Macros"(id,"userId",date,"mealType","customName","quantityG",kcal,"proteinG","carbsG","fatG") values ${rows.join(",")}`);
+  psql(`insert into "RecoveryMetrics"(id,"userId",date,"bodyWeightKg","updatedAt") values ${weights.join(",")}`);
+  psql(`insert into "NutritionGoal"(id,"userId","effectiveFrom",kcal,"proteinG","carbsG","fatG") values ('mg${stamp}','${mine}','${madridToday}'::date - 40,2300,120,300,65)`);
+  psql(`insert into "AthleteProfile"(id,"userId","birthDate","heightCm","updatedAt") values ('mp${stamp}','${mine}','1995-05-01',175,now()) on conflict ("userId") do update set "birthDate"='1995-05-01', "heightCm"=175`);
+
+  // Sin regla: apagado, nunca se propone un valor
+  await p.goto(B + "/nutrition/gasto", { waitUntil: "load" });
+  need(/no hay ninguna regla/.test(await p.getByTestId("measure-adjust").innerText()), "sin regla, el ajuste por medidas debería decir que está apagado");
+  // La cintura bajó de 73,25 a 71,5 cm en 3 semanas: la regla (propia, sintética) propone +100 kcal
+  const mkRule = await p.request.post(B + "/api/settings/rules", { data: { key: "ajuste", kind: "measure-adjust", enabled: false, params: { metric: "waist", when: "down", change: 1, weeks: 3, kcal: 100 } } });
+  need(mkRule.status() === 201, `alta de la regla de ajuste: ${mkRule.status()}`);
+  await p.goto(B + "/nutrition/gasto", { waitUntil: "load" });
+  need(/no hay ninguna regla/.test(await p.getByTestId("measure-adjust").innerText()), "una regla recién creada nace desactivada: no debe proponer nada");
+  need((await p.request.patch(B + "/api/settings/rules/ajuste", { data: { enabled: true } })).ok(), "no se pudo activar la regla");
+  await p.goto(B + "/nutrition/gasto", { waitUntil: "load" });
+  const kcalTxt = await p.getByTestId("measure-adjust-kcal").innerText({ timeout: 8000 }).catch(() => "");
+  const proposed = Number(kcalTxt.replace(/\D/g, ""));
+  need(proposed === 2400, `el borrador debería ser 2400 kcal (2300 + 100, dentro de los topes): «${kcalTxt}»`);
+  need(!(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), "scroll horizontal en el ajuste por medidas");
+  need((JSON.parse(psql(`select coalesce(json_agg(kcal),'[]') from "NutritionGoal" where "userId"='${mine}'`)) as number[]).join() === "2300", "el borrador cambió el objetivo sin «Aceptar»");
+  await p.getByRole("button", { name: "Aceptar como objetivo desde hoy" }).last().click();
+  await p.waitForFunction(() => /Ya aceptaste un ajuste/.test(document.querySelector("[data-testid=measure-adjust]")?.textContent ?? ""), null, { timeout: 10_000 }).catch(() => need(false, "tras aceptar no queda «Ya aceptaste un ajuste»"));
+  need(psql(`select kcal from "NutritionGoal" where "userId"='${mine}' order by "effectiveFrom" desc limit 1`) === "2400", "al aceptar no cambió el objetivo a 2400");
+  need((await p.request.post(B + "/api/nutrition/measure-adjust/accept")).status() === 409, "un segundo «Aceptar» el mismo día debería dar 409");
+  need((await p.request.get(B + "/api/nutrition/measure-adjust/accept")).status() === 405, "accept debe ser solo-POST");
+  log("ajuste por medidas: borrador 2400 kcal, «Aceptar» cambia el objetivo, otro mismo día 409");
+
+  // Menor de edad: solo mantener, el servidor da 403
+  const m = await mk(other);
+  psql(`insert into "AthleteProfile"(id,"userId","birthDate","updatedAt") values ('mq${stamp}','${uid(other.email)}','${new Date().getUTCFullYear() - 16}-01-01',now()) on conflict ("userId") do update set "birthDate"='${new Date().getUTCFullYear() - 16}-01-01'`);
+  await m.request.post(B + "/api/settings/rules", { data: { key: "ajuste", kind: "measure-adjust", enabled: false, params: { metric: "waist", when: "down", change: 1, weeks: 3, kcal: -100 } } });
+  await m.request.patch(B + "/api/settings/rules/ajuste", { data: { enabled: true } });
+  const mv = (await (await m.request.get(B + "/api/nutrition/measure-adjust")).json()) as { draft?: { status: string; code?: string } };
+  need(mv.draft?.status === "none" && mv.draft.code === "maintain_only", `un menor no debería tener borrador: ${JSON.stringify(mv.draft)}`);
+  need((await m.request.post(B + "/api/nutrition/measure-adjust/accept")).status() === 403, "un menor puede aceptar un ajuste de kcal");
+  need(psql(`select count(*) from "NutritionGoal" where "userId"='${uid(other.email)}'`) === "0", "un menor tiene objetivo creado por el ajuste");
+  await m.context().close();
+  log("menores: solo mantener (sin borrador y 403)");
+
+  // Los avisos de peso son reglas desactivables: desactivados no vuelven
+  for (const [key, kind, params] of [["weight-min", "weight-min", { kg: 200 }], ["weight-up", "weight-gain", { kg: 0.1 }]] as const) {
+    await p.request.post(B + "/api/settings/rules", { data: { key, kind, enabled: false, params } });
+    await p.request.patch(B + `/api/settings/rules/${key}`, { data: { enabled: true } });
+  }
+  await p.goto(B + "/", { waitUntil: "load" });
+  need(/Peso por debajo de 200 kg/.test(await p.locator("main").innerText()), "con la regla de peso mínimo activa debería salir el aviso en «Hoy»");
+  for (const key of ["weight-min", "weight-up"]) await p.request.patch(B + `/api/settings/rules/${key}`, { data: { enabled: false } });
+  await p.goto(B + "/", { waitUntil: "load" });
+  need(!/Peso por debajo de 200 kg/.test(await p.locator("main").innerText()), "desactivada la regla de peso, el aviso sigue saliendo");
+  await p.reload();
+  need(!/Peso por debajo de 200 kg/.test(await p.locator("main").innerText()), "el aviso de peso volvió tras recargar");
+  log("avisos de peso: desactivados no vuelven");
+}
+
 // 7) axe, 44 px y sin desbordes en claro, oscuro y .hc
 const check = async (page: Page, tag: string) => {
-  const pth = "/recovery/domingo";
-  await page.goto(B + pth, { waitUntil: "load" });
-  await page.waitForTimeout(800);
-  await page.evaluate(() => document.querySelectorAll("details").forEach((d) => ((d as HTMLDetailsElement).open = true)));
-  errors.push(...(await a11y(page, `${pth} (${tag})`, WCAG22)));
-  need(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `scroll horizontal ${pth} (${tag})`);
-  const bad = await smallTargets(page);
-  need(!bad.length, `controles < 44 px ${pth} (${tag}): ${bad.join(", ")}`);
+  for (const pth of ["/recovery/domingo", "/nutrition/gasto"]) {
+    await page.goto(B + pth, { waitUntil: "load" });
+    await page.waitForTimeout(800);
+    await page.evaluate(() => document.querySelectorAll("details").forEach((d) => ((d as HTMLDetailsElement).open = true)));
+    errors.push(...(await a11y(page, `${pth} (${tag})`, WCAG22)));
+    need(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `scroll horizontal ${pth} (${tag})`);
+    const bad = await smallTargets(page);
+    need(!bad.length, `controles < 44 px ${pth} (${tag}): ${bad.join(", ")}`);
+  }
 };
 await check(p, "claro");
 await p.request.patch(B + "/api/settings/prefs", { data: { highContrast: true } });

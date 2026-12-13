@@ -169,7 +169,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | BD sin valores en claro; otra cuenta y entrenadora 404; `architecture.test.ts` (`lib/ai/**` no lo importa); E2E nueva `e2e:domingo` |
   | Terminado = | Anoto perímetros, pliegues y una foto; en la BD nada está en claro; la tendencia los muestra; la exportación sin `sensitive=1` no los trae |
 
-- [ ] **AT7b · Ajuste de kcal por medidas y avisos de peso.**
+- [x] **AT7b · Ajuste de kcal por medidas y avisos de peso.** *(hecho 13/12/2026; sin migración; ver `docs/estado.md`)*
   | | |
   |---|---|
   | Tareas | 1) Regla opcional de AT1 «ajuste por medidas» (cintura/suma de pliegues/peso) → borrador de cambio de kcal con **«Aceptar»**, dentro de los topes fijos de `goalOffset` (`lib/nutrition/expenditure.ts`) y de las barreras de `weight-goal.ts`. 2) Los avisos `weight-up`, `weight-block`, `weight-min`, `fat` son reglas desactivables (vienen de AT1a). 3) Menores y sin fecha de nacimiento: solo mantener |

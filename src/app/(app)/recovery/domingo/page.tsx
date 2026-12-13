@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { PageHeader } from "@/components/page-header";
 import { BodyForm } from "@/components/recovery/body-form";
 import { ProgressPhotos } from "@/components/recovery/progress-photos";
@@ -39,6 +41,9 @@ export default async function DomingoPage() {
   return (
     <>
       <PageHeader title="Domingo" description="Perímetros, pliegues y fotos de progreso, cifrados: solo los ves tú (tu entrenadora no tiene acceso). El ISAK sigue en Composición corporal." />
+      <p className="mb-3 text-sm text-muted-foreground">
+        ¿Quieres que un cambio de cintura, pliegues o peso proponga un ajuste de kcal? Es opcional: lo defines tú en <Link href="/settings/reglas" className="underline">Mis reglas</Link> y se aplica en <Link href="/nutrition/gasto" className="underline">Gasto energético</Link> solo si aceptas.
+      </p>
       <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
         <div className="grid h-fit gap-4">
           <Card className="gap-3 py-4">
