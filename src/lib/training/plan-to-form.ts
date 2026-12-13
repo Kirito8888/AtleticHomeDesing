@@ -1,6 +1,6 @@
 import type { PlanBlock, PlanRow } from "@/lib/planning/plan-import/types";
 
-import { findRm, isRmLoad, loadToKg, nameKey, parsePercents, type RmEntry, roundTo } from "./rm";
+import { findRm, isRmLoad, loadToKg, nameKey, parsePercents, type RmEntry, roundTo, type RoundMode } from "./rm";
 
 export type FormSet = {
   reps: number;
@@ -32,7 +32,7 @@ export function parseSetsReps(text: string): Array<{ sets: number; reps: number 
  */
 export function planToBlocks(
   blocks: PlanBlock[],
-  ctx: { rms: RmEntry[]; aliases: Map<string, string>; catalog: Map<string, string>; exerciseAliases: Map<string, string>; step: number },
+  ctx: { rms: RmEntry[]; aliases: Map<string, string>; catalog: Map<string, string>; exerciseAliases: Map<string, string>; step: number; round?: RoundMode },
 ): { blocks: PlannedBlock[]; unmatched: string[] } {
   const rows: PlanRow[] = blocks.flatMap((b) => (b.kind === "table" ? b.rows : []));
   const out: PlannedBlock[] = [];
@@ -58,13 +58,13 @@ export function planToBlocks(
     const pct = isRmLoad(row.load) ? parsePercents(row.load)[0] : undefined;
     // Carga en kg escrita tal cual («80 kg», p. ej. en un plan propio) o desde %RM
     const absKg = /^\s*(\d+(?:[.,]\d+)?)\s*kg\b/i.exec(row.load);
-    const weight = absKg ? Number(absKg[1].replace(",", ".")) : rm && pct ? roundTo((rm.kg * pct) / 100, ctx.step) : 0;
+    const weight = absKg ? Number(absKg[1].replace(",", ".")) : rm && pct ? roundTo((rm.kg * pct) / 100, ctx.step, ctx.round) : 0;
     const sets: FormSet[] = [];
     if (ramp) {
       const rg = parseSetsReps(ramp.sets);
       const rp = isRmLoad(ramp.load) ? parsePercents(ramp.load) : [];
       rg.forEach((g, i) => {
-        for (let k = 0; k < g.sets; k++) sets.push({ reps: g.reps ?? 5, weightKg: rm && rp[i] ? roundTo((rm.kg * rp[i]) / 100, ctx.step) : 0, rpe: null, isWarmup: true });
+        for (let k = 0; k < g.sets; k++) sets.push({ reps: g.reps ?? 5, weightKg: rm && rp[i] ? roundTo((rm.kg * rp[i]) / 100, ctx.step, ctx.round) : 0, rpe: null, isWarmup: true });
       });
       ramp = null;
     }
@@ -81,7 +81,7 @@ export function planToBlocks(
 }
 
 /** Añade a cada fila los kg desde %RM (las rampas usan la RM del ejercicio siguiente). */
-export function annotateKg(blocks: PlanBlock[], rms: RmEntry[], aliases: Map<string, string>, step: number): PlanBlock[] {
+export function annotateKg(blocks: PlanBlock[], rms: RmEntry[], aliases: Map<string, string>, step: number, round: RoundMode = "nearest"): PlanBlock[] {
   if (!rms.length) return blocks;
   return blocks.map((b) => {
     if (b.kind !== "table") return b;
@@ -89,7 +89,7 @@ export function annotateKg(blocks: PlanBlock[], rms: RmEntry[], aliases: Map<str
       ...b,
       rows: b.rows.map((r, i) => {
         const target = r.ramp ? b.rows.slice(i + 1).find((x) => !x.ramp) : r;
-        const kg = target ? loadToKg(r.load, findRm(target.exercise, rms, aliases), step) : null;
+        const kg = target ? loadToKg(r.load, findRm(target.exercise, rms, aliases), step, round) : null;
         return kg ? { ...r, kg } : r;
       }),
     };

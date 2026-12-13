@@ -13,6 +13,8 @@ import type { Prefs } from "@/lib/rules/prefs";
 type RuleKeys =
   | "kgStep"
   | "rmTestThreshold"
+  | "rmRound"
+  | "rmTestWeeks"
   | "sleepTargetH"
   | "vbtMvt"
   | "vbtLossMax"
@@ -44,7 +46,7 @@ export function RulesForm({ initial }: { initial: RuleValues }) {
   const [v, setV] = useState(initial);
   const [saving, setSaving] = useState(false);
   const set = (patch: Partial<RuleValues>) => setV((cur) => ({ ...cur, ...patch }));
-  const num = (k: Exclude<RuleKeys, "kgStep">, label: string, o: { step?: number; decimals?: number; min?: number; max: number; suffix?: string }, hint?: string) => (
+  const num = (k: Exclude<RuleKeys, "kgStep" | "rmRound" | "rmTestWeeks">, label: string, o: { step?: number; decimals?: number; min?: number; max: number; suffix?: string }, hint?: string) => (
     <Field label={label} hint={hint}>
       <Stepper label={label} value={v[k]} onChange={(x) => x != null && set({ [k]: x })} {...o} />
     </Field>
@@ -74,6 +76,29 @@ export function RulesForm({ initial }: { initial: RuleValues }) {
           options={KG_STEPS.map((s) => ({ value: s, label: `${String(s).replace(".", ",")} kg` }))}
           value={v.kgStep}
           onChange={(x) => x != null && set({ kgStep: x })}
+        />
+      </Field>
+      <Field label="Redondeo de los kg del %RM" hint="«Hacia abajo» nunca pasa del cálculo exacto (también por mano).">
+        <Chips
+          label="Modo de redondeo"
+          options={[
+            { value: "nearest", label: "Al más cercano" },
+            { value: "down", label: "Hacia abajo" },
+          ]}
+          value={v.rmRound}
+          onChange={(x) => x != null && set({ rmRound: x })}
+        />
+      </Field>
+      <Field label="Semanas de test del bloque" hint="Números separados por comas (p. ej. «4, 8»). En esas semanas no se propone ajuste por RIR; la RM solo cambia si aceptas el test.">
+        <input
+          aria-label="Semanas de test del bloque"
+          inputMode="numeric"
+          className="h-11 w-full rounded-md border bg-background px-3 text-base"
+          defaultValue={(v.rmTestWeeks ?? []).join(", ")}
+          onChange={(e) => {
+            const ws = [...new Set(e.target.value.split(/[,\s]+/).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 52))].slice(0, 20);
+            set({ rmTestWeeks: ws.length ? ws : null });
+          }}
         />
       </Field>
       <Field label="Serie de test: cambio mínimo para actualizar la RM">

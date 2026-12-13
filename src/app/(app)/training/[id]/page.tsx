@@ -128,7 +128,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
       ) : null}
       {plan && view ? (
         <PlanDayView
-          blocks={rmCtx ? annotateKg(view.blocks, rmCtx.rms, rmCtx.aliases, rmCtx.step) : view.blocks}
+          blocks={rmCtx ? annotateKg(view.blocks, rmCtx.rms, rmCtx.aliases, rmCtx.step, rmCtx.round) : view.blocks}
           heading={
             <>
               <Link href={`/planning/meso/${plan.meso.code}`} className="underline-offset-2 hover:underline">
@@ -206,6 +206,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
                       <th className="text-left font-normal">Ejercicio</th>
                       <th className="text-right font-normal">Plan</th>
                       <th className="text-right font-normal">Hecho</th>
+                      <th className="text-right font-normal">RIR plan/hecho</th>
                       <th className="text-right font-normal">Tonelaje</th>
                     </tr>
                   </thead>
@@ -218,6 +219,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
                         </td>
                         <td className="py-1 text-right">{r.plan ? `${r.plan.sets}×${Math.round(r.plan.reps / r.plan.sets)}${r.plan.avgKg ? ` @${formatNum(r.plan.avgKg, 1)}` : ""}` : "—"}</td>
                         <td className="py-1 text-right">{r.done ? `${r.done.sets}×${Math.round(r.done.reps / r.done.sets)}${r.done.avgKg ? ` @${formatNum(r.done.avgKg, 1)}` : ""}` : "—"}</td>
+                        <td className="py-1 text-right">{r.plan?.rir != null || r.done?.rir != null ? `${r.plan?.rir != null ? formatNum(r.plan.rir, 1) : "—"} / ${r.done?.rir != null ? formatNum(r.done.rir, 1) : "—"}` : "—"}</td>
                         <td className={r.tonnagePct != null && r.tonnagePct < -10 ? "py-1 text-right text-destructive" : "py-1 text-right"}>{r.tonnagePct != null ? `${r.tonnagePct > 0 ? "+" : ""}${r.tonnagePct} %` : "—"}</td>
                       </tr>
                     ))}

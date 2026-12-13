@@ -95,6 +95,7 @@ export async function rmContext(userId: string) {
     exerciseAliases: new Map(aliases.filter((a) => a.exerciseId).map((a) => [a.key, a.exerciseId!])),
     catalog: new Map(exercises.map((e) => [nameKey(e.name), e.id])),
     step: prefs.kgStep,
+    round: prefs.rmRound,
     prefs,
   };
 }

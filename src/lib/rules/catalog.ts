@@ -35,6 +35,10 @@ export const VIDEO_LABEL: Record<(typeof VIDEO_FOCUS)[number], string> = {
  */
 export type RuleScope = "pain" | "recovery" | "load";
 
+/** `harder` = RIR real por debajo del pedido (más duro: propone menos kg); `easier` = por encima (más kg); `both`. */
+export const RIR_DIRECTIONS = ["harder", "easier", "both"] as const;
+export const RIR_DIRECTION_LABEL: Record<(typeof RIR_DIRECTIONS)[number], string> = { harder: "Más duro de lo pedido (RIR más bajo)", easier: "Más fácil de lo pedido (RIR más alto)", both: "Cualquiera de los dos" };
+
 const label = z.string().trim().min(1).max(40).optional();
 const int010 = z.number().int().min(0).max(10);
 
@@ -128,6 +132,11 @@ export const RULE_KINDS = {
     title: "Vídeo contado: % correcto dos semanas seguidas",
     scope: "load",
     params: z.object({ focus: z.enum(VIDEO_FOCUS), pct: z.number().min(0).max(100) }).strict(),
+  },
+  "rir-deviation": {
+    title: "RIR real distinto del pedido en varias sesiones seguidas (propone kg para la próxima)",
+    scope: "load",
+    params: z.object({ rir: z.number().min(0.5).max(5), sessions: z.number().int().min(1).max(10), direction: z.enum(RIR_DIRECTIONS) }).strict(),
   },
 } as const satisfies Record<string, { title: string; scope: RuleScope; params: z.ZodType }>;
 
