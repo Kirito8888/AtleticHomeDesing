@@ -104,7 +104,7 @@ export default async function TrainingPage() {
         </Link>
       </nav>
 
-      <WeekStrip days={week} today={toIsoDay(now)} throws={throwsInfo.weeks.at(-1)?.throws ?? 0} cap={throwsInfo.cap} metric={weekMetric} />
+      <WeekStrip days={week} today={toIsoDay(now)} throws={throwsInfo.weeks.at(-1)?.throws ?? 0} cap={throwsInfo.cap} metric={weekMetric} weeks={throwsInfo.weeks} counted={throwsInfo.counted} />
 
       {upcoming.length ? (
         <Card className="mb-4 gap-3 py-4">

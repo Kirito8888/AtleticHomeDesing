@@ -5,10 +5,9 @@ import { dateOnly, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 import { equipmentAlerts, equipmentSchema, equipmentState } from "./equipment";
+import { countThrows } from "./throw-count";
 import type { z } from "zod";
 
-/** Una competición sin intentos registrados cuenta como 6 lanzamientos (igual que el tope semanal). */
-const COMPETITION_THROWS = 6;
 
 type UsageItem = { kind: string; implementWeightG: number | null; purchasedOn: Date | null; extraUses: number };
 type UsageData = {
@@ -43,13 +42,14 @@ async function loadUsage(userId: string, items: UsageItem[]): Promise<UsageData>
     kinds.has("JAVELIN")
       ? prisma.technicalSession.findMany({
           where: { event: "JAVELIN", session: base },
-          select: { isCompetition: true, implementWeightG: true, session: { select: { date: true } }, _count: { select: { attempts: true } } },
+          select: { isCompetition: true, implementWeightG: true, quickCounts: true, session: { select: { date: true } }, attempts: { select: { kind: true, implementWeightG: true } } },
         })
       : [],
   ]);
   return {
     sessions: sessions.map((s) => ({ date: s.date, type: s.type })),
-    throws: javelin.map((r) => ({ date: r.session.date, weightG: r.implementWeightG, count: r._count.attempts || (r.isCompetition ? COMPETITION_THROWS : 0) })),
+    // Desgaste = todos los lanzamientos hechos (cuenten o no para el tope), con el peso de cada intento
+    throws: javelin.flatMap((r) => countThrows(r, null).byWeight.map((w) => ({ date: r.session.date, weightG: w.weightG, count: w.count }))),
   };
 }
 

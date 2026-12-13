@@ -187,6 +187,7 @@ export async function createTrainingSession(
                 videoTotal: technical.videoTotal ?? null,
                 videoElbowOk: technical.videoElbowOk ?? null,
                 videoHeadOk: technical.videoHeadOk ?? null,
+                quickCounts: technical.quickCounts && Object.values(technical.quickCounts).some((n) => n) ? technical.quickCounts : Prisma.DbNull,
                 bestMarkM,
                 attempts: { create: technical.attempts.map((a, i) => ({ ...a, order: i + 1 })) },
               },

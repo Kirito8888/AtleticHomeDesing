@@ -29,6 +29,8 @@ export const PARAM_FIELDS: Record<RuleKind, ParamField[]> = {
   "fat-change": [n("pts", "Cambio en un mes", 0, 20, 0.1, { unit: "puntos" })],
   "hrv-drop": [n("pct", "Caída de la VFC", 0, 30, 0.5, { unit: "%" })],
   "throw-cap": [n("ratio", "Veces la media de 4 semanas", 1, 3, 0.05, { unit: "×" })],
+  "throw-cap-session": [n("max", "Lanzamientos máximos por sesión", 1, 1000, 1, { int: true })],
+  "throw-cap-week": [n("max", "Lanzamientos máximos por semana", 1, 5000, 1, { int: true })],
   "throw-gap": [n("hours", "Horas mínimas entre sesiones", 0, 168, 1, { int: true, unit: "h" })],
   "sprint-cap": [n("ratio", "Veces la media de 4 semanas", 1, 3, 0.05, { unit: "×" })],
   "jump-cap": [n("ratio", "Veces la media de 4 semanas", 1, 3, 0.05, { unit: "×" })],

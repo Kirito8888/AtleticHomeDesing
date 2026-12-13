@@ -759,9 +759,20 @@ model TechnicalSession {
   // Condiciones a la hora de la sesión (Open-Meteo): { tempC, windMs, windDirDeg, rainMm, at }
   conditions       Json?
   cue              String? // v1.6: clave técnica de la sesión («brazo largo»)
+  // v3.7 AT3: recuento rápido por tipo ({ FULL?, APPROACH?, STANDING?, WARMUP?, DRILL? }) para quien no anota intento a intento
+  quickCounts      Json?
 
   session  TrainingSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   attempts TechnicalAttempt[]
+}
+
+/// v3.7 AT3 · tipo de lanzamiento (qué cuenta lo decide la usuaria en `prefs.throwCount`)
+enum ThrowKind {
+  FULL
+  APPROACH
+  STANDING
+  WARMUP
+  DRILL
 }
 
 model TechnicalAttempt {
@@ -781,6 +792,9 @@ model TechnicalAttempt {
   blockNotes         String? // bloqueo / batida
   releaseNotes       String? // suelta / ángulo / vuelo
   videoUrl           String?
+  // v3.7 AT3: tipo de lanzamiento (null = completo, como antes) y peso del implemento si no es el de la sesión
+  kind               ThrowKind?
+  implementWeightG   Int?
   createdAt          DateTime @default(now())
 
   technicalSession TechnicalSession @relation(fields: [technicalSessionId], references: [id], onDelete: Cascade)

@@ -33,6 +33,8 @@ defecto: una regla sin activar no avisa.
 | `fat-change` | `pts` 0–20 |
 | `hrv-drop` | `pct` 0–30 |
 | `throw-cap`, `sprint-cap`, `jump-cap` | `ratio` 1–3 |
+| `throw-cap-session` | `max` entero 1–1000 (solo se evalúa con «qué cuenta» configurado) |
+| `throw-cap-week` | `max` entero 1–5000 (semana lunes-domingo, día de Madrid; solo con «qué cuenta») |
 | `throw-gap` | `hours` entero 0–168 |
 | `km-ramp` | `pct` 1–100, `minKm` 0–100 |
 | `monotony` | `max` 1–5 |

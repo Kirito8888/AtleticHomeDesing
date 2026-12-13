@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { formatNum, TECHNICAL_EVENT_LABEL } from "@/lib/format";
+import { THROW_KIND_LABEL, THROW_KINDS, type ThrowKind } from "@/lib/training/throw-count";
 import { cn } from "@/lib/utils";
 
 export interface Attempt {
@@ -21,6 +22,9 @@ export interface Attempt {
   runUpNotes: string;
   blockNotes: string;
   releaseNotes: string;
+  /** v3.7 AT3 · tipo de lanzamiento y peso si no es el de la sesión (null = el de la sesión). */
+  kind?: ThrowKind;
+  implementWeightG?: number | null;
 }
 
 export interface TechnicalState {
@@ -37,6 +41,8 @@ export interface TechnicalState {
   videoTotal?: number | null;
   videoElbowOk?: number | null;
   videoHeadOk?: number | null;
+  /** v3.7 AT3 · recuento rápido por tipo, para quien no anota intento a intento. */
+  quickCounts?: Partial<Record<ThrowKind, number | null>>;
 }
 
 /** Pesos oficiales habituales por prueba (gramos). */
@@ -53,7 +59,20 @@ const JUMPS = new Set(["LONG_JUMP", "TRIPLE_JUMP", "HIGH_JUMP", "POLE_VAULT"]);
 const WIND_EVENTS = new Set(["LONG_JUMP", "TRIPLE_JUMP"]);
 
 let attemptSeq = 0;
-export const emptyAttempt = (): Attempt => ({ id: ++attemptSeq, markM: null, isFoul: false, rating: null, windMs: null, runUpNotes: "", blockNotes: "", releaseNotes: "" });
+export const emptyAttempt = (kind: ThrowKind = "FULL"): Attempt => ({ id: ++attemptSeq, markM: null, isFoul: false, rating: null, windMs: null, runUpNotes: "", blockNotes: "", releaseNotes: "", kind, implementWeightG: null });
+
+/** Recuento rápido con algún tipo > 0 → objeto limpio; si no, null. */
+export function quickCountsPayload(q: TechnicalState["quickCounts"]): Partial<Record<ThrowKind, number>> | null {
+  const out: Partial<Record<ThrowKind, number>> = {};
+  for (const k of THROW_KINDS) {
+    const n = q?.[k];
+    if (n != null && Number.isInteger(n) && n > 0) out[k] = Math.min(n, 500);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Hay algo que guardar en la parte técnica: intentos o recuento rápido. */
+export const hasTechnicalData = (t: TechnicalState) => t.attempts.length > 0 || quickCountsPayload(t.quickCounts) != null;
 
 export const initialTechnical = (): TechnicalState => ({
   event: "JAVELIN",
@@ -80,7 +99,10 @@ export function technicalPayload(t: TechnicalState) {
     videoTotal: t.videoTotal || null,
     videoElbowOk: t.videoTotal ? Math.min(t.videoElbowOk ?? 0, t.videoTotal) : null,
     videoHeadOk: t.videoTotal ? Math.min(t.videoHeadOk ?? 0, t.videoTotal) : null,
+    quickCounts: quickCountsPayload(t.quickCounts),
     attempts: t.attempts.map((a) => ({
+      kind: JUMPS.has(t.event) ? null : (a.kind ?? "FULL"),
+      implementWeightG: IMPLEMENTS[t.event] && a.implementWeightG && a.implementWeightG !== t.implementWeightG ? a.implementWeightG : null,
       markM: a.isFoul ? null : a.markM,
       isFoul: a.isFoul,
       isMeasured: !a.isFoul && a.markM != null,
@@ -92,6 +114,8 @@ export function technicalPayload(t: TechnicalState) {
     })),
   };
 }
+
+const weightLabel = (g: number) => (g >= 1000 ? `${formatNum(g / 1000, 2)} kg` : `${g} g`);
 
 const parseNum = (s: string) => {
   const n = Number(s.replace(",", "."));
@@ -148,7 +172,7 @@ export function TechnicalLogger({ value, onChange }: { value: TechnicalState; on
             label="Peso del implemento"
             value={value.implementWeightG}
             onChange={(v) => set({ implementWeightG: v })}
-            options={implementOptions.map((g) => ({ value: g, label: g >= 1000 ? `${formatNum(g / 1000, 2)} kg` : `${g} g` }))}
+            options={implementOptions.map((g) => ({ value: g, label: weightLabel(g) }))}
           />
         </Field>
       ) : null}
@@ -192,6 +216,28 @@ export function TechnicalLogger({ value, onChange }: { value: TechnicalState; on
             ).map(([k, label]) => (
               <Field key={k} label={label} htmlFor={k}>
                 <Input id={k} inputMode="numeric" value={value[k] ?? ""} onChange={(e) => set({ [k]: parseNum(e.target.value) })} />
+              </Field>
+            ))}
+          </div>
+        </details>
+      ) : null}
+
+      {!isJump ? (
+        <details className="rounded-lg border p-3" open={quickCountsPayload(value.quickCounts) != null}>
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">Recuento rápido por tipo</summary>
+          <p className="mt-1 text-xs text-muted-foreground">Si no anotas intento a intento: cuántos de cada tipo. Se suma a los intentos anotados.</p>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {THROW_KINDS.map((k) => (
+              <Field key={k} label={THROW_KIND_LABEL[k]} htmlFor={`quick-${k}`}>
+                <Input
+                  id={`quick-${k}`}
+                  inputMode="numeric"
+                  value={value.quickCounts?.[k] ?? ""}
+                  onChange={(e) => {
+                    const n = parseNum(e.target.value);
+                    set({ quickCounts: { ...value.quickCounts, [k]: n == null ? null : Math.max(0, Math.round(n)) } });
+                  }}
+                />
               </Field>
             ))}
           </div>
@@ -259,6 +305,31 @@ export function TechnicalLogger({ value, onChange }: { value: TechnicalState; on
                 />
               ) : null}
             </div>
+            {!isJump ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Select aria-label={`Tipo intento ${i + 1}`} value={a.kind ?? "FULL"} onChange={(e) => setAttempt(i, { kind: e.target.value as ThrowKind })}>
+                  {THROW_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {THROW_KIND_LABEL[k]}
+                    </option>
+                  ))}
+                </Select>
+                {implementOptions ? (
+                  <Select
+                    aria-label={`Implemento intento ${i + 1}`}
+                    value={a.implementWeightG ?? ""}
+                    onChange={(e) => setAttempt(i, { implementWeightG: e.target.value ? Number(e.target.value) : null })}
+                  >
+                    <option value="">Implemento de la sesión</option>
+                    {implementOptions.map((g) => (
+                      <option key={g} value={g}>
+                        {weightLabel(g)}
+                      </option>
+                    ))}
+                  </Select>
+                ) : null}
+              </div>
+            ) : null}
             <details className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs text-muted-foreground">
                 <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" /> Notas técnicas
@@ -273,7 +344,7 @@ export function TechnicalLogger({ value, onChange }: { value: TechnicalState; on
         ))}
       </ol>
 
-      <Button type="button" size="lg" variant="secondary" className="h-12 text-base" onClick={() => set({ attempts: [...value.attempts, emptyAttempt()] })}>
+      <Button type="button" size="lg" variant="secondary" className="h-12 text-base" onClick={() => set({ attempts: [...value.attempts, emptyAttempt(value.attempts.at(-1)?.kind ?? "FULL")] })}>
         <Plus /> Añadir intento
       </Button>
     </div>
