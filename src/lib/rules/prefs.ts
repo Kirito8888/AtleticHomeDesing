@@ -55,6 +55,8 @@ export const prefsSchema = z.object({
    */
   /** AT1b · cuándo cerró el aviso único «Tus avisos ahora son reglas» (no es un umbral). */
   rulesNoticeSeenAt: z.string().max(40).nullable().default(null),
+  /** v3.8 AT7b · día (AAAA-MM-DD) en que aceptó el último ajuste de kcal por medidas: como mucho uno cada 7 días. No es un umbral. */
+  measureAdjustAcceptedAt: z.string().max(10).nullable().default(null),
   /**
    * v3.7 AT3 · Puerta 0.7: qué cuenta como lanzamiento (tipos y pesos que no cuentan). Sin valor de partida:
    * `null` = sin configurar → los topes `throw-cap-session`/`throw-cap-week` no se evalúan (`lib/training/throw-count.ts`).

@@ -40,6 +40,7 @@ defecto: una regla sin activar no avisa.
 | `monotony` | `max` 1–5 |
 | `sleep-debt` | `targetH` 5–12, `maxH` 1–30 |
 | `video-check` | `focus` (`elbow`\|`head`), `pct` 0–100 |
+| `measure-adjust` | `metric` (`waist`\|`skinfolds`\|`weight`), `when` (`up`\|`down`), `change` 0,1–50, `weeks` entero 1–12, `kcal` entero −150…150 sin 0 (no avisa: propone un borrador de kcal que solo cambia con «Aceptar») |
 | `rir-deviation` | `rir` 0,5–5, `sessions` 1–10, `direction` (`harder`\|`easier`\|`both`) |
 
 ## Ejemplo (sintético: valores inventados, no son una recomendación)

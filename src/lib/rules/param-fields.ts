@@ -1,4 +1,4 @@
-import { type RuleKind, FIELD_LABEL, RIR_DIRECTION_LABEL, RIR_DIRECTIONS, PAIN_FIELDS, SYMPTOM_FIELDS, VIDEO_FOCUS, VIDEO_LABEL } from "./catalog";
+import { type RuleKind, FIELD_LABEL, MEASURE_METRIC_LABEL, MEASURE_METRICS, MEASURE_WHEN, MEASURE_WHEN_LABEL, RIR_DIRECTION_LABEL, RIR_DIRECTIONS, PAIN_FIELDS, SYMPTOM_FIELDS, VIDEO_FOCUS, VIDEO_LABEL } from "./catalog";
 
 /**
  * v3.7 AT1b · Descriptores de los parámetros de cada tipo para el editor (puro). Sin valores por defecto:
@@ -57,6 +57,13 @@ export const PARAM_FIELDS: Record<RuleKind, ParamField[]> = {
   "video-check": [
     { name: "focus", label: "Foco", type: "enum", options: opts(VIDEO_FOCUS, VIDEO_LABEL) },
     n("pct", "Avisar por debajo de", 0, 100, 1, { unit: "%" }),
+  ],
+  "measure-adjust": [
+    { name: "metric", label: "Medida", type: "enum", options: opts(MEASURE_METRICS, MEASURE_METRIC_LABEL) },
+    { name: "when", label: "Cuando", type: "enum", options: opts(MEASURE_WHEN, MEASURE_WHEN_LABEL) },
+    n("change", "Cambio (en la unidad de la medida)", 0.1, 50, 0.1),
+    n("weeks", "En cuántas semanas", 1, 12, 1, { int: true, unit: "semanas" }),
+    n("kcal", "Cambio de kcal que propone (negativo = bajar)", -150, 150, 10, { int: true, unit: "kcal" }),
   ],
   "rir-deviation": [
     n("rir", "Desviación del RIR (media por ejercicio)", 0.5, 5, 0.5, { unit: "RIR" }),

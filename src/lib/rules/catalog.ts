@@ -35,6 +35,12 @@ export const VIDEO_LABEL: Record<(typeof VIDEO_FOCUS)[number], string> = {
  */
 export type RuleScope = "pain" | "recovery" | "load";
 
+/** v3.8 AT7b · medida que mira la regla «ajuste por medidas» (cintura en cm, suma de 6 pliegues en mm, peso en kg). */
+export const MEASURE_METRICS = ["waist", "skinfolds", "weight"] as const;
+export const MEASURE_METRIC_LABEL: Record<(typeof MEASURE_METRICS)[number], string> = { waist: "Cintura (cm)", skinfolds: "Suma de 6 pliegues (mm)", weight: "Peso (kg, media semanal)" };
+export const MEASURE_WHEN = ["up", "down"] as const;
+export const MEASURE_WHEN_LABEL: Record<(typeof MEASURE_WHEN)[number], string> = { up: "Sube", down: "Baja" };
+
 /** `harder` = RIR real por debajo del pedido (más duro: propone menos kg); `easier` = por encima (más kg); `both`. */
 export const RIR_DIRECTIONS = ["harder", "easier", "both"] as const;
 export const RIR_DIRECTION_LABEL: Record<(typeof RIR_DIRECTIONS)[number], string> = { harder: "Más duro de lo pedido (RIR más bajo)", easier: "Más fácil de lo pedido (RIR más alto)", both: "Cualquiera de los dos" };
@@ -154,6 +160,20 @@ export const RULE_KINDS = {
     title: "RIR real distinto del pedido en varias sesiones seguidas (propone kg para la próxima)",
     scope: "load",
     params: z.object({ rir: z.number().min(0.5).max(5), sessions: z.number().int().min(1).max(10), direction: z.enum(RIR_DIRECTIONS) }).strict(),
+  },
+  // v3.8 AT7b · no emite aviso: propone un BORRADOR de cambio de kcal (`lib/nutrition/measure-adjust.ts`) que solo cambia con «Aceptar»
+  "measure-adjust": {
+    title: "Ajuste de kcal por medidas (propone un borrador)",
+    scope: "recovery",
+    params: z
+      .object({
+        metric: z.enum(MEASURE_METRICS),
+        when: z.enum(MEASURE_WHEN),
+        change: z.number().min(0.1).max(50),
+        weeks: z.number().int().min(1).max(12),
+        kcal: z.number().int().min(-150).max(150).refine((v) => v !== 0, "El cambio de kcal no puede ser 0"),
+      })
+      .strict(),
   },
 } as const satisfies Record<string, { title: string; scope: RuleScope; params: z.ZodType }>;
 

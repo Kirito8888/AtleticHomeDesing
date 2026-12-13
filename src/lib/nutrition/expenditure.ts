@@ -170,9 +170,13 @@ export function weeklyDraft(input: { estimate: Estimate; current: GoalMacros | n
   const step = Math.max(-MAX_WEEKLY_CHANGE, Math.min(MAX_WEEKLY_CHANGE, delta));
   const kcal = round10(from + step);
   if (current && Math.abs(kcal - current.kcal) < 50) return { status: "none", reason: "Tu objetivo actual ya encaja con lo estimado: no hace falta cambiarlo esta semana." };
-  const w = estimate.trendWeightKg;
-  const proteinG = current?.proteinG ?? Math.round(1.6 * w);
-  const fatG = current?.fatG ?? Math.round(1 * w);
+  return { status: "draft", targetKcal, goal: goalMacrosFor(kcal, current, estimate.trendWeightKg), capped: step !== delta, note };
+}
+
+/** Reparto de un objetivo de kcal: conserva la proteína y la grasa actuales (sin objetivo, 1,6 y 1 g/kg) y los hidratos absorben el resto. */
+export function goalMacrosFor(kcal: number, current: GoalMacros | null, weightKg: number): GoalMacros {
+  const proteinG = current?.proteinG ?? Math.round(1.6 * weightKg);
+  const fatG = current?.fatG ?? Math.round(1 * weightKg);
   const carbsG = Math.max(0, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
-  return { status: "draft", targetKcal, goal: { kcal, proteinG, carbsG, fatG }, capped: step !== delta, note };
+  return { kcal, proteinG, carbsG, fatG };
 }

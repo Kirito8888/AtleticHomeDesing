@@ -98,6 +98,8 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
   it("v3.8 AT7a: medidas y fotos de progreso solo las tocan su servicio, sus rutas y su página, Ajustes, el planificador, la exportación y el mantenimiento (ni informe, ni .ics, ni IA, ni entrenadora)", () => {
     const ALLOWED = [
       /^src\/lib\/recovery\/body-measures/,
+      /^src\/lib\/nutrition\/measure-adjust/, // AT7b: lee las medidas para proponer un borrador de kcal (solo la dueña)
+      /^src\/app\/api\/nutrition\/measure-adjust\//,
       /^src\/app\/api\/recovery\/(body|progress-photos)\//,
       /^src\/app\/\(app\)\/recovery\/(domingo|body)\//,
       /^src\/components\/recovery\/(body-form|progress-photos)\.tsx$/,
