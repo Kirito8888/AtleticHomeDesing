@@ -76,7 +76,10 @@ export function RecoveryForm({ initial }: { initial: RecoveryValues }) {
       </div>
       <details className="rounded-lg border p-3" open={[v.squeezePain, v.heelPain, v.jumpCm, v.elbowSymptoms, v.bodyFatPct].some((x) => x != null)}>
         <summary className="min-h-11 cursor-pointer py-3 font-medium">Control rápido</summary>
-        <p className="mt-1 text-xs text-muted-foreground">El del lunes (o el día que te toque). Alimenta los avisos de «Mis reglas».</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Controles anteriores (se siguen leyendo en «Mis reglas»). Para zonas y síntomas propios, usa el{" "}
+          <a href="/recovery/manana" className="underline underline-offset-2">control de la mañana</a>.
+        </p>
         <div className="mt-3 grid gap-4">
           <Field label="Test squeeze (dolor)" hint="0 = nada · 10 = máximo">
             <Chips label="Squeeze" options={DOMS} value={v.squeezePain} onChange={(x) => set({ squeezePain: x })} allowDeselect />

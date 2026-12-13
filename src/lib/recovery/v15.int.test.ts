@@ -39,7 +39,7 @@ describe.skipIf(!HAS_DB)("recuperación v1.5 (BD real)", () => {
     phases[0].criteria.forEach((c) => (c.done = true));
     // AT2 · marcar criterios ya NO sube de fase: solo «Aceptar» el escalón propuesto cambia `current`
     expect((await svc.saveProtocol(userId, inj.id, phases)).current).toBe(0);
-    const { rulesToday } = await import("@/lib/rules/rules-service");
+    const { rulesToday } = await import("@/lib/rules/alerts-service");
     expect((await rulesToday(userId, "2026-10-07")).map((a) => a.title)).toContain("Vuelta tras lesión: 1 · Calmar");
     const { acceptStep } = await import("./return-step-service");
     await acceptStep(userId, inj.id, { from: 0, to: 1 });

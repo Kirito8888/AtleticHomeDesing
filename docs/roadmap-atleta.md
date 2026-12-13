@@ -142,7 +142,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
 
 ### v3.8 · Controles diarios (migración `20280301080000_v3_8_features`, la crea AT5)
 
-- [ ] **AT5 · Control de la mañana (esquema; Opus).**
+- [x] **AT5 · Control de la mañana (esquema; Opus).** Hecho el 13/12/2026 (ver `docs/estado.md`).
   | | |
   |---|---|
   | Tareas | 1) Zonas propias de la usuaria (`BodyZone`: nombre cifrado, lado; máx. 20) y anotación por día (`MorningCheck`, **cifrada**: dolor 0-10 por zona, síntomas sí/no propios, nota). 2) Controles periódicos configurables (qué se pregunta y qué días: p. ej. «solo lunes»), sin valores por defecto; lo antiguo (`squeezePain`, `heelPain`, `elbowSymptoms`) se muestra como zona importada (Puerta 0.3). 3) VFC por series: varias lecturas en la mañana → media, guardada en `hrvRmssdMs` (rMSSD; nunca en `hrvSdnnMs`). 4) Pantalla de < 30 s (todo en una vista, 1 toque por zona) que funciona sin red por la bandeja (`lib/offline/outbox.ts`, con `clientKey`) |

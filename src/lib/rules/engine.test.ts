@@ -242,3 +242,33 @@ describe("AT2 · topes de la fase de vuelta tras lesión", () => {
     expect(ids(a)).toEqual(["return"]);
   });
 });
+
+// v3.8 AT5 · zonas y síntomas propios del control de la mañana (ids y nombres sintéticos)
+describe("reglas sobre el control de la mañana", () => {
+  const names = { zoneNames: { z1: "Zona A (izq.)", z2: "Zona B" }, symptomNames: { s1: "Síntoma A" } };
+  const zr = [rule("za", "zone-pain", { zone: "z1", max: 3, repeat: false }), rule("zb", "zone-pain", { zone: "z2", max: 3, repeat: true }), rule("sa", "zone-symptom", { symptom: "s1" })];
+
+  it("avisa con el dato de la zona por encima del umbral (y no si es = umbral)", () => {
+    const a = evaluateRules({ today: TODAY, rules: zr, checks: [c("2026-11-11", { zones: { z1: 5, z2: 3 } })], throws: [], ...names });
+    expect(ids(a)).toEqual(["za"]);
+    expect(a[0]).toMatchObject({ title: "Zona A (izq.) 5/10", publicTitle: "Zona A (izq.): dolor por encima del umbral", scope: "pain", kind: "zone-pain" });
+  });
+
+  it("con `repeat`, solo si el control anterior de la zona también pasa del umbral", () => {
+    const one = evaluateRules({ today: TODAY, rules: zr, checks: [c("2026-11-10", { zones: { z2: 2 } }), c("2026-11-11", { zones: { z2: 6 } })], throws: [], ...names });
+    expect(ids(one)).toEqual([]);
+    const two = evaluateRules({ today: TODAY, rules: zr, checks: [c("2026-11-10", { zones: { z2: 4 } }), c("2026-11-11", { zones: { z2: 6 } })], throws: [], ...names });
+    expect(ids(two)).toEqual(["zb"]);
+  });
+
+  it("síntoma propio en los últimos 3 días; zona borrada (sin nombre) no se evalúa", () => {
+    const a = evaluateRules({ today: TODAY, rules: zr, checks: [c("2026-11-10", { symptoms: { s1: true }, zones: { z1: 9 } })], throws: [], symptomNames: names.symptomNames, zoneNames: {} });
+    expect(ids(a)).toEqual(["sa"]);
+  });
+
+  it("la entrenadora sin consentimiento no los ve (ámbito de dolor)", () => {
+    const a = evaluateRules({ today: TODAY, rules: zr, checks: [c("2026-11-11", { zones: { z1: 5 }, symptoms: { s1: true } })], throws: [], ...names });
+    expect(staffAlerts(a, { recovery: true, recoveryConsent: false, load: true })).toEqual([]);
+    expect(staffAlerts(a, { recovery: true, recoveryConsent: true, load: false }).map((x) => x.message)).toEqual(["", ""]);
+  });
+});

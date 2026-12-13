@@ -7,7 +7,7 @@ import { compareAthletes } from "@/lib/coach/compare";
 import { addDays, toIsoDay, today } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import type { RuleAlert } from "@/lib/rules/engine";
-import { rulesTodayMany } from "@/lib/rules/rules-service";
+import { rulesTodayMany } from "@/lib/rules/alerts-service";
 import { notFromStrava } from "@/lib/strava/policy";
 
 import { requireOrgRole } from "./service";

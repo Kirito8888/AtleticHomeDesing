@@ -21,6 +21,9 @@ export type DayCheck = {
   bodyFatPct: number | null;
   hrvRmssdMs: number | null;
   sleepHours?: number | null;
+  /** v3.8 AT5 · control de la mañana: dolor 0-10 por zona propia (id → valor) y síntomas sí/no propios (id → sí/no). */
+  zones?: Record<string, number>;
+  symptoms?: Record<string, boolean>;
 };
 /** `throws` = lo que cuenta (`countThrows`); `count` (AT3) trae el desglose para los topes por sesión y semana. */
 export type ThrowSession = { date: string; throws: number; videoTotal: number | null; videoElbowOk: number | null; videoHeadOk: number | null; id?: string; order?: number; count?: ThrowCount };
@@ -108,6 +111,9 @@ export function evaluateRules(input: {
   trackLoads?: TrackLoad[];
   /** v3.7 AT3 · la usuaria configuró «qué cuenta» (Puerta 0.7): sin eso los topes por sesión y semana no se evalúan. */
   throwConfigured?: boolean;
+  /** v3.8 AT5 · nombres (descifrados en el servidor) de las zonas y síntomas propios, por id. */
+  zoneNames?: Record<string, string>;
+  symptomNames?: Record<string, string>;
 }): RuleAlert[] {
   const { today, checks } = input;
   const alerts: RuleAlert[] = [];
@@ -137,6 +143,34 @@ export function evaluateRules(input: {
   for (const r of of("symptom-check")) {
     const name = r.params.label ?? FIELD_LABEL[r.params.field];
     if (recent(3).some((c) => c[r.params.field] === true)) {
+      push(r, { id: r.key, level: "warn", title: `Síntomas: ${name.toLowerCase()}`, publicTitle: `Síntomas: ${name.toLowerCase()}`, message: "Los anotaste en los últimos días. Sigue tu pauta y, si se repiten, pide que te valoren." });
+    }
+  }
+
+  // v3.8 AT5 · Dolor en una zona propia (control de la mañana): el último de 7 días por encima del umbral; con `repeat`,
+  // además el control anterior de esa zona (≤ 9 días antes) también por encima
+  for (const r of of("zone-pain")) {
+    const { zone, max, repeat } = r.params;
+    const name = r.params.label ?? input.zoneNames?.[zone];
+    if (!name) continue; // zona borrada: la regla deja de evaluarse
+    const withZone = checks.filter((c) => c.zones?.[zone] != null && days(today, c.date) >= 0).sort((a, b) => (a.date < b.date ? 1 : -1));
+    const c = withZone[0];
+    if (!c || days(today, c.date) >= 7) continue;
+    const v = c.zones![zone];
+    if (v <= max) continue;
+    if (repeat) {
+      const prev = withZone[1];
+      if (!prev || days(c.date, prev.date) > 9 || prev.zones![zone] <= max) continue;
+    }
+    painHigh.push(r.key);
+    push(r, { id: r.key, level: "warn", title: `${name} ${v}/10`, publicTitle: `${name}: dolor por encima del umbral`, message: repeat ? "Se repite por encima de tu umbral. Ajusta hoy la sesión según tu pauta y, si sigue, pide que te valoren." : "Dolor por encima de tu umbral en el control de la mañana. Ajusta hoy la sesión según tu pauta." });
+  }
+
+  // v3.8 AT5 · Síntoma sí/no propio marcado en los últimos 3 días
+  for (const r of of("zone-symptom")) {
+    const name = r.params.label ?? input.symptomNames?.[r.params.symptom];
+    if (!name) continue;
+    if (recent(3).some((c) => c.symptoms?.[r.params.symptom] === true)) {
       push(r, { id: r.key, level: "warn", title: `Síntomas: ${name.toLowerCase()}`, publicTitle: `Síntomas: ${name.toLowerCase()}`, message: "Los anotaste en los últimos días. Sigue tu pauta y, si se repiten, pide que te valoren." });
     }
   }

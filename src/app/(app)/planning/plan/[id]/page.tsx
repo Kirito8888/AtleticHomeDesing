@@ -12,7 +12,7 @@ import { rmContext } from "@/lib/training/rm-service";
 import { RuleAlerts } from "@/components/rules/rule-alerts";
 import { today, toIsoDay } from "@/lib/dates";
 import { formatDate } from "@/lib/format";
-import { rulesToday } from "@/lib/rules/rules-service";
+import { rulesToday } from "@/lib/rules/alerts-service";
 import type { VariantOption } from "@/lib/planning/plan-import/types";
 import { prisma } from "@/lib/prisma";
 

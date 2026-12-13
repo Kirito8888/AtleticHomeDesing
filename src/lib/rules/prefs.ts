@@ -60,6 +60,11 @@ export const prefsSchema = z.object({
    * `null` = sin configurar → los topes `throw-cap-session`/`throw-cap-week` no se evalúan (`lib/training/throw-count.ts`).
    */
   throwCount: throwCountConfigSchema.nullable().default(null),
+  /**
+   * v3.8 AT5 · días (ISO, 1 = lunes) en que el control de la mañana pide la VFC por series. Sin valor por defecto:
+   * `null` = no se pide. Solo días, ningún dato de salud (las lecturas van cifradas en `MorningCheck`).
+   */
+  morningHrvDays: z.array(z.number().int().min(1).max(7)).max(7).nullable().default(null),
   /** Dolor (0-10) a partir del cual saltan los avisos. */
   squeezeMax: z.number().int().min(0).max(10).nullable().default(null),
   heelMax: z.number().int().min(0).max(10).nullable().default(null),

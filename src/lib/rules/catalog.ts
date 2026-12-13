@@ -53,6 +53,17 @@ export const RULE_KINDS = {
     scope: "pain",
     params: z.object({ field: z.enum(SYMPTOM_FIELDS), label }).strict(),
   },
+  // v3.8 AT5 · zonas y síntomas propios del control de la mañana (`BodyZone`/`MorningSymptom`): `zone`/`symptom` es su id
+  "zone-pain": {
+    title: "Dolor en una zona propia (control de la mañana)",
+    scope: "pain",
+    params: z.object({ zone: z.string().min(1).max(40), max: int010, repeat: z.boolean(), label }).strict(),
+  },
+  "zone-symptom": {
+    title: "Síntoma sí/no propio (control de la mañana)",
+    scope: "pain",
+    params: z.object({ symptom: z.string().min(1).max(40), label }).strict(),
+  },
   "feeling-pain": {
     title: "Molestia anotada al cerrar una sesión",
     scope: "pain",

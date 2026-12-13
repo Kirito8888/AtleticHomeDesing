@@ -26,14 +26,18 @@ type Preview = {
 
 const titleOf = (kind: string) => (kind in RULE_KINDS ? RULE_KINDS[kind as RuleKind].title : kind);
 
+/** v3.8 AT5 · opciones que pone la página: las zonas y síntomas propios (nombres descifrados en el servidor). */
+export type DynamicOptions = { zones: { value: string; label: string }[]; symptoms: { value: string; label: string }[] };
+const optionsOf = (f: Extract<ParamField, { type: "enum" }>, dyn: DynamicOptions) => (f.dynamic ? dyn[f.dynamic] : f.options);
+
 /** Resumen en texto de los parámetros (sin inventar nada: solo lo guardado). */
-function summary(r: Rule) {
+function summary(r: Rule, dyn: DynamicOptions) {
   if (!(r.kind in PARAM_FIELDS)) return "Tipo desconocido";
   return PARAM_FIELDS[r.kind as RuleKind]
     .map((f) => {
       const v = r.params[f.name];
       if (v === undefined || v === "") return null;
-      if (f.type === "enum") return f.options.find((o) => o.value === v)?.label ?? String(v);
+      if (f.type === "enum") return optionsOf(f, dyn).find((o) => o.value === v)?.label ?? (f.dynamic ? "(borrada)" : String(v));
       if (f.type === "bool") return v ? f.label : null;
       return f.type === "number" ? `${f.label}: ${String(v).replace(".", ",")}${f.unit ? ` ${f.unit}` : ""}` : `${String(v)}`;
     })
@@ -72,7 +76,7 @@ function toParams(d: Draft): { params?: Record<string, unknown>; error?: string 
   return { params };
 }
 
-function FieldInput({ f, d, set }: { f: ParamField; d: Draft; set: (name: string, v: string | boolean) => void }) {
+function FieldInput({ f, d, set, dyn }: { f: ParamField; d: Draft; set: (name: string, v: string | boolean) => void; dyn: DynamicOptions }) {
   const id = `rp-${f.name}`;
   const v = d.vals[f.name];
   if (f.type === "bool") {
@@ -88,7 +92,7 @@ function FieldInput({ f, d, set }: { f: ParamField; d: Draft; set: (name: string
       {f.type === "enum" ? (
         <Select id={id} value={String(v ?? "")} onChange={(e) => set(f.name, e.target.value)}>
           <option value="">Elige…</option>
-          {f.options.map((o) => (
+          {optionsOf(f, dyn).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
@@ -103,7 +107,7 @@ function FieldInput({ f, d, set }: { f: ParamField; d: Draft; set: (name: string
   );
 }
 
-export function AthleteRules({ initial }: { initial: Rule[] }) {
+export function AthleteRules({ initial, dynamic = { zones: [], symptoms: [] } }: { initial: Rule[]; dynamic?: DynamicOptions }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [addKind, setAddKind] = useState("");
@@ -199,7 +203,7 @@ export function AthleteRules({ initial }: { initial: Rule[] }) {
               <div className="min-w-0">
                 <div className="font-medium">{titleOf(r.kind)}</div>
                 <div className="text-xs text-muted-foreground">
-                  <code>{r.key}</code> · {summary(r) || "sin parámetros"}
+                  <code>{r.key}</code> · {summary(r, dynamic) || "sin parámetros"}
                 </div>
                 {r.message ? <p className="mt-1 text-sm">{r.message}</p> : null}
               </div>
@@ -226,7 +230,7 @@ export function AthleteRules({ initial }: { initial: Rule[] }) {
             </Field>
           ) : null}
           {PARAM_FIELDS[draft.kind].map((f) => (
-            <FieldInput key={f.name} f={f} d={draft} set={(name, v) => setDraft({ ...draft, vals: { ...draft.vals, [name]: v } })} />
+            <FieldInput key={f.name} f={f} d={draft} dyn={dynamic} set={(name, v) => setDraft({ ...draft, vals: { ...draft.vals, [name]: v } })} />
           ))}
           <Field label="Tu mensaje (opcional)" htmlFor="rule-msg" hint="Sustituye al texto genérico del aviso. Lo ves solo tú.">
             <Textarea id="rule-msg" value={draft.message} maxLength={500} onChange={(e) => setDraft({ ...draft, message: e.target.value })} />

@@ -31,7 +31,8 @@ import { velocityLoss } from "@/lib/training/vbt";
 import { sessionPlanVsDone } from "@/lib/training/plan-vs-done-service";
 import { CommentThread } from "@/components/training/comment-thread";
 import { sessionThread } from "@/lib/training/comments-service";
-import { rulesToday, throwCapForSession } from "@/lib/rules/rules-service";
+import { rulesToday } from "@/lib/rules/alerts-service";
+import { throwCapForSession } from "@/lib/rules/rules-service";
 import { THROW_KIND_LABEL, THROW_KINDS } from "@/lib/training/throw-count";
 
 const METHOD_LABEL: Record<string, string> = {

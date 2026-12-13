@@ -5,7 +5,7 @@ const HAS_DB = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!HAS_DB)("conteo de lanzamientos (BD real)", () => {
   let prisma: typeof import("@/lib/prisma").prisma;
-  let rules: typeof import("@/lib/rules/rules-service");
+  let rules: typeof import("@/lib/rules/rules-service") & typeof import("@/lib/rules/alerts-service");
   let ar: typeof import("@/lib/rules/athlete-rules-service");
   let prefs: typeof import("@/lib/rules/prefs-service");
   let equipment: typeof import("./equipment-service");
@@ -34,7 +34,7 @@ describe.skipIf(!HAS_DB)("conteo de lanzamientos (BD real)", () => {
 
   beforeAll(async () => {
     prisma = (await import("@/lib/prisma")).prisma;
-    rules = await import("@/lib/rules/rules-service");
+    rules = { ...(await import("@/lib/rules/rules-service")), ...(await import("@/lib/rules/alerts-service")) };
     ar = await import("@/lib/rules/athlete-rules-service");
     prefs = await import("@/lib/rules/prefs-service");
     equipment = await import("./equipment-service");

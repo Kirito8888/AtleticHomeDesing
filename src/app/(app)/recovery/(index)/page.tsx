@@ -85,6 +85,9 @@ export default async function RecoveryPage() {
             Salud de la mujer
           </Link>
         ) : null}
+        <Link href="/recovery/manana" className="inline-flex min-h-11 items-center underline underline-offset-4">
+          Control de la mañana
+        </Link>
         <Link href="/glance" className="inline-flex min-h-11 items-center underline underline-offset-4">
           Hoy de un vistazo
         </Link>

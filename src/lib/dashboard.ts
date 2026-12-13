@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { activeInjuries } from "@/lib/recovery/injuries";
 import { injuryAlert } from "@/lib/recovery/injury-rules";
 import { womenAlertsToday } from "@/lib/health/women-service";
-import { rulesToday } from "@/lib/rules/rules-service";
+import { rulesToday } from "@/lib/rules/alerts-service";
 import { habitsToday, upcomingExamClashes } from "@/lib/study/schedule-service";
 import { equipmentAlertsToday } from "@/lib/training/equipment-service";
 import { hooperIndex } from "@/lib/recovery/wellness";
