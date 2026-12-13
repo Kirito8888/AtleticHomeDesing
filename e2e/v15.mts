@@ -158,6 +158,10 @@ for (const label of ["Sin dolor en reposo ni en el día a día", "Movilidad comp
   await proto.getByLabel(label).click();
   await toast(/Guardado/);
 }
+// AT2 · marcar criterios ya no sube de fase: propone subir (borrador) y solo «Aceptar» la cambia
+await proto.getByText(/Fase 1\/5: 1 · Calmar/).waitFor();
+await proto.getByTestId("return-step").getByText("Propuesta: subir de fase").waitFor();
+await proto.getByRole("button", { name: /Aceptar: subir de fase/ }).click();
 await proto.getByText(/Fase 2\/5/).waitFor();
 await shot("03-recovery");
 await noOverflow("recuperación");

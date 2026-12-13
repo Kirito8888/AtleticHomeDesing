@@ -25,6 +25,7 @@ import { explainReadiness, PART_LABEL } from "@/lib/training/explain";
 import { READINESS_WEIGHTS, type ReadinessComponent } from "@/lib/training/readiness";
 import { womenEnabled } from "@/lib/health/women-service";
 import { readProtocol } from "@/lib/recovery/protocol-service";
+import { returnProposal, stepCardData } from "@/lib/recovery/return-step-service";
 import { HrvImport } from "@/components/recovery/hrv-import";
 import { AppleImport } from "@/components/recovery/apple-import";
 import { hooperIndex, sleepDebt } from "@/lib/recovery/wellness";
@@ -66,6 +67,13 @@ export default async function RecoveryPage() {
   const debt = sleepDebt(recent.map((r) => ({ date: toIsoDay(r.date), sleepHours: r.sleepHours })), day, prefs.sleepTargetH);
   const canSeal = dataKeyConfigured();
   const photos = canSeal ? await listInjuryPhotos(user.id) : [];
+  // AT2 · propuesta de escalón por lesión activa con vuelta por fases (borrador: solo «Aceptar» cambia la fase)
+  const proposals = new Map<string, ReturnType<typeof stepCardData>>();
+  for (const i of injuries) {
+    if (i.resolvedOn || !i.protocol) continue;
+    const pr = await returnProposal(user.id, i.id);
+    if (pr) proposals.set(i.id, stepCardData(pr));
+  }
   const todayLog = cycle?.logs.find((l) => l.date === day) ?? null;
 
   return (
@@ -195,6 +203,8 @@ export default async function RecoveryPage() {
               resolvedOn: i.resolvedOn ? toIsoDay(i.resolvedOn) : null,
               notes: i.notes,
               protocol: i.protocol ? readProtocol(i.protocol.phases) : null,
+              protocolCurrent: i.protocol?.current ?? 0,
+              proposal: proposals.get(i.id) ?? null,
               photos: photos.filter((p) => p.injuryId === i.id).map((p) => ({ id: p.id, takenOn: toIsoDay(p.takenOn) })),
             }))}
           />

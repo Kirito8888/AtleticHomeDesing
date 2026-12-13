@@ -214,3 +214,31 @@ describe("reglas por familia de prueba (v2.2)", () => {
     expect(run("throws", [L("2026-11-10", { fastM: 5000, jumps: 99, runKm: 80 })])).toEqual([]);
   });
 });
+
+describe("AT2 · topes de la fase de vuelta tras lesión", () => {
+  const cnt = (n: number) => ({ total: n, all: n, byKind: { FULL: n, APPROACH: 0, STANDING: 0, WARMUP: 0, DRILL: 0 } }) as never;
+  const ts = (id: string, date: string, n: number, order = 0): ThrowSession => ({ ...t(date, n), id, order, count: cnt(n) });
+  const caps = [{ key: "return-cap-session", kind: "throw-cap-session" as const, params: { max: 6 }, message: null }, { key: "return-cap-week", kind: "throw-cap-week" as const, params: { max: 10 }, message: null }];
+  const base = { today: TODAY, checks: [] as DayCheck[] };
+  it("se evalúan aunque «qué cuenta» no esté configurado y llevan ámbito de dolor (art. 9)", () => {
+    const a = evaluateRules({ ...base, rules: [], throws: [ts("a", "2026-11-09", 8)], returnProtocol: { phase: "B", caps }, throwConfigured: false });
+    expect(ids(a)).toEqual(["return", "return-cap-session"]); // 8 > 6 por sesión; 8 < 10 en la semana
+    expect(a.every((x) => x.scope === "pain")).toBe(true);
+    // sin consentimiento de recuperación la entrenadora no ve nada de esto
+    expect(staffAlerts(a, { recovery: true, recoveryConsent: false, load: true })).toEqual([]);
+    expect(staffAlerts(a, { recovery: true, recoveryConsent: true, load: true }).every((x) => x.message === "")).toBe(true);
+  });
+  it("sin tope definido en la fase, mandan los de AT3; con tope de fase, sustituyen al del mismo tipo", () => {
+    const at3 = [rule("cap-s", "throw-cap-session", { max: 100 }), rule("cap-w", "throw-cap-week", { max: 100 })];
+    const day = [ts("a", "2026-11-09", 8)];
+    // AT3 solo (sin protocolo): 8 < 100 → nada
+    expect(evaluateRules({ ...base, rules: at3, throws: day, throwConfigured: true })).toEqual([]);
+    // protocolo con tope por sesión 6: sustituye al de AT3 (100) y salta; el semanal de AT3 sigue
+    const a = evaluateRules({ ...base, rules: at3, throws: day, throwConfigured: true, returnProtocol: { phase: "B", caps: [caps[0]] } });
+    expect(ids(a)).toEqual(["return", "return-cap-session"]);
+  });
+  it("sin caps (fase antigua) el aviso `return` no cambia", () => {
+    const a = evaluateRules({ ...base, rules: [], throws: [ts("a", "2026-11-09", 50)], returnProtocol: { phase: "B" } });
+    expect(ids(a)).toEqual(["return"]);
+  });
+});

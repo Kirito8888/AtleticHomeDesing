@@ -29,7 +29,7 @@ export function RuleAlerts({
         </div>
       ))}
       {link ? (
-        <Link href={link.href} className="justify-self-end text-xs text-muted-foreground underline-offset-2 hover:underline">
+        <Link href={link.href} className="inline-flex min-h-11 items-center justify-self-end text-xs text-muted-foreground underline-offset-2 hover:underline">
           {link.text}
         </Link>
       ) : null}
