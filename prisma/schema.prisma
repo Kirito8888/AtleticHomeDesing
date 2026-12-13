@@ -166,6 +166,7 @@ model User {
   prehabRoutines         PrehabRoutine[]
   prehabLogs             PrehabLog[]
   bodyMeasures           BodyMeasure[]
+  progressPhotos         ProgressPhoto[]
   supplements            Supplement[]
   appointments           Appointment[]
   recipes                Recipe[]
@@ -2514,12 +2515,31 @@ model BodyMeasure {
   id        String   @id @default(cuid())
   userId    String
   date      DateTime @db.Date
-  data      Json // { brazo: 32, muslo: 55, … , pliegues: { triceps: 12, … } }
+  /// Legado en claro (v1.6–v3.7: { girths, skinfolds }). v3.8 AT7a lo pasa a `sealed` y lo deja en null; ya no se escribe.
+  data      Json?
+  /// v3.8 AT7a · perímetros y pliegues cifrados (`sealJson` de { girths, skinfolds }); en claro solo la fecha.
+  sealed    String?
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, date])
+}
+
+/// v3.8 AT7a · Foto de progreso del domingo (Puerta 0.5): el fichero va cifrado en disco (`writeSealed`);
+/// en claro solo el domingo de la semana, el tipo y la ruta. Solo la dueña: nunca la entrenadora, la IA ni el informe.
+model ProgressPhoto {
+  id        String   @id @default(cuid())
+  userId    String
+  /// Domingo (día de Madrid) de la semana lunes-domingo en que se tomó
+  sunday    DateTime @db.Date
+  path      String
+  mime      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sunday])
 }
 
 model Supplement {

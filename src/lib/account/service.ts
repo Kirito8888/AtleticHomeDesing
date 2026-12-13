@@ -20,6 +20,7 @@ import { recordConsent } from "@/lib/privacy/service";
 import { toIsoDay } from "@/lib/dates";
 import { EXPORT_MODULE_KEYS, type ExportSelection, shapeExport } from "./export-modules";
 import { exportBiomarkers } from "@/lib/health/biomarker-service";
+import { exportMeasures, exportProgressPhotos } from "@/lib/recovery/body-measures-service";
 import { exportMorning } from "@/lib/recovery/morning-service";
 import { exportSessionPain } from "@/lib/recovery/session-pain-service";
 import { exportAllergies } from "@/lib/nutrition/allergy-service";
@@ -225,7 +226,8 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.minimum.findMany({ where }),
     prisma.weekTemplate.findMany({ where }),
     prisma.prehabRoutine.findMany({ where, include: { logs: { select: { date: true }, orderBy: { date: "asc" } } } }),
-    prisma.bodyMeasure.findMany({ where, orderBy: { date: "asc" } }),
+    // v3.8 AT7a · perímetros y pliegues: cifrados, solo con `sensitive=1`
+    withSecrets ? exportMeasures(userId) : Promise.resolve(null),
     prisma.supplement.findMany({ where }),
     prisma.appointment.findMany({ where, orderBy: { at: "asc" } }),
     prisma.healthReport.findMany({ where, omit: { tokenHash: true } }),
@@ -249,7 +251,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.healthDaily.findMany({ where, orderBy: { date: "asc" }, omit: { userId: true } }),
     prisma.glucoseSample.findMany({ where, orderBy: { at: "asc" }, omit: { userId: true } }),
   ]);
-  const [recurring, fasts, fastSchedule, weightGoal, mealMenus, passkeys, consents, privacyRequests, routines, wellbeing, bodyComposition, biomarkers, allergies, morningChecks, sessionPain, injuryPhotos, mealPlan, supplementLogs, sweatTests, assignments, seasonBudgets, receipts, priceChanges] = await Promise.all([
+  const [recurring, fasts, fastSchedule, weightGoal, mealMenus, passkeys, consents, privacyRequests, routines, wellbeing, bodyComposition, biomarkers, allergies, morningChecks, sessionPain, progressPhotos, injuryPhotos, mealPlan, supplementLogs, sweatTests, assignments, seasonBudgets, receipts, priceChanges] = await Promise.all([
     prisma.recurringItem.findMany({ where, orderBy: { createdAt: "asc" }, include: { occurrences: { select: { date: true, outcome: true }, orderBy: { date: "asc" } } } }),
     prisma.fast.findMany({ where, orderBy: { startAt: "asc" }, omit: { userId: true } }),
     prisma.fastSchedule.findUnique({ where, omit: { userId: true } }),
@@ -268,6 +270,8 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     withSecrets ? exportMorning(userId) : Promise.resolve(null),
     // v3.8 AT6 · dolor por sesión (durante, a la hora, al día siguiente): cifrado, solo con `sensitive=1`
     withSecrets ? exportSessionPain(userId) : Promise.resolve(null),
+    // v3.8 AT7a · fotos de progreso: solo el domingo y el tipo (la imagen no va en el JSON), solo con `sensitive=1`
+    withSecrets ? exportProgressPhotos(userId) : Promise.resolve(null),
     prisma.injuryPhoto.findMany({ where, select: { id: true, injuryId: true, mime: true, takenOn: true, createdAt: true } }),
     prisma.mealPlanEntry.findMany({ where, orderBy: { date: "asc" }, include: { recipe: { select: { name: true } } } }),
     prisma.supplementLog.findMany({ where, orderBy: { date: "asc" }, select: { supplementId: true, date: true, supplement: { select: { name: true } } } }),
@@ -340,6 +344,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       allergies,
       morningChecks,
       sessionPain,
+      progressPhotos,
       bodyComposition: bodyComposition?.map((r) => ({ date: r.date, source: r.source, input: r.input })) ?? null,
       injuryPhotos,
       supplementLogs: supplementLogs.map((l) => ({ supplementId: l.supplementId, supplement: l.supplement.name, date: l.date })),

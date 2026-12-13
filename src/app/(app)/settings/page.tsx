@@ -76,6 +76,8 @@ import { vapidKeys } from "@/lib/push/service";
 import { settingsGroups } from "@/lib/settings/sections";
 import { optional } from "@/lib/settings/optional";
 import { readPrefs } from "@/lib/rules/prefs";
+import { PROGRESS_PHOTO_CEILING, PROGRESS_PHOTO_DEFAULTS } from "@/lib/recovery/body-measures";
+import { ProgressPhotoSettings } from "@/components/settings/progress-photo-settings";
 import { auditIntegrity, recentEvents } from "@/lib/security/audit";
 import { totpStatus } from "@/lib/security/totp";
 
@@ -469,6 +471,13 @@ export default async function SettingsPage({
             description="Para guardar el tiempo (temperatura, viento, lluvia) de tus sesiones técnicas y el calor del día. Solo se envían las coordenadas a Open-Meteo."
           >
             <TrackForm initial={prefs.track} />
+          </Section>
+          <Section
+            id="fotos-progreso"
+            title="Fotos de progreso"
+            description="Fotos del domingo: cifradas y solo para ti (nunca a la entrenadora). Elige cuánto ocupa cada una y cuántas por domingo."
+          >
+            <ProgressPhotoSettings initial={prefs.progressPhotos} defaults={PROGRESS_PHOTO_DEFAULTS} ceiling={PROGRESS_PHOTO_CEILING} />
           </Section>
         </div>
       </section>

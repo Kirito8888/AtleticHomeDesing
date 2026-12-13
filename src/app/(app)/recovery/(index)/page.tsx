@@ -100,8 +100,8 @@ export default async function RecoveryPage() {
         <Link href="/recovery/wellbeing" className="inline-flex min-h-11 items-center underline underline-offset-4">
           Bienestar
         </Link>
-        <Link href="/recovery/body" className="inline-flex min-h-11 items-center underline underline-offset-4">
-          Antropometría
+        <Link href="/recovery/domingo" className="inline-flex min-h-11 items-center underline underline-offset-4">
+          Domingo: medidas y fotos
         </Link>
         <Link href="/recovery/health" className="inline-flex min-h-11 items-center underline underline-offset-4">
           Citas y suplementos

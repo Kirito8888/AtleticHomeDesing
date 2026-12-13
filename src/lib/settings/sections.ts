@@ -3,7 +3,7 @@ export type SettingsGroupId = "entreno" | "entrenadora" | "avisos" | "conexiones
 export type SettingsGroup = { id: SettingsGroupId; label: string; sections: string[] };
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
-  { id: "entreno", label: "Perfil y entreno", sections: ["perfil", "umbrales", "mis-reglas", "nutricion", "ejercicios", "pista"] },
+  { id: "entreno", label: "Perfil y entreno", sections: ["perfil", "umbrales", "mis-reglas", "nutricion", "ejercicios", "pista", "fotos-progreso"] },
   { id: "entrenadora", label: "Entrenadora", sections: ["entrenadora", "informe"] },
   { id: "avisos", label: "Avisos y app", sections: ["notificaciones", "modulos", "accesibilidad", "uso", "calendario"] },
   { id: "conexiones", label: "Conexiones e IA", sections: ["strava", "apple-fitness", "ia", "privacidad"] },
