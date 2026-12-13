@@ -160,7 +160,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Push una vez, en silencio se reintenta, otra cuenta no; RIR prerrellenado igual al plan; E2E nueva `e2e:cierre` |
   | Terminado = | Cierro una sesión en ≤ 5 toques con todo prerrellenado; a la hora y al día siguiente me llega el aviso y anoto el dolor en 1 toque; la regla de AT2 lo tiene en cuenta |
 
-- [ ] **AT7a · Domingo: medidas y fotos cifradas.**
+- [x] **AT7a · Domingo: medidas y fotos cifradas.** *(hecho 13/12/2026; amplía la migración v3.8 [Suponiendo: sigue sin desplegarse, como al cerrar AT6]; ver `docs/estado.md`)*
   | | |
   |---|---|
   | Tareas | 1) Perímetros y suma de pliegues en un registro **cifrado** (los `BodyMeasure` en claro se migran a cifrado y se dejan de escribir en claro). 2) Fotos de progreso cifradas (Puerta 0.5), solo la dueña. 3) Vista del domingo: perímetros, suma de pliegues y tendencia (sin dato = null, nunca 0); el ISAK sigue aparte (`lib/health/isak*`). 4) Exportación solo con `sensitive=1` |

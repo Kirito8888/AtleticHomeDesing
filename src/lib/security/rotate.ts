@@ -30,6 +30,7 @@ const tables: Table[] = [
   { name: "composición corporal", read: (skip) => prisma.bodyComposition.findMany({ select: { id: true, data: true }, skip, take: BATCH, orderBy: { id: "asc" } }), write: (id, data) => prisma.bodyComposition.update({ where: { id }, data: { data } }) },
   { name: "bienestar", read: (skip) => prisma.wellbeingLog.findMany({ select: { id: true, data: true }, skip, take: BATCH, orderBy: { id: "asc" } }), write: (id, data) => prisma.wellbeingLog.update({ where: { id }, data: { data } }) },
   { name: "claves de IA", read: (skip) => prisma.aiCredential.findMany({ where: { keySealed: { not: null } }, select: { id: true, keySealed: true }, skip, take: BATCH, orderBy: { id: "asc" } }).then((r) => r.map((x) => ({ id: x.id, data: x.keySealed }))), write: (id, data) => prisma.aiCredential.update({ where: { id }, data: { keySealed: data } }) },
+  { name: "antropometría", read: (skip) => prisma.bodyMeasure.findMany({ where: { sealed: { not: null } }, select: { id: true, sealed: true }, skip, take: BATCH, orderBy: { id: "asc" } }).then((r) => r.map((x) => ({ id: x.id, data: x.sealed }))), write: (id, data) => prisma.bodyMeasure.update({ where: { id }, data: { sealed: data } }) },
   { name: "entreno sola", read: (skip) => prisma.safetyTrip.findMany({ where: { data: { not: null } }, select: { id: true, data: true }, skip, take: BATCH, orderBy: { id: "asc" } }), write: (id, data) => prisma.safetyTrip.update({ where: { id }, data: { data } }) },
 ];
 
@@ -83,6 +84,7 @@ async function rotateFiles(files: Array<{ userId: string; path: string }>, keys:
 export async function reencryptAll() {
   const keys: [string, string | undefined] = [dataKey(), previousDataKey()];
   const data: Record<string, { rotated: number; current: number; failed: number }> = { ...(await rotateTables(tables, keys)), "fotos de lesión": await rotateFiles(await prisma.injuryPhoto.findMany({ select: { userId: true, path: true } }), keys),
+    "fotos de progreso": await rotateFiles(await prisma.progressPhoto.findMany({ where: { path: { not: "" } }, select: { userId: true, path: true } }), keys),
     justificantes: await rotateFiles(await prisma.receipt.findMany({ select: { userId: true, path: true } }), keys),
     "vídeos de ejercicios": await rotateFiles(await prisma.exercise.findMany({ where: { userId: { not: null }, videoPath: { not: null } }, select: { userId: true, videoPath: true } }).then((r) => r.map((e) => ({ userId: e.userId!, path: e.videoPath! }))), keys),
   };

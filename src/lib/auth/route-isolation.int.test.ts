@@ -60,13 +60,15 @@ const TESTED_ELSEWHERE = [
   /^recovery\/morning\/(zones|symptoms)\/\[id\]/,
   // v3.8 AT6 · cierre rápido y dolor por sesión: probados a nivel de servicio y de ruta en `recovery/session-pain.int.test.ts`
   /^training\/sessions\/\[id\]\/(close|pain)/,
+  // v3.8 AT7a · medidas y fotos del domingo: probadas a nivel de servicio y de ruta en `recovery/body-measures.int.test.ts`
+  /^recovery\/(body|progress-photos)\/\[id\]/,
 ];
 /** Sin vínculo con una cuenta (token, lista cerrada, solo ADMIN o gestionada por Auth.js). */
 const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/health\//, /^export\//];
 /** PENDIENTES: filas propias del tipo `where: { id, userId }`; siguen sin caso en la matriz. Se reducen, no crecen. */
 const PENDING = [
   /^coach\/links\//, /^ai\/(documents|study\/threads)\//, /^habits\/\[id\]\/toggle$/, /^finance\/(budgets|category-rules|deadlines|price-changes|subscriptions)\//, /^health\/reports\//,
-  /^nutrition\//, /^planning\/(manual\/\[code\]|plan\/\[code\])/, /^recovery\/(appointments|body|injuries\/\[id\]\/protocol|supplements|wellbeing)/,
+  /^nutrition\//, /^planning\/(manual\/\[code\]|plan\/\[code\])/, /^recovery\/(appointments|injuries\/\[id\]\/protocol|supplements|wellbeing)/,
   /^reports\//, /^routine\//, /^study\/(assignments|classes|exam-plan|grades|sessions|modules\/\[id\]\/(exam-format|plan|topics))/,
   /^training\/(equipment|minimums|prehab|rm|templates|tests|sessions\/\[id\]\/(move|reschedule))/,
 ];

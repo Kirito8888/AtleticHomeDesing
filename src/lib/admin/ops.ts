@@ -14,11 +14,11 @@ import { prisma } from "@/lib/prisma";
  */
 export async function checkIntegrity() {
   const base = path.resolve(/* turbopackIgnore: true */ env().UPLOAD_DIR);
-  const [photos, receipts] = await Promise.all([prisma.injuryPhoto.findMany({ select: { userId: true, path: true } }), prisma.receipt.findMany({ select: { userId: true, path: true } })]);
-  const known = new Set([...photos, ...receipts].map((f) => `${f.userId}/${f.path}`));
+  const [photos, receipts, progress] = await Promise.all([prisma.injuryPhoto.findMany({ select: { userId: true, path: true } }), prisma.receipt.findMany({ select: { userId: true, path: true } }), prisma.progressPhoto.findMany({ where: { path: { not: "" } }, select: { userId: true, path: true } })]);
+  const known = new Set([...photos, ...receipts, ...progress].map((f) => `${f.userId}/${f.path}`));
   const onDisk = new Set<string>();
   for (const user of await readdir(base).catch(() => [] as string[])) {
-    for (const sub of ["photos", "receipts"]) {
+    for (const sub of ["photos", "receipts", "progress"]) {
       for (const f of await readdir(path.join(/* turbopackIgnore: true */ base, user, sub)).catch(() => [] as string[])) onDisk.add(`${user}/${sub}/${f}`);
     }
   }

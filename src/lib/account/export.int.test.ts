@@ -67,7 +67,7 @@ describe.skipIf(!HAS_DB)("exportación guiada (BD real)", () => {
   it("lo cifrado sin el módulo de recuperación sale solo en `recovery` y sin lo demás", async () => {
     const { exportAccount } = await import("./service");
     const data = JSON.parse(JSON.stringify(await exportAccount(me, { modules: ["finance"], sensitive: true })));
-    expect(Object.keys(data.recovery).sort()).toEqual(["allergies", "biomarkers", "bodyComposition", "menstrualCycle", "morningChecks", "sessionPain", "wellbeing", "womenHealth"]);
+    expect(Object.keys(data.recovery).sort()).toEqual(["allergies", "biomarkers", "bodyComposition", "bodyMeasures", "menstrualCycle", "morningChecks", "progressPhotos", "sessionPain", "wellbeing", "womenHealth"]);
     expect(data.recovery.metrics).toBeUndefined();
     expect(Object.keys(data)).toContain("finance");
   });

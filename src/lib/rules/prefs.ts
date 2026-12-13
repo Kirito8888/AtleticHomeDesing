@@ -70,6 +70,12 @@ export const prefsSchema = z.object({
    * `null` = no se avisa. Solo interruptores, ningún dato de salud (el dolor va cifrado en `SessionPain`).
    */
   painFollowUp: z.object({ hour: z.boolean(), nextDay: z.boolean() }).nullable().default(null),
+  /**
+   * v3.8 AT7a · topes de las fotos de progreso del domingo (Puerta 0.5): tamaño máximo por foto (MB) y número por
+   * domingo. `null` = valores de partida del producto; el servidor recorta al techo fijo del producto (antropometría del domingo).
+   * No son datos de salud ni umbrales personales; las fotos van cifradas en `ProgressPhoto`.
+   */
+  progressPhotos: z.object({ maxMb: z.number().min(0.5).max(4), perSunday: z.number().int().min(1).max(6) }).nullable().default(null),
   /** Dolor (0-10) a partir del cual saltan los avisos. */
   squeezeMax: z.number().int().min(0).max(10).nullable().default(null),
   heelMax: z.number().int().min(0).max(10).nullable().default(null),

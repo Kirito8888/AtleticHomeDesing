@@ -90,6 +90,34 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(readFileSync("src/lib/rules/rules-service.ts", "utf8")).not.toMatch(/morning|alerts-service/);
   });
 
+  it("pilla un import de lib/recovery/body-measures (v3.8 AT7a: medidas y fotos del domingo cifradas, sin IA)", () => {
+    const read = () => 'import { listMeasures } from "@/lib/recovery/body-measures-service";\nimport { weeklyTrend } from "@/lib/recovery/body-measures";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/recovery/body-measures", "src/lib/recovery/body-measures-service"]);
+  });
+
+  it("v3.8 AT7a: medidas y fotos de progreso solo las tocan su servicio, sus rutas y su página, Ajustes, el planificador, la exportación y el mantenimiento (ni informe, ni .ics, ni IA, ni entrenadora)", () => {
+    const ALLOWED = [
+      /^src\/lib\/recovery\/body-measures/,
+      /^src\/app\/api\/recovery\/(body|progress-photos)\//,
+      /^src\/app\/\(app\)\/recovery\/(domingo|body)\//,
+      /^src\/components\/recovery\/(body-form|progress-photos)\.tsx$/,
+      /^src\/components\/settings\/progress-photo-settings\.tsx$/,
+      /^src\/app\/\(app\)\/settings\/page\.tsx$/,
+      /^src\/lib\/scheduler\.ts$/,
+      /^src\/lib\/account\/(service|restore|export-modules)\.ts$/,
+      // mantenimiento: rotación de la clave y revisión de ficheros huérfanos (solo rutas, nunca el contenido)
+      /^src\/lib\/security\/rotate\.ts$/,
+      /^src\/lib\/admin\/ops\.ts$/,
+      /^src\/generated\/prisma\//,
+    ];
+    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /recovery\/body-measures|bodyMeasure\b|progressPhoto\b|progress-photos/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+    // el ISAK va aparte: el domingo no lo lee ni lo escribe
+    for (const f of ["src/lib/recovery/body-measures.ts", "src/lib/recovery/body-measures-service.ts", "src/app/(app)/recovery/domingo/page.tsx"]) expect(readFileSync(f, "utf8")).not.toMatch(/from\s+["'][^"']*isak|prisma\.bodyComposition/);
+    // nada escribe ya la columna en claro: solo `sealed` (la limpieza la deja en null)
+    expect(readFileSync("src/lib/recovery/body-measures-service.ts", "utf8")).not.toMatch(/data:\s*\{\s*girths/);
+  });
+
   it("pilla un import de lib/recovery/session-pain (v3.8 AT6: dolor por sesión cifrado, sin IA)", () => {
     const read = () => 'import { savePain } from "@/lib/recovery/session-pain-service";\nimport { followUpDue } from "@/lib/recovery/session-pain";';
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/recovery/session-pain", "src/lib/recovery/session-pain-service"]);

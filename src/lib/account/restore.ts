@@ -13,6 +13,7 @@ import { prefsSchema } from "@/lib/rules/prefs";
 import { EVENTS } from "@/lib/training/disciplines";
 import { profileSchema } from "@/lib/training/profile-schema";
 import { restoreAllergies } from "@/lib/nutrition/allergy-service";
+import { restoreMeasures } from "@/lib/recovery/body-measures-service";
 import { createBiomarker, setBiomarkerEntry, updateBiomarker } from "@/lib/health/biomarker-service";
 import { addWellbeing, parseWellbeing } from "@/lib/recovery/wellbeing-service";
 import { dataKeyConfigured } from "@/lib/security/data-key";
@@ -136,7 +137,6 @@ export async function restoreExport(userId: string, data: unknown) {
     // v1.6
     ["mínimas", get(data, "training", "minimums"), Prisma.MinimumScalarFieldEnum, (d) => prisma.minimum.create({ data: d as never })],
     ["semanas tipo", get(data, "training", "weekTemplates"), Prisma.WeekTemplateScalarFieldEnum, (d) => prisma.weekTemplate.create({ data: d as never })],
-    ["antropometría", get(data, "recovery", "bodyMeasures"), Prisma.BodyMeasureScalarFieldEnum, (d) => prisma.bodyMeasure.create({ data: d as never })],
     ["citas", get(data, "recovery", "appointments"), Prisma.AppointmentScalarFieldEnum, (d) => prisma.appointment.create({ data: d as never })],
     ["lista de la compra", get(data, "nutrition", "shopping"), Prisma.ShoppingItemScalarFieldEnum, (d) => prisma.shoppingItem.create({ data: d as never })],
     ["notas", get(data, "study", "grades"), Prisma.GradeScalarFieldEnum, (d) => prisma.grade.create({ data: d as never })],
@@ -310,6 +310,13 @@ export async function restoreExport(userId: string, data: unknown) {
       } catch {
         skipped.push("marcador de biometría");
       }
+    }
+    // v3.8 AT7a · perímetros y pliegues: se vuelven a cifrar (nunca en claro); vale también la exportación antigua `{ data: { girths, skinfolds } }`
+    const measures = arr(get(data, "recovery", "bodyMeasures"));
+    if (measures.length) {
+      const n = await restoreMeasures(userId, measures).catch(() => 0);
+      if (n) add("antropometría", n);
+      if (n < measures.length) skipped.push(`antropometría (${measures.length - n})`);
     }
     // NC14 · alergias e intolerancias (cifradas con la clave de este servidor)
     const al = get(data, "recovery", "allergies");

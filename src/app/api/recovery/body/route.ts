@@ -1,18 +1,20 @@
-import { parseBody, route } from "@/lib/api";
+import { ApiError, parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { dateOnly, toIsoDay } from "@/lib/dates";
-import { prisma } from "@/lib/prisma";
 import { bodyMeasureSchema } from "@/lib/recovery/body-measures";
+import { createMeasure, listMeasures } from "@/lib/recovery/body-measures-service";
 
-/** Perímetros y pliegues (solo su dueño; el coach no tiene acceso). */
-export const GET = route(async () => {
+/**
+ * Perímetros y pliegues (v3.8 AT7a: cifrados). Solo la dueña: no hay lectura para la entrenadora ni el club,
+ * así que pedir los de otra persona (`?athleteId=`) da 404, como cualquier dato ajeno.
+ */
+export const GET = route(async (req) => {
   const user = await requireUser();
-  const rows = await prisma.bodyMeasure.findMany({ where: { userId: user.id }, orderBy: { date: "desc" } });
-  return rows.map((r) => ({ id: r.id, date: toIsoDay(r.date), ...(r.data as object) }));
+  const other = new URL(req.url).searchParams.get("athleteId");
+  if (other && other !== user.id) throw new ApiError(404, "No encontrado");
+  return listMeasures(user.id);
 });
 
 export const POST = route(async (req) => {
   const user = await requireUser();
-  const m = await parseBody(req, bodyMeasureSchema);
-  return prisma.bodyMeasure.create({ data: { userId: user.id, date: dateOnly(m.date), data: { girths: m.girths, skinfolds: m.skinfolds } }, select: { id: true } });
+  return createMeasure(user.id, await parseBody(req, bodyMeasureSchema));
 });
