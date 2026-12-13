@@ -5,7 +5,7 @@ const HAS_DB = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!HAS_DB)("tendencias y semanas de VFC (BD real)", () => {
   let prisma: typeof import("@/lib/prisma").prisma;
-  let rules: typeof import("@/lib/rules/rules-service");
+  let rules: typeof import("@/lib/rules/rules-service") & typeof import("@/lib/rules/alerts-service");
   let trends: typeof import("./trends-service");
   let a: string;
   let b: string;
@@ -17,7 +17,7 @@ describe.skipIf(!HAS_DB)("tendencias y semanas de VFC (BD real)", () => {
 
   beforeAll(async () => {
     prisma = (await import("@/lib/prisma")).prisma;
-    rules = await import("@/lib/rules/rules-service");
+    rules = { ...(await import("@/lib/rules/rules-service")), ...(await import("@/lib/rules/alerts-service")) };
     trends = await import("./trends-service");
     a = (await prisma.user.create({ data: { email: `trend-a-${stamp}@test.dev` } })).id;
     b = (await prisma.user.create({ data: { email: `trend-b-${stamp}@test.dev` } })).id;

@@ -10,7 +10,7 @@ const HAS_DB = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!HAS_DB)("avisos de reglas para el staff (BD real)", () => {
   let prisma: typeof import("@/lib/prisma").prisma;
-  let svc: typeof import("./rules-service");
+  let svc: typeof import("./rules-service") & typeof import("./alerts-service");
   let panel: typeof import("@/lib/clubs/club-panel");
   const t = testStamp();
   let coach: { id: string; role: "COACH" };
@@ -22,7 +22,7 @@ describe.skipIf(!HAS_DB)("avisos de reglas para el staff (BD real)", () => {
   beforeAll(async () => {
     process.env.AUTH_SECRET ??= "secreto-auth-de-prueba";
     prisma = (await import("@/lib/prisma")).prisma;
-    svc = await import("./rules-service");
+    svc = { ...(await import("./rules-service")), ...(await import("./alerts-service")) };
     panel = await import("@/lib/clubs/club-panel");
     const { toIsoDay, today, addDays } = await import("@/lib/dates");
     const ar = await import("./athlete-rules-service");

@@ -5,7 +5,7 @@ const HAS_DB = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!HAS_DB)("motor de reglas (BD real)", () => {
   let prisma: typeof import("@/lib/prisma").prisma;
-  let svc: typeof import("./rules-service");
+  let svc: typeof import("./rules-service") & typeof import("./alerts-service");
   let ar: typeof import("./athlete-rules-service");
   let userId: string;
   const TODAY = "2026-11-11";
@@ -28,7 +28,7 @@ describe.skipIf(!HAS_DB)("motor de reglas (BD real)", () => {
 
   beforeAll(async () => {
     prisma = (await import("@/lib/prisma")).prisma;
-    svc = await import("./rules-service");
+    svc = { ...(await import("./rules-service")), ...(await import("./alerts-service")) };
     ar = await import("./athlete-rules-service");
     userId = (await prisma.user.create({ data: { email: `rules-${Date.now()}@test.dev` } })).id;
     await prisma.recoveryMetrics.create({ data: { userId, date: new Date("2026-11-09"), squeezePain: 5 } });
@@ -105,7 +105,7 @@ describe.skipIf(!HAS_DB)("motor de reglas (BD real)", () => {
 
 describe.skipIf(!HAS_DB)("motor de reglas · combinadas (BD real)", () => {
   let prisma: typeof import("@/lib/prisma").prisma;
-  let svc: typeof import("./rules-service");
+  let svc: typeof import("./rules-service") & typeof import("./alerts-service");
   let userId: string;
   const TODAY = "2026-11-11";
 
@@ -119,7 +119,7 @@ describe.skipIf(!HAS_DB)("motor de reglas · combinadas (BD real)", () => {
 
   beforeAll(async () => {
     prisma = (await import("@/lib/prisma")).prisma;
-    svc = await import("./rules-service");
+    svc = { ...(await import("./rules-service")), ...(await import("./alerts-service")) };
     userId = (await prisma.user.create({ data: { email: `rules-comb-${Date.now()}@test.dev` } })).id;
     await prisma.athleteProfile.create({ data: { userId, primaryEvent: "decatlon" } });
     const ar = await import("./athlete-rules-service");

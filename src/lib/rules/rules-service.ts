@@ -12,10 +12,7 @@ import { dailySrpe } from "@/lib/training/load-metrics";
 import { feelingSchema } from "@/lib/training/schemas";
 import { type CapRule, countThrows, madridWeekOf, readThrowConfig, throwCapHits, throwWeeksBreakdown } from "@/lib/training/throw-count";
 
-import type { CoachScope } from "@/generated/prisma/enums";
-import { recoveryConsented } from "@/lib/coach/recovery-consent";
-
-import { type DayCheck, evaluateRules, type FeelingCheck, type RuleAlert, staffAlerts, throwCap, type ThrowSession, type TrackLoad, weekOf, weeklyThrows } from "./engine";
+import { type DayCheck, type FeelingCheck, throwCap, type ThrowSession, type TrackLoad, weekOf, weeklyThrows } from "./engine";
 import { activeRulesMany } from "./athlete-rules-service";
 import { readPrefs } from "./prefs";
 
@@ -138,30 +135,6 @@ export async function loadRuleInputsMany(userIds: string[], day: string, days = 
 
 export async function loadRuleInputs(userId: string, day: string, days = 63) {
   return (await loadRuleInputsMany([userId], day, days)).get(userId)!;
-}
-
-/** Avisos de hoy según «Mis reglas» (para la dueña: título y mensaje completos). */
-export async function rulesToday(userId: string, day: string): Promise<RuleAlert[]> {
-  return (await rulesTodayMany([userId], day)).get(userId)!;
-}
-
-/**
- * Avisos de hoy de varias personas con un nº fijo de consultas. Sin `viewer` = cada una ve los suyos.
- * Con `viewer` (entrenadora o club: los ámbitos de `readableScopes`), Puerta 0.4: solo el título sin umbral,
- * los de dolor o síntomas solo con `RECOVERY` + `COACH_RECOVERY` (se comprueba de nuevo aquí), los de
- * recuperación con `RECOVERY` y los de carga con `LOAD`.
- */
-export async function rulesTodayMany(userIds: string[], day: string, viewer?: { scopes: Map<string, Set<CoachScope>> }): Promise<Map<string, RuleAlert[]>> {
-  if (!userIds.length) return new Map();
-  const [rules, inputs, consented] = await Promise.all([activeRulesMany(userIds), loadRuleInputsMany(userIds, day), viewer ? recoveryConsented(userIds) : Promise.resolve(null)]);
-  return new Map(
-    userIds.map((id) => {
-      const all = evaluateRules({ today: day, rules: rules.get(id) ?? [], ...inputs.get(id)! });
-      if (!viewer) return [id, all] as const;
-      const s = viewer.scopes.get(id);
-      return [id, staffAlerts(all, { recovery: Boolean(s?.has("RECOVERY")), recoveryConsent: Boolean(consented?.has(id)), load: Boolean(s?.has("LOAD")) })] as const;
-    }),
-  );
 }
 
 /**

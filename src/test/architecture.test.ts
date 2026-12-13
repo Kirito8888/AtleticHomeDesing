@@ -62,6 +62,29 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     for (const f of ["src/lib/account/service.ts", "src/lib/account/restore.ts"]) expect(readFileSync(f, "utf8")).not.toMatch(/proClientNote|pro-notes-service/);
   });
 
+  it("pilla un import de lib/recovery/morning (v3.8 AT5: control de la mañana cifrado, sin IA)", () => {
+    const read = () => 'import { morningForRules } from "@/lib/recovery/morning-service";\nimport { hrvMean } from "@/lib/recovery/morning";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/recovery/morning", "src/lib/recovery/morning-service"]);
+  });
+
+  it("v3.8 AT5: el control de la mañana solo lo leen su servicio, su API y su página, los avisos y la exportación (ni informe, ni .ics, ni IA)", () => {
+    const ALLOWED = [
+      /^src\/lib\/recovery\/morning/,
+      /^src\/lib\/rules\/alerts-service\.ts$/,
+      /^src\/lib\/account\/(service|export-modules)\.ts$/,
+      /^src\/generated\/prisma\//,
+      /^src\/app\/api\/recovery\/morning\//,
+      /^src\/app\/\(app\)\/recovery\/manana\//,
+      /^src\/components\/recovery\/morning-/,
+      // «Mis reglas»: nombres de las zonas propias como opciones de las reglas (solo la dueña)
+      /^src\/app\/\(app\)\/settings\/reglas\//,
+    ];
+    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /recovery\/morning|morningCheck|bodyZone|morningSymptom/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+    // `rules-service` lo importa la IA: no puede leer la mañana (los avisos que la usan viven en `alerts-service`)
+    expect(readFileSync("src/lib/rules/rules-service.ts", "utf8")).not.toMatch(/morning|alerts-service/);
+  });
+
   it("NC9: solo la dueña lee la biometría: ni coach, clubes, informe, .ics ni compartidos importan lib/health/biomarker*", () => {
     const ALLOWED = [/^src\/lib\/health\/biomarker/, /^src\/lib\/charts\/(charts-service|build)\.ts$/, /^src\/lib\/account\/(service|restore)\.ts$/, /^src\/app\/api\/health\/biomarkers\//, /^src\/app\/\(app\)\/nutrition\/biometria\//, /^src\/components\/health\//];
     const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /health\/biomarker/.test(readFileSync(f, "utf8")));

@@ -93,6 +93,9 @@ model User {
   biomarkerDefs          BiomarkerDef[]
   allergyProfile         AllergyProfile?
   athleteRules           AthleteRule[]
+  bodyZones              BodyZone[]
+  morningSymptoms        MorningSymptom[]
+  morningChecks          MorningCheck[]
   proNotesWritten        ProClientNote[]        @relation("ProNotesAuthor")
   proNotesAbout          ProClientNote[]        @relation("ProNotesClient")
   biomarkerEntries       BiomarkerEntry[]
@@ -776,12 +779,12 @@ enum ThrowKind {
 }
 
 model TechnicalAttempt {
-  id                 String   @id @default(cuid())
+  id                 String     @id @default(cuid())
   technicalSessionId String
   order              Int
   markM              Float? // null si nulo / no medido
-  isFoul             Boolean  @default(false)
-  isMeasured         Boolean  @default(true)
+  isFoul             Boolean    @default(false)
+  isMeasured         Boolean    @default(true)
   windMs             Float?
   barHeightM         Float? // altura / pértiga
   cleared            Boolean? // altura / pértiga
@@ -795,7 +798,7 @@ model TechnicalAttempt {
   // v3.7 AT3: tipo de lanzamiento (null = completo, como antes) y peso del implemento si no es el de la sesión
   kind               ThrowKind?
   implementWeightG   Int?
-  createdAt          DateTime @default(now())
+  createdAt          DateTime   @default(now())
 
   technicalSession TechnicalSession @relation(fields: [technicalSessionId], references: [id], onDelete: Cascade)
 
@@ -3497,4 +3500,48 @@ model AthleteRule {
 
   @@unique([userId, key])
   @@index([userId])
+}
+
+/// v3.8 AT5 · Zona propia de la usuaria para el control de la mañana (máx. 20). Salud (art. 9): nombre, lado, días en que
+/// se pregunta y archivado van cifrados en `data` (`sealJson`); en claro, nada. Solo la dueña (`lib/recovery/morning*`).
+model BodyZone {
+  id        String   @id @default(cuid())
+  userId    String
+  data      String // cifrado: { name, side, days, archived }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// v3.8 AT5 · Síntoma sí/no propio del control de la mañana (máx. 20). Cifrado como `BodyZone`.
+model MorningSymptom {
+  id        String   @id @default(cuid())
+  userId    String
+  data      String // cifrado: { name, days, archived }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// v3.8 AT5 · Control de la mañana: uno por usuaria y día (de Madrid). En claro solo la fecha; dolor por zona, síntomas,
+/// lecturas de VFC (rMSSD) y nota van cifrados en `data`. La media de la VFC se copia en `RecoveryMetrics.hrvRmssdMs`.
+/// `clientKey` = clave del último envío aplicado (la bandeja sin red reenvía con la misma: no se aplica dos veces).
+model MorningCheck {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime @db.Date
+  data      String // cifrado: { zones, symptoms, hrv, note, savedAt, hrvWritten }
+  clientKey String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
 }

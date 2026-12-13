@@ -6,7 +6,7 @@ import { type RuleKind, FIELD_LABEL, RIR_DIRECTION_LABEL, RIR_DIRECTIONS, PAIN_F
  */
 export type ParamField =
   | { name: string; label: string; type: "number"; min: number; max: number; step: number; int?: boolean; unit?: string }
-  | { name: string; label: string; type: "enum"; options: { value: string; label: string }[] }
+  | { name: string; label: string; type: "enum"; options: { value: string; label: string }[]; dynamic?: "zones" | "symptoms" }
   | { name: string; label: string; type: "bool" }
   | { name: string; label: string; type: "text"; max: number; optional: true };
 
@@ -22,6 +22,14 @@ export const PARAM_FIELDS: Record<RuleKind, ParamField[]> = {
     lbl,
   ],
   "symptom-check": [{ name: "field", label: "Control", type: "enum", options: opts(SYMPTOM_FIELDS, FIELD_LABEL) }, lbl],
+  // v3.8 AT5 · las opciones son las zonas/síntomas propios de la usuaria: las pone la página (`dynamic`)
+  "zone-pain": [
+    { name: "zone", label: "Zona", type: "enum", options: [], dynamic: "zones" },
+    n("max", "Avisar por encima de", 0, 10, 1, { int: true, unit: "/10" }),
+    { name: "repeat", label: "Solo si se repite en el control anterior", type: "bool" },
+    lbl,
+  ],
+  "zone-symptom": [{ name: "symptom", label: "Síntoma", type: "enum", options: [], dynamic: "symptoms" }, lbl],
   "feeling-pain": [n("max", "Avisar por encima de", 0, 10, 1, { int: true, unit: "/10" })],
   "weight-gain": [n("kg", "Subida en dos semanas", 0, 5, 0.1, { unit: "kg" })],
   "weight-change": [n("kg", "Cambio en un mes", 0, 10, 0.1, { unit: "kg" })],

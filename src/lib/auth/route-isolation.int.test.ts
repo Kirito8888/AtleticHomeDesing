@@ -56,6 +56,8 @@ const TESTED_ELSEWHERE = [
   /^coach\/athletes\/\[id\]\/(notes|allergies)/,
   // v3.7 AT1b · reglas de aviso: probadas en `rules/rules-io.int.test.ts`
   /^settings\/rules\/\[key\]/,
+  // v3.8 AT5 · zonas y síntomas del control de la mañana: probados a nivel de ruta en `recovery/morning.int.test.ts`
+  /^recovery\/morning\/(zones|symptoms)\/\[id\]/,
 ];
 /** Sin vínculo con una cuenta (token, lista cerrada, solo ADMIN o gestionada por Auth.js). */
 const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/health\//, /^export\//];
