@@ -54,7 +54,7 @@ export async function createTrainingSession(
   plannedById: string | null,
   input: CreateSessionInput,
   /** `skipLoads`: no recalcula la carga; quien crea varias sesiones (restaurar, Strava) la recalcula una vez al final. */
-  opts: { replace?: { id: string; date: Date }; id?: string; skipLoads?: boolean; keep?: { source: string | null; externalId: string | null } } = {},
+  opts: { replace?: { id: string; date: Date }; id?: string; skipLoads?: boolean; keep?: { source: string | null; externalId: string | null; closedAt?: Date | null } } = {},
 ) {
   const date = dateOnly(input.date);
   // v1.6 · registro sin conexión: el mismo clientId no crea dos sesiones (reenvío tras perder la respuesta)
@@ -141,6 +141,9 @@ export async function createTrainingSession(
         type: input.type,
         discipline: input.discipline ?? null,
         status: input.status,
+        // v3.8 AT6 · hora de cierre (base de los avisos de dolor): al pasar a hecha, solo si es de hoy o de ayer y no es una
+        // carga masiva (restaurar, importar historial); editar una ya cerrada conserva la hora
+        closedAt: counts ? (opts.keep?.closedAt !== undefined ? opts.keep.closedAt : !opts.skipLoads && toIsoDay(date) >= toIsoDay(addDays(today(), -1)) ? new Date() : null) : null,
         title: input.title ?? null,
         durationSec: input.durationSec ?? null,
         sessionRpe: input.sessionRpe ?? null,
@@ -309,11 +312,11 @@ export async function recomputeSessionsTss(userId: string, from?: Date) {
 
 /** Sustituye una sesión existente por `input` (mismo id; conserva quién la planificó). */
 export async function updateTrainingSession(userId: string, id: string, input: CreateSessionInput) {
-  const existing = await prisma.trainingSession.findFirst({ where: { id, userId }, select: { date: true, plannedById: true, cycleId: true, source: true, externalId: true, kcal: true } });
+  const existing = await prisma.trainingSession.findFirst({ where: { id, userId }, select: { date: true, plannedById: true, cycleId: true, source: true, externalId: true, kcal: true, closedAt: true, status: true } });
   if (!existing) throw new ApiError(404, "Sesión no encontrada");
   // El formulario no envía el ciclo: si no viene, se conserva (p. ej. el microciclo del plan importado).
   const withCycle = { ...input, ...(input.cycleId === undefined ? { cycleId: existing.cycleId } : {}), ...(input.kcal === undefined ? { kcal: existing.kcal } : {}) };
-  return createTrainingSession(userId, existing.plannedById, withCycle, { replace: { id, date: existing.date }, keep: { source: existing.source, externalId: existing.externalId } });
+  return createTrainingSession(userId, existing.plannedById, withCycle, { replace: { id, date: existing.date }, keep: { source: existing.source, externalId: existing.externalId, closedAt: existing.status === "COMPLETED" ? existing.closedAt : undefined } });
 }
 
 async function detectPersonalRecords(

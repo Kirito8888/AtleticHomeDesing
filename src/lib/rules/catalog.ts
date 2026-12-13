@@ -64,6 +64,12 @@ export const RULE_KINDS = {
     scope: "pain",
     params: z.object({ symptom: z.string().min(1).max(40), label }).strict(),
   },
+  // v3.8 AT6 · dolor de una zona propia ligado a una sesión, en los momentos que la usuaria marque (al menos uno)
+  "session-pain": {
+    title: "Dolor tras una sesión (durante, a la hora o al día siguiente)",
+    scope: "pain",
+    params: z.object({ zone: z.string().min(1).max(40), max: int010, during: z.boolean(), hour: z.boolean(), nextDay: z.boolean(), label }).strict(),
+  },
   "feeling-pain": {
     title: "Molestia anotada al cerrar una sesión",
     scope: "pain",

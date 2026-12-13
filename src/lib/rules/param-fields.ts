@@ -30,6 +30,15 @@ export const PARAM_FIELDS: Record<RuleKind, ParamField[]> = {
     lbl,
   ],
   "zone-symptom": [{ name: "symptom", label: "Síntoma", type: "enum", options: [], dynamic: "symptoms" }, lbl],
+  // v3.8 AT6 · la zona la pone la página (`dynamic`); se marca al menos un momento (sin ninguno, la regla no avisa)
+  "session-pain": [
+    { name: "zone", label: "Zona", type: "enum", options: [], dynamic: "zones" },
+    n("max", "Avisar por encima de", 0, 10, 1, { int: true, unit: "/10" }),
+    { name: "during", label: "Contar el dolor durante la sesión", type: "bool" },
+    { name: "hour", label: "Contar el dolor a la hora", type: "bool" },
+    { name: "nextDay", label: "Contar el dolor al día siguiente", type: "bool" },
+    lbl,
+  ],
   "feeling-pain": [n("max", "Avisar por encima de", 0, 10, 1, { int: true, unit: "/10" })],
   "weight-gain": [n("kg", "Subida en dos semanas", 0, 5, 0.1, { unit: "kg" })],
   "weight-change": [n("kg", "Cambio en un mes", 0, 10, 0.1, { unit: "kg" })],

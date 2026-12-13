@@ -70,6 +70,11 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
   it("v3.8 AT5: el control de la mañana solo lo leen su servicio, su API y su página, los avisos y la exportación (ni informe, ni .ics, ni IA)", () => {
     const ALLOWED = [
       /^src\/lib\/recovery\/morning/,
+      // v3.8 AT6: el dolor por sesión usa las zonas propias (`bodyZone`) y su cierre las lista
+      /^src\/lib\/recovery\/session-pain/,
+      /^src\/lib\/training\/close-(view|service)\.ts$/,
+      /^src\/app\/\(app\)\/training\/\[id\]\/(cerrar|dolor)\//,
+      /^src\/components\/training\/(pain-|session-close)/,
       /^src\/lib\/rules\/alerts-service\.ts$/,
       /^src\/lib\/account\/(service|export-modules)\.ts$/,
       /^src\/generated\/prisma\//,
@@ -83,6 +88,30 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(bad).toEqual([]);
     // `rules-service` lo importa la IA: no puede leer la mañana (los avisos que la usan viven en `alerts-service`)
     expect(readFileSync("src/lib/rules/rules-service.ts", "utf8")).not.toMatch(/morning|alerts-service/);
+  });
+
+  it("pilla un import de lib/recovery/session-pain (v3.8 AT6: dolor por sesión cifrado, sin IA)", () => {
+    const read = () => 'import { savePain } from "@/lib/recovery/session-pain-service";\nimport { followUpDue } from "@/lib/recovery/session-pain";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/recovery/session-pain", "src/lib/recovery/session-pain-service"]);
+  });
+
+  it("v3.8 AT6: el dolor por sesión solo lo leen su servicio, sus rutas y páginas, el escalón, los avisos, el planificador y la exportación (ni informe, ni .ics, ni IA)", () => {
+    const ALLOWED = [
+      /^src\/lib\/recovery\/session-pain/,
+      /^src\/lib\/recovery\/return-step-service\.ts$/,
+      /^src\/lib\/rules\/(alerts-service|engine)\.ts$/, // el motor es puro: recibe los datos, no los lee
+      /^src\/lib\/training\/close-service\.ts$/,
+      /^src\/lib\/scheduler\.ts$/,
+      /^src\/lib\/account\/service\.ts$/,
+      /^src\/generated\/prisma\//,
+      /^src\/app\/api\/training\/sessions\/\[id\]\/(close|pain)\//,
+      /^src\/app\/\(app\)\/training\/\[id\]\/dolor\//,
+      /^src\/components\/training\/pain-/,
+    ];
+    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /recovery\/session-pain|\.sessionPain\b/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+    // `rules-service` lo importa la IA: no puede leer el dolor por sesión
+    expect(readFileSync("src/lib/rules/rules-service.ts", "utf8")).not.toMatch(/recovery\/session-pain|\.sessionPain\b|alerts-service/);
   });
 
   it("NC9: solo la dueña lee la biometría: ni coach, clubes, informe, .ics ni compartidos importan lib/health/biomarker*", () => {

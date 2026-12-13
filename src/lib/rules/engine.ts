@@ -114,6 +114,8 @@ export function evaluateRules(input: {
   /** v3.8 AT5 · nombres (descifrados en el servidor) de las zonas y síntomas propios, por id. */
   zoneNames?: Record<string, string>;
   symptomNames?: Record<string, string>;
+  /** v3.8 AT6 · dolor por zona propia ligado a una sesión (fecha de la sesión, momento y valores por zona). */
+  sessionPain?: Array<{ date: string; moment: "DURING" | "HOUR" | "NEXT_DAY"; zones: Record<string, number> }>;
 }): RuleAlert[] {
   const { today, checks } = input;
   const alerts: RuleAlert[] = [];
@@ -173,6 +175,25 @@ export function evaluateRules(input: {
     if (recent(3).some((c) => c.symptoms?.[r.params.symptom] === true)) {
       push(r, { id: r.key, level: "warn", title: `Síntomas: ${name.toLowerCase()}`, publicTitle: `Síntomas: ${name.toLowerCase()}`, message: "Los anotaste en los últimos días. Sigue tu pauta y, si se repiten, pide que te valoren." });
     }
+  }
+
+  // v3.8 AT6 · Dolor ligado a una sesión (últimos 3 días): el peor valor de la zona en los momentos marcados.
+  // Sin ningún momento marcado la regla no evalúa; sin dato no avisa (nunca se lee como 0).
+  for (const r of of("session-pain")) {
+    const { zone, max, during, hour, nextDay } = r.params;
+    const name = r.params.label ?? input.zoneNames?.[zone];
+    if (!name || !(during || hour || nextDay)) continue;
+    const on = new Set<string>([...(during ? ["DURING"] : []), ...(hour ? ["HOUR"] : []), ...(nextDay ? ["NEXT_DAY"] : [])]);
+    let worst: { v: number; date: string } | null = null;
+    for (const p of input.sessionPain ?? []) {
+      const d = days(today, p.date);
+      const v = p.zones[zone];
+      if (d < 0 || d >= 3 || !on.has(p.moment) || v == null) continue;
+      if (!worst || v > worst.v) worst = { v, date: p.date };
+    }
+    if (!worst || worst.v <= max) continue;
+    painHigh.push(r.key);
+    push(r, { id: r.key, level: "warn", title: `${name} ${worst.v}/10 tras la sesión`, publicTitle: `${name}: dolor por encima del umbral tras una sesión`, message: "Dolor por encima de tu umbral tras entrenar. Ajusta hoy la sesión según tu pauta y, si se repite, pide que te valoren." });
   }
 
   // Sensaciones al cerrar la sesión (últimos 3 días): la más alta por zona
