@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 
-import { currentPhase, defaultProtocol, type ProtocolPhases, protocolPhasesSchema } from "./return-protocol";
+import { clampPhase, defaultProtocol, type ProtocolPhases, protocolPhasesSchema } from "./return-protocol";
 
 async function ownInjury(userId: string, injuryId: string) {
   const inj = await prisma.injury.findFirst({ where: { id: injuryId, userId }, select: { id: true, area: true, limitsTraining: true } });
@@ -24,11 +24,18 @@ export async function startProtocol(userId: string, injuryId: string) {
   });
 }
 
-/** Guarda las fases (criterios marcados o editados); la fase actual se recalcula. */
+/**
+ * Guarda las fases (criterios marcados o editados). AT2: ya NO recalcula la fase actual (solo «Aceptar» la cambia;
+ * aquí se acota a las que existen) y `since` lo decide el servidor: se conserva por posición, el del cliente se ignora.
+ */
 export async function saveProtocol(userId: string, injuryId: string, raw: unknown) {
   await ownInjury(userId, injuryId);
-  const phases = protocolPhasesSchema.parse(raw);
-  return prisma.returnProtocol.update({ where: { injuryId }, data: { phases: phases as unknown as Prisma.InputJsonValue, current: currentPhase(phases) } });
+  const incoming = protocolPhasesSchema.parse(raw);
+  const prev = await prisma.returnProtocol.findUnique({ where: { injuryId }, select: { phases: true, current: true } });
+  if (!prev) throw new ApiError(404, "Vuelta por fases no encontrada");
+  const old = protocolPhasesSchema.safeParse(prev.phases);
+  const phases = incoming.map((ph, i) => ({ ...ph, since: old.success ? (old.data[i]?.since ?? null) : null }));
+  return prisma.returnProtocol.update({ where: { injuryId }, data: { phases: phases as unknown as Prisma.InputJsonValue, current: clampPhase(phases, prev.current) } });
 }
 
 export async function deleteProtocol(userId: string, injuryId: string) {

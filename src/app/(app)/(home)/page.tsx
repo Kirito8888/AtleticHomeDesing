@@ -15,6 +15,8 @@ import { PageHeader } from "@/components/page-header";
 import { OfflineDayCache } from "@/components/offline-day-cache";
 import { RuleAlerts } from "@/components/rules/rule-alerts";
 import { RulesNotice } from "@/components/rules/rules-notice";
+import { ReturnStepCard } from "@/components/recovery/return-step-card";
+import { returnProposal, stepCardData } from "@/lib/recovery/return-step-service";
 import { HabitsCard } from "@/components/study/habits-card";
 import { Stat } from "@/components/stat";
 import { explainPmc, explainReadiness } from "@/lib/training/explain";
@@ -53,7 +55,7 @@ function Widget({ title, icon: Icon, href, id, children, hide }: { title: string
 
 export default async function DashboardPage() {
   const user = await pageUser();
-  const [d, prefs, onb, focus, goals, reviewed, recoveryPending, fasting, glucoseToday] = await Promise.all([
+  const [d, prefs, onb, focus, goals, reviewed, recoveryPending, fasting, glucoseToday, returnProp] = await Promise.all([
     getDashboard(user.id),
     getPrefs(user.id),
     prisma.user.findUnique({ where: { id: user.id }, select: { onboardedAt: true, createdAt: true } }),
@@ -63,6 +65,7 @@ export default async function DashboardPage() {
     pendingRecoveryConfirmation(user.id),
     fastingToday(user.id),
     glucoseForDay(user.id, toIsoDay(today())),
+    returnProposal(user.id),
   ]);
   const openGoals = goals.filter((g) => !g.doneAt).slice(0, 3);
   // Sábado o domingo sin revisar: se invita a hacerla
@@ -118,17 +121,19 @@ export default async function DashboardPage() {
       {recoveryPending ? <RecoveryConsentNotice /> : null}
 
       {d.injuryAlert ? (
-        <Link
-          href="/recovery"
-          role="status"
-          className={
-            d.injuryAlert.level === "warn"
-              ? "mb-4 block rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"
-              : "mb-4 block rounded-md border p-3 text-sm text-muted-foreground"
-          }
-        >
-          🩹 {d.injuryAlert.message}
-        </Link>
+        // `role="status"` en un <a> le quita el nombre accesible (axe link-name): el aviso va en un contenedor y el enlace dentro
+        <div role="status" className="mb-4">
+          <Link
+            href="/recovery"
+            className={
+              d.injuryAlert.level === "warn"
+                ? "block rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"
+                : "block rounded-md border p-3 text-sm text-muted-foreground"
+            }
+          >
+            🩹 {d.injuryAlert.message}
+          </Link>
+        </div>
       ) : null}
 
       {onb && !onb.onboardedAt ? (
@@ -166,6 +171,7 @@ export default async function DashboardPage() {
         </span>
       </Link>
       {!prefs.rulesNoticeSeenAt && onb && onb.createdAt < new Date("2026-12-12T00:00:00Z") ? <RulesNotice /> : null}
+      {returnProp ? <div className="mb-4"><ReturnStepCard data={stepCardData(returnProp)} /></div> : null}
       <RuleAlerts alerts={d.ruleAlerts} />
       <RuleAlerts alerts={d.womenAlerts} label="Avisos de salud" link={{ href: "/recovery/women", text: "Salud de la mujer" }} />
       <RuleAlerts alerts={d.equipmentAlerts} label="Avisos de material" link={{ href: "/training/equipment", text: "Ver material" }} />

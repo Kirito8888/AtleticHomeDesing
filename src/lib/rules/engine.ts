@@ -100,7 +100,7 @@ export function evaluateRules(input: {
   /** Carga sRPE de los últimos 7 días (para la monotonía de Foster). */
   loads?: number[];
   /** Hay una vuelta tras lesión por fases activa: manda ella, no la rampa genérica. */
-  returnProtocol?: { phase: string } | null;
+  returnProtocol?: { phase: string; caps?: CapRule[] } | null;
   /** Lunes ISO de las semanas marcadas «VFC» en el plan importado. Sin marca no hay aviso de VFC. */
   hrvWeeks?: string[];
   /** v2.2 · familia de la prueba y su carga: sin ellas (o con familia `throws`/`other`) no hay reglas de pista. */
@@ -225,11 +225,15 @@ export function evaluateRules(input: {
       push(r, { id: `${r.key}-return`, level: "info", title: "Vuelta a lanzar", publicTitle: "Vuelta a lanzar tras parar", message: "Tras 2 semanas o más sin lanzar, el tope no sirve: vuelve a subir de forma progresiva según tu plan." }, false);
     }
   }
-  // AT3 · topes absolutos por sesión y por semana (lunes-domingo, día de Madrid): solo con «qué cuenta» configurado
-  const capRules = input.rules.filter((r): r is Extract<ActiveRule, { kind: "throw-cap-session" | "throw-cap-week" }> => r.kind === "throw-cap-session" || r.kind === "throw-cap-week");
-  if (capRules.length && input.throwConfigured) {
+  // AT3 · topes absolutos por sesión y por semana (lunes-domingo, día de Madrid): solo con «qué cuenta» configurado.
+  // AT2 · con vuelta tras lesión activa, los topes de su fase mandan: sustituyen a los de AT3 del mismo tipo y se
+  // evalúan aunque «qué cuenta» no esté configurado (lo no definido por la fase sigue con la regla).
+  const protoCaps = input.returnProtocol?.caps ?? [];
+  const overridden = new Set(protoCaps.map((r) => r.kind));
+  const capRules = input.rules.filter((r): r is Extract<ActiveRule, { kind: "throw-cap-session" | "throw-cap-week" }> => (r.kind === "throw-cap-session" || r.kind === "throw-cap-week") && !overridden.has(r.kind));
+  if ((capRules.length && input.throwConfigured) || protoCaps.length) {
     const week = input.throws.filter((s) => s.count && weekOf(s.date) === thisWeek && days(today, s.date) >= 0).map((s) => ({ id: s.id, date: s.date, order: s.order, count: s.count! }));
-    const hits = throwCapHits(week, capRules as CapRule[], true);
+    const hits = [...(input.throwConfigured ? throwCapHits(week, capRules as CapRule[], true) : []), ...throwCapHits(week, protoCaps, true)];
     for (const r of capRules) {
       const h = hits.filter((x) => x.key === r.key).at(-1);
       if (!h) continue;
@@ -238,6 +242,12 @@ export function evaluateRules(input: {
       } else {
         push(r, { id: r.key, level: "warn", title: `Lanzamientos: ${h.value} esta semana (tope ${h.max})`, publicTitle: "Lanzamientos por encima del tope semanal", message: "Has pasado tu tope semanal. Corta aquí los lanzamientos de la semana." });
       }
+    }
+    for (const r of protoCaps) {
+      const h = hits.filter((x) => x.key === r.key).at(-1);
+      if (!h) continue;
+      const title = r.kind === "throw-cap-session" ? `Sesión del ${h.date}: ${h.value} lanzamientos (tope de tu fase ${h.max})` : `Lanzamientos: ${h.value} esta semana (tope de tu fase ${h.max})`;
+      alerts.push({ id: r.key, kind: "return", level: "warn", scope: "pain", title, publicTitle: "Tope de lanzamientos de la vuelta tras lesión superado", message: "Pasas el tope de tu fase de vuelta tras lesión: corta aquí los lanzamientos y no subas de fase hasta que lo revises." });
     }
   }
   const throwDays = [...new Set(input.throws.filter((s) => s.throws > 0 && days(today, s.date) >= 0).map((s) => s.date))].sort().reverse();
@@ -277,7 +287,8 @@ export function evaluateRules(input: {
 
   // Vuelta tras lesión por fases (no es una regla: es el protocolo de la propia usuaria)
   if (input.returnProtocol) {
-    alerts.push({ id: "return", kind: "return", level: "info", scope: "recovery", title: `Vuelta tras lesión: ${input.returnProtocol.phase}`, publicTitle: "Vuelta tras lesión en curso", message: "Entrena dentro de lo que permite esta fase y marca sus criterios en Recuperación → Molestias para pasar a la siguiente." });
+    // Salud (art. 9): ámbito `pain` → la entrenadora solo con `RECOVERY` + `COACH_RECOVERY` (AT2)
+    alerts.push({ id: "return", kind: "return", level: "info", scope: "pain", title: `Vuelta tras lesión: ${input.returnProtocol.phase}`, publicTitle: "Vuelta tras lesión en curso", message: "Entrena dentro de lo que permite esta fase. Marca sus criterios en Recuperación → Molestias: la propuesta de subir, repetir o bajar sale ahí y en «Hoy», y solo cambia al aceptarla." });
   }
 
   // Monotonía de Foster (7 días)

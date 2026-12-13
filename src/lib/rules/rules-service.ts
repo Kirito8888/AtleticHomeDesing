@@ -5,7 +5,7 @@ import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { hrvWeekRangesMany } from "@/lib/planning/plan-import/hrv-weeks";
 import { prisma } from "@/lib/prisma";
 import { BODY_AREA_LABEL } from "@/lib/recovery/injury-rules";
-import { currentPhase, protocolPhasesSchema } from "@/lib/recovery/return-protocol";
+import { clampPhase, protocolCapRules, protocolPhasesSchema } from "@/lib/recovery/return-protocol";
 import { familyOf } from "@/lib/training/disciplines";
 import { notFromStrava } from "@/lib/strava/policy";
 import { dailySrpe } from "@/lib/training/load-metrics";
@@ -57,7 +57,7 @@ export async function loadRuleInputsMany(userIds: string[], day: string, days = 
       where: { userId: { in: userIds }, status: "COMPLETED", date: { gte: addDays(to, -6), lte: to }, ...notFromStrava },
       select: { userId: true, date: true, sessionRpe: true, durationSec: true },
     }),
-    prisma.returnProtocol.findMany({ where: { userId: { in: userIds }, injury: { resolvedOn: null } }, orderBy: { updatedAt: "desc" }, select: { userId: true, phases: true } }),
+    prisma.returnProtocol.findMany({ where: { userId: { in: userIds }, injury: { resolvedOn: null } }, orderBy: { updatedAt: "desc" }, select: { userId: true, phases: true, current: true } }),
     hrvWeekRangesMany(userIds),
     prisma.athleteProfile.findMany({ where: { userId: { in: userIds } }, select: { userId: true, primaryDiscipline: true, primaryEvent: true, prefs: true } }),
     // Nunca lo importado de Strava: estos avisos llegan a la entrenadora y a la IA (`notFromStrava`)
@@ -85,7 +85,8 @@ export async function loadRuleInputsMany(userIds: string[], day: string, days = 
       const loads = dailySrpe(of.recent(id).map((s) => ({ ...s, date: toIsoDay(s.date) })), toIsoDay(to));
       const protocol = of.protocols(id)[0]; // ya vienen por `updatedAt` descendente: la primera es la más reciente
       const phases = protocol ? protocolPhasesSchema.safeParse(protocol.phases) : null;
-      const returnProtocol = phases?.success ? { phase: phases.data[currentPhase(phases.data)].name } : null;
+      // AT2 · la fase es la columna `current` (solo «Aceptar» la mueve), no la derivada de los criterios
+      const returnProtocol = phases?.success ? (() => { const ph = phases.data[clampPhase(phases.data, protocol.current)]; return { phase: ph.name, caps: protocolCapRules(ph) }; })() : null;
       const feelings: FeelingCheck[] = of.felt(id).flatMap((s) => {
         const r = feelingSchema.array().safeParse(s.feelings);
         return r.success ? r.data.map((f) => ({ date: toIsoDay(s.date), area: f.area, label: BODY_AREA_LABEL[f.area], pain: f.pain })) : [];
@@ -176,9 +177,10 @@ export async function throwWeeks(userId: string, day: string, n = 5) {
     day,
     n,
   );
+  const protoWeek = inputs.returnProtocol?.caps?.find((r) => r.kind === "throw-cap-week");
   const week = inputs.throwConfigured ? mine.find((r) => r.kind === "throw-cap-week") : undefined;
   const ratio = mine.find((r) => r.kind === "throw-cap");
-  const cap = week && week.kind === "throw-cap-week" ? week.params.max : ratio && ratio.kind === "throw-cap" ? throwCap(weeklyThrows(inputs.throws, day, n), ratio.params.ratio) : null;
+  const cap = protoWeek ? protoWeek.params.max : week && week.kind === "throw-cap-week" ? week.params.max : ratio && ratio.kind === "throw-cap" ? throwCap(weeklyThrows(inputs.throws, day, n), ratio.params.ratio) : null;
   return { weeks, cap, configured: inputs.throwConfigured, counted: inputs.throwKinds };
 }
 
@@ -190,10 +192,13 @@ export async function throwCapForSession(userId: string, sessionId: string, sess
   // Toda la semana de la sesión (lunes-domingo): hasta su domingo
   const sunday = toIsoDay(addDays(dateOnly(madridWeekOf(sessionDay)), 6));
   const [rules, inputs] = await Promise.all([activeRulesMany([userId]), loadRuleInputs(userId, sunday, 7)]);
-  const caps = (rules.get(userId) ?? []).filter((r) => r.kind === "throw-cap-session" || r.kind === "throw-cap-week") as CapRule[];
+  // AT2 · con vuelta tras lesión activa, los topes de su fase sustituyen a los de AT3 del mismo tipo
+  const protoCaps = inputs.returnProtocol?.caps ?? [];
+  const overridden = new Set(protoCaps.map((r) => r.kind));
+  const ruleCaps = (rules.get(userId) ?? []).filter((r) => (r.kind === "throw-cap-session" || r.kind === "throw-cap-week") && !overridden.has(r.kind)) as CapRule[];
   const s = inputs.throws.find((x) => x.id === sessionId);
   if (!s?.count) return { count: null, hits: [] };
   const week = madridWeekOf(s.date);
   const sameWeek = inputs.throws.filter((x) => x.count && madridWeekOf(x.date) === week).map((x) => ({ id: x.id, date: x.date, order: x.order, count: x.count! }));
-  return { count: s.count, hits: throwCapHits(sameWeek, caps, inputs.throwConfigured).filter((h) => h.sessionId === sessionId) };
+  return { count: s.count, hits: [...throwCapHits(sameWeek, ruleCaps, inputs.throwConfigured), ...throwCapHits(sameWeek, protoCaps, true)].filter((h) => h.sessionId === sessionId) };
 }
