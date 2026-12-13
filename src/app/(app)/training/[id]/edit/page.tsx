@@ -9,6 +9,7 @@ import { planDayForSession } from "@/lib/planning/plan-import/service";
 import { prisma } from "@/lib/prisma";
 import { dayView } from "@/lib/ai-plan/day-view";
 import { planToBlocks } from "@/lib/training/plan-to-form";
+import { nextSessionSuggestions } from "@/lib/training/rir-deviation-service";
 import { lastSetsByExercise } from "@/lib/training/previous-sets-service";
 import { autoregContext, rmContext } from "@/lib/training/rm-service";
 import { isEditableType, sessionToFormInitial } from "@/lib/training/form-initial";
@@ -46,6 +47,8 @@ export default async function EditSessionPage({ params }: PageProps<"/training/[
       };
     }
   }
+  // AT4: borrador de kg por desviación de RIR (solo con regla activa y solo al registrar una sesión del plan; solo lectura)
+  const next = planned ? await nextSessionSuggestions(user.id, session.id) : null;
   return (
     <>
       <PageHeader
@@ -72,6 +75,8 @@ export default async function EditSessionPage({ params }: PageProps<"/training/[
         initial={initial}
         sessionId={session.id}
         autoreg={autoreg}
+        nextKg={next?.suggestions}
+        testWeek={next?.testWeek}
         previous={previous}
       />
     </>

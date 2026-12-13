@@ -125,6 +125,8 @@ export function StrengthLogger({
   onSetCompleted,
   autoreg,
   previous,
+  nextKg,
+  testWeek,
 }: {
   exercises: ExerciseOption[];
   blocks: ExerciseBlock[];
@@ -134,6 +136,10 @@ export function StrengthLogger({
   autoreg?: AutoregContext;
   /** v2.10 · última sesión completada por ejercicio (precarga como referencia). */
   previous?: PreviousByExercise;
+  /** v3.7 AT4 · borrador de kg para esta sesión por la desviación de RIR de las anteriores (regla `rir-deviation`). Solo se aplica con «Usar». */
+  nextKg?: Record<string, { kg: number; planKg: number; why: string }>;
+  /** v3.7 AT4 · día/semana de test de RM: sin propuesta por RIR; la RM solo cambia al aceptar el test. */
+  testWeek?: boolean;
   /** Se llama al marcar «Hecha» o pulsar "Repetir serie" (= serie terminada): arranca el descanso (restSec prescrito, si lo hay). */
   onSetCompleted?: (restSec?: number | null) => void;
 }) {
@@ -148,6 +154,11 @@ export function StrengthLogger({
 
   return (
     <div className="grid gap-4">
+      {testWeek ? (
+        <p role="status" className="rounded-md border border-dashed p-2 text-sm text-muted-foreground">
+          Semana de test: sin ajustes por RIR. La RM solo cambia si aceptas el test en Mis RM.
+        </p>
+      ) : null}
       {blocks.map((block) => {
         const ex = byId.get(block.exerciseId);
         const best = Math.max(
@@ -278,6 +289,31 @@ export function StrengthLogger({
                 ) : null}
               </div>
             ))}
+
+            {(() => {
+              const nk = nextKg?.[block.exerciseId];
+              if (!nk) return null;
+              const targets = block.sets.filter((x) => !x.isWarmup && x.planKg);
+              const done = targets.length > 0 && targets.every((x) => x.weightKg === nk.kg && x.suggestedKg === nk.kg);
+              return (
+                <div role="status" aria-label={`Propuesta de kg de ${ex?.name ?? "ejercicio"}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-primary/60 bg-primary/5 p-2 text-sm">
+                  <span>
+                    Borrador · Plan <span className="tabular-nums">{formatNum(nk.planKg, 2)} kg</span> · Propuesta{" "}
+                    <span className="font-semibold tabular-nums">{formatNum(nk.kg, 2)} kg</span>
+                    <span className="block text-xs text-muted-foreground">{nk.why}</span>
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={done ? "ghost" : "default"}
+                    disabled={done}
+                    onClick={() => update(block.key, (b) => ({ ...b, sets: b.sets.map((x) => (!x.isWarmup && x.planKg ? { ...x, weightKg: nk.kg, suggestedKg: nk.kg } : x)) }))}
+                  >
+                    {done ? "Aplicado" : "Usar en este ejercicio"}
+                  </Button>
+                </div>
+              );
+            })()}
 
             {suggestion ? (
               <div role="status" aria-label={`Kg del día de ${ex?.name ?? "ejercicio"}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/5 p-2 text-sm">

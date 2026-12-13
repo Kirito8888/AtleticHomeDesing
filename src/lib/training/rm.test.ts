@@ -4,7 +4,7 @@ import { compliance } from "@/lib/planning/compliance";
 import { pickPatch, prefsUpdateSchema, readPrefs } from "@/lib/rules/prefs";
 
 import { parseSetsReps, planToBlocks } from "./plan-to-form";
-import { apreAdjust, epley, findRm, loadToKg, nameKey, parseAnnexRms, parsePercents, type RmEntry, testDecision } from "./rm";
+import { apreAdjust, epley, findRm, loadToKg, nameKey, parseAnnexRms, parsePercents, type RmEntry, roundTo, testDecision } from "./rm";
 
 // Valores inventados.
 const rm = (name: string, kg: number, perHand = false): RmEntry => ({ name, key: nameKey(name), kg, perHand });
@@ -135,5 +135,41 @@ describe("mis reglas", () => {
   it("un cambio parcial no pisa el resto (zod 4 aplica los defaults en partial)", () => {
     expect(pickPatch(prefsUpdateSchema, { checklist: ["Clavos"] })).toEqual({ checklist: ["Clavos"] });
     expect(() => pickPatch(prefsUpdateSchema, { squeezeMax: 99 })).toThrow();
+  });
+});
+
+describe("v3.7 AT4 · redondeo de los kg del %RM", () => {
+  it("roundTo: al más cercano (por defecto) y hacia abajo", () => {
+    expect(roundTo(81.3, 2.5)).toBe(82.5);
+    expect(roundTo(81.3, 2.5, "nearest")).toBe(82.5);
+    expect(roundTo(81.3, 2.5, "down")).toBe(80);
+    expect(roundTo(82.5, 2.5, "down")).toBe(82.5); // ya en el escalón
+    expect(roundTo(102, 0.5, "down")).toBe(102);
+    expect(roundTo(3, 1.25, "down")).toBe(2.5);
+  });
+  it("down nunca supera el cálculo exacto (barrido de RM, % y escalón, también por mano)", () => {
+    for (const step of [0.5, 1, 1.25, 2.5]) {
+      for (let kg = 20; kg <= 250; kg += 0.7) {
+        for (const pct of [50, 62.5, 70, 75, 83, 87.5, 92, 95]) {
+          const exact = (kg * pct) / 100;
+          for (const perHand of [false, true]) {
+            const out = loadToKg(`${pct} %`, { name: "X", key: "x", kg, perHand }, step, "down")!;
+            const v = Number(out.split(" ")[0].replace(",", "."));
+            expect(v).toBeLessThanOrEqual(exact + 1e-9);
+            expect(exact - v).toBeLessThan(step + 1e-9);
+            expect(out.endsWith(perHand ? "kg por mano" : "kg")).toBe(true);
+          }
+        }
+      }
+    }
+  });
+  it("loadToKg con varias cargas y modo por defecto sin cambios", () => {
+    expect(loadToKg("83 %", rm("Sentadilla frontal", 127.5), 2.5)).toBe("105 kg");
+    expect(loadToKg("83 %", rm("Sentadilla frontal", 127.5), 2.5, "down")).toBe("105 kg"); // 105,825 → 105
+    expect(loadToKg("33 % y 66 %", rm("X", 128), 2.5, "down")).toBe("40 / 82,5 kg"); // 42,24 → 40 y 84,48 → 82,5
+  });
+  it("la RM solo cambia con un test que supera el umbral (decisión pura, sin efectos)", () => {
+    expect(testDecision(100, 100, 1, 0.05).update).toBe(false);
+    expect(testDecision(100, 100, 3, 0.05).update).toBe(true); // Epley 110
   });
 });

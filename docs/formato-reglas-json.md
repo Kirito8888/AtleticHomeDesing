@@ -40,6 +40,7 @@ defecto: una regla sin activar no avisa.
 | `monotony` | `max` 1–5 |
 | `sleep-debt` | `targetH` 5–12, `maxH` 1–30 |
 | `video-check` | `focus` (`elbow`\|`head`), `pct` 0–100 |
+| `rir-deviation` | `rir` 0,5–5, `sessions` 1–10, `direction` (`harder`\|`easier`\|`both`) |
 
 ## Ejemplo (sintético: valores inventados, no son una recomendación)
 ```json

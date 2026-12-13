@@ -17,7 +17,7 @@ export default async function PrintPlanDay({ params }: PageProps<"/print/plan/[i
   const d = await prisma.planDay.findFirst({ where: { id, userId: user.id }, include: { meso: { select: { code: true, name: true } } } });
   if (!d) notFound();
   const rm = await rmContext(user.id);
-  const blocks = annotateKg(dayView(d).blocks, rm.rms, rm.aliases, rm.step);
+  const blocks = annotateKg(dayView(d).blocks, rm.rms, rm.aliases, rm.step, rm.round);
   return (
     <main className="mx-auto max-w-3xl bg-white p-6 text-black print:p-0">
       <div className="mb-4 flex items-start justify-between gap-4">

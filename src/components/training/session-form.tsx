@@ -81,6 +81,8 @@ export function SessionForm({
   initial,
   sessionId,
   autoreg,
+  nextKg,
+  testWeek,
   eventDefaults,
   previous,
 }: {
@@ -94,6 +96,9 @@ export function SessionForm({
   sessionId?: string;
   /** v1.6 · kg del día autorregulados (solo sugerencias; el plan no cambia). */
   autoreg?: AutoregContext;
+  /** v3.7 AT4 · borradores de kg por desviación de RIR y aviso de semana de test. */
+  nextKg?: Record<string, { kg: number; planKg: number; why: string }>;
+  testWeek?: boolean;
   /** v2.1 · valores iniciales según la prueba del perfil (sin ellos, los de siempre). */
   eventDefaults?: EventDefaults;
   /** v2.10 · última sesión completada por ejercicio (precarga como referencia). */
@@ -346,6 +351,8 @@ export function SessionForm({
             onSetCompleted={(sec) => setRestSignal((r) => ({ n: r.n + 1, sec }))}
             previous={previous}
             autoreg={autoreg}
+            nextKg={nextKg}
+            testWeek={testWeek}
           />
         </TabsContent>
         <TabsContent value="TECHNICAL">

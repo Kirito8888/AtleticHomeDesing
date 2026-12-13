@@ -73,7 +73,7 @@ export default async function PlanDayPage({ params }: PageProps<"/planning/plan/
         const v = dayView(d);
         return d.meso.status === "DRAFT" ? null : <DayActions dayId={d.id} mode={d.mode} hasLight={v.hasLight} swappable={v.swappable} />;
       })()}
-      <PlanDayView blocks={annotateKg(dayView(d).blocks, rmCtx.rms, rmCtx.aliases, rmCtx.step)} heading={
+      <PlanDayView blocks={annotateKg(dayView(d).blocks, rmCtx.rms, rmCtx.aliases, rmCtx.step, rmCtx.round)} heading={
           <>
             <Link href={`/planning/meso/${d.meso.code}`} className="underline-offset-2 hover:underline">
               {d.meso.code} · {d.meso.name}

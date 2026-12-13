@@ -44,6 +44,10 @@ export const prefsSchema = z.object({
   kgStep: z.union([z.literal(0.5), z.literal(1), z.literal(1.25), z.literal(2.5)]).default(2.5),
   /** Cambio mínimo para actualizar la RM con una serie de test (5 %). */
   rmTestThreshold: z.number().min(0).max(0.5).default(0.05),
+  /** v3.7 AT4 · redondeo de los kg del %RM: al más cercano (el de siempre) o hacia abajo (nunca pasa del cálculo exacto). Es un modo, no un umbral. */
+  rmRound: z.enum(["nearest", "down"]).default("nearest"),
+  /** v3.7 AT4 · semanas del bloque (1-based) que son de test de RM: sin sugerencia por desviación de RIR. `null` = solo las filas «SERIE DE TEST» del plan. */
+  rmTestWeeks: z.array(z.number().int().min(1).max(52)).max(20).nullable().default(null),
   /**
    * v3.7 AT1a · LEGADO. Los umbrales de avisos ya no tienen valor por defecto ni se leen: la fuente es `AthleteRule`
    * (`lib/rules/catalog.ts`). Solo los usó la migración de datos `20280201080000_v3_7_features` (Puerta 0.2:

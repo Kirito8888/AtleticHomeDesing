@@ -404,6 +404,8 @@ export default async function SettingsPage({
               initial={{
                 kgStep: prefs.kgStep,
                 rmTestThreshold: prefs.rmTestThreshold,
+                rmRound: prefs.rmRound,
+                rmTestWeeks: prefs.rmTestWeeks,
                 sleepTargetH: prefs.sleepTargetH,
                 vbtMvt: prefs.vbtMvt,
                 vbtLossMax: prefs.vbtLossMax,

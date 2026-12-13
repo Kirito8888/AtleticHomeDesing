@@ -37,18 +37,29 @@ export function isRmLoad(load: string): boolean {
   return parsePercents(load).length > 0 && !/esfuerzo|velocidad|≥|>=|%\s*de\s/i.test(load);
 }
 
-export function roundTo(kg: number, step: number): number {
+/**
+ * v3.7 AT4 · Modo de redondeo de los kg del %RM (`prefs.rmRound`): `nearest` al escalón más cercano (el de
+ * siempre) o `down` hacia abajo, que nunca pasa del cálculo exacto.
+ */
+export type RoundMode = "nearest" | "down";
+
+export function roundTo(kg: number, step: number, mode: RoundMode = "nearest"): number {
+  if (mode === "down") {
+    // El épsilon absorbe el error de coma flotante (102,000…01 / 2,5) sin subir de escalón.
+    const n = Math.floor(kg / step + 1e-9);
+    return Math.round(n * step * 1000) / 1000;
+  }
   return Math.round(kg / step) * step;
 }
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, "").replace(".", ","));
 
 /** «83 %» con RM 127,5 y escalón 2,5 → «105 kg»; varias cargas → «42,5 / 85 kg». */
-export function loadToKg(load: string, rm: RmEntry | null, step: number): string | null {
+export function loadToKg(load: string, rm: RmEntry | null, step: number, mode: RoundMode = "nearest"): string | null {
   if (!rm) return null;
   if (!isRmLoad(load)) return null;
   const pcts = parsePercents(load);
-  const kgs = pcts.map((p) => roundTo((rm.kg * p) / 100, step));
+  const kgs = pcts.map((p) => roundTo((rm.kg * p) / 100, step, mode));
   return `${kgs.map(fmt).join(" / ")} kg${rm.perHand ? " por mano" : ""}`;
 }
 
