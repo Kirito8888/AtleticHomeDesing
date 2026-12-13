@@ -214,6 +214,13 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.7
+
+- **Mis reglas** (Ajustes → «Mis reglas»): los avisos de la app son reglas que defines tú. **Sin regla activa no hay aviso**: la app no trae ningún umbral de serie. Añade una desde el catálogo (nace vacía y desactivada), rellena tus valores y actívala. Puedes exportar tus reglas a un fichero JSON y volver a importarlas (verás una vista previa y nunca se borran las que no estén en el fichero). Si ya habías cambiado umbrales a mano, se convirtieron en reglas activas.
+- **Lanzamientos:** al anotar una sesión técnica puedes marcar el tipo de cada lanzamiento (completo, aproximación, de pie, calentamiento, técnica), su peso y un recuento rápido. En Ajustes eliges qué cuenta para el tope semanal; sin configurar, el total suma todo y no hay tope.
+- **Vuelta por escalones:** en tu protocolo de lesión cada fase puede tener tope de lanzamientos, intensidad máxima y «avanzar tras N sesiones sin dolor». La app te propone subir, repetir o bajar de fase con el motivo; la fase solo cambia cuando pulsas «Aceptar». Es un dato de salud: tu entrenadora solo lo ve si le diste el permiso de recuperación.
+- **Fuerza:** en cada sesión ves el RIR planificado y el hecho. Con una regla `rir-deviation` activa, tras varias sesiones desviadas la app propone los kg de la próxima sesión (borrador, nunca cambia tu RM ni tu plan). Puedes elegir redondear la RM «al más cercano» o «hacia abajo», y marcar semanas de test de RM.
+
 ## Novedades de la v3.3
 
 - **Energía y macros** (Nutrición → «Gasto»): ver las entradas «Basal, macros y sesiones» y «Plan por días» de la v3.2 más abajo; desde la v3.3 el editor de un día sale siempre, también sin objetivo general, y admite «Todo en %» y «El resto va a… Ninguno».

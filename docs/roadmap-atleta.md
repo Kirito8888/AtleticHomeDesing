@@ -138,7 +138,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | `planVsDone` con RIR; `roundTo` en los dos modos (con `perHand`); sugerencia solo tras N sesiones; `suggestKg` sin cambios; E2E `e2e:v16` (autorregulación) en verde + caso nuevo en `e2e:lanzamientos` o suite propia `e2e:fuerza` |
   | Terminado = | Con dos sesiones sintéticas a RIR más bajo del pedido, la próxima sesión propone menos kg con el motivo; con redondeo «hacia abajo» los kg del %RM nunca pasan del cálculo exacto; la RM solo cambia al aceptar un test |
 
-- [ ] **Cierre v3.7.** `e2e.sh all` (+ `e2e:reglas`, `e2e:lanzamientos`, `e2e:vuelta`, `e2e:fuerza` en la lista), migración sobre BD vacía y con `snapshot.sh --before 20280201080000_v3_7_features`, Semgrep, licencias, CHANGELOG, guía, `docs/migracion-v3-6-a-v3-7.md`, `doctor.sh` (`EXPECTED_MIGRATION`, rutas), PR.
+- [x] **Cierre v3.7 (13/12/2026, propuesta 3.7.0).** `e2e.sh all` (+ `e2e:reglas`, `e2e:lanzamientos`, `e2e:vuelta`, `e2e:fuerza` en la lista), migración sobre BD vacía y con `snapshot.sh --before 20280201080000_v3_7_features`, Semgrep, licencias, CHANGELOG, guía, `docs/migracion-v3-6-a-v3-7.md`, `doctor.sh` (`EXPECTED_MIGRATION`, rutas), PR.
 
 ### v3.8 · Controles diarios (migración `20280301080000_v3_8_features`, la crea AT5)
 

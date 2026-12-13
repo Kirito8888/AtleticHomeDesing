@@ -2,6 +2,22 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.7.0 — Seguimiento del atleta I: reglas, lanzamientos, vuelta y fuerza (13/12/2026)
+
+Agrupa los bloques AT1a, AT1b, AT3, AT2 y AT4. **Con migración aditiva:** `20280201080000_v3_7_features` (tabla `AthleteRule`, enum `ThrowKind`, `TechnicalAttempt.kind|implementWeightG`, `TechnicalSession.quickCounts`) y una conversión de datos idempotente de los umbrales que habías cambiado a mano (guía: `docs/migracion-v3-6-a-v3-7.md`).
+
+**Funciones**
+- **Mis reglas (AT1a–AT1b):** los avisos (dolor, peso, VFC, lanzamientos, kilómetros, monotonía, sueño…) son reglas tuyas, **sin ningún valor por defecto: sin regla activa no hay aviso**. Editor en Ajustes → «Mis reglas», alta desde el catálogo con campos vacíos y desactivada, e importar/exportar JSON con vista previa (`docs/formato-reglas-json.md`). Los umbrales que habías cambiado a mano se convierten en reglas activas; el resto no se crea. La entrenadora solo ve el título público del aviso, y los de dolor solo con tu consentimiento de recuperación.
+- **Conteo de lanzamientos (AT3):** tipo de lanzamiento (completo, aproximación, de pie, calentamiento, técnica), peso por intento y recuento rápido. Tú eliges qué cuenta para el tope; sin configurar se suma todo y no se evalúa ningún tope. El desgaste del material cuenta todo.
+- **Vuelta por escalones (AT2):** cada fase del protocolo puede llevar tope de lanzamientos, intensidad máxima y «avanzar tras N sesiones sin dolor». La app propone subir, repetir o bajar con el motivo; **la fase solo cambia al pulsar «Aceptar»** (antes se derivaba de los criterios marcados). Con protocolo activo mandan los topes de su fase.
+- **Fuerza (AT4):** columna «RIR plan/hecho», regla `rir-deviation` que propone los kg de la próxima sesión como borrador (nunca escribe tu RM ni el plan), redondeo de la RM «al más cercano» o «hacia abajo» y semanas de test de RM.
+
+**Otros**
+- `TERMS_VERSION` sin cambios (`2026-12-07`): no cambia el tratamiento de datos.
+- Aviso único en «Hoy» («Tus avisos ahora son reglas») para cuentas anteriores al 12/12/2026.
+- `e2e.sh all` incluye `e2e:reglas`, `e2e:lanzamientos`, `e2e:vuelta` y `e2e:fuerza`.
+- **Pendiente:** el texto legal sigue provisional.
+
 ## v3.6.0 — Nutrición completa (03/12/2026)
 
 Agrupa las versiones 3.4, 3.5 y 3.6 (bloques NC1–NC14, NE3). **Con migraciones aditivas:** `20271101080000_v3_4_features`, `20271115080000_v3_4_nc10a`, `20271201080000_v3_5_features` y `20280101080000_v3_6_features` (guía: `docs/migracion-v3-3-a-v3-6.md`).
