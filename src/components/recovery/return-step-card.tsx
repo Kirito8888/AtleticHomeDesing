@@ -26,7 +26,7 @@ const TITLE: Record<StepKind, string> = { advance: "Propuesta: subir de fase", r
  * v3.7 AT2 · escalón propuesto (borrador). Nada cambia hasta «Aceptar»; repetir y bloqueado solo informan.
  * Dato de salud: solo la dueña (o la entrenadora con RECOVERY + COACH_RECOVERY, en solo lectura).
  */
-export function ReturnStepCard({ data, readOnly = false }: { data: StepCardData; readOnly?: boolean }) {
+export function ReturnStepCard({ data, readOnly = false, primary = true }: { data: StepCardData; readOnly?: boolean; primary?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const { step } = data;
@@ -55,7 +55,7 @@ export function ReturnStepCard({ data, readOnly = false }: { data: StepCardData;
       <p data-testid="return-step-reason" className="text-xs">{step.reason}</p>
       <p className="text-xs text-muted-foreground">Es un borrador: nada cambia hasta que lo aceptes.</p>
       {canAccept ? (
-        <Button size="sm" className="min-h-11" disabled={busy} onClick={() => void accept()}>
+        <Button size="sm" variant={primary ? "default" : "outline"} className="min-h-11" disabled={busy} onClick={() => void accept()}>
           {step.kind === "advance" ? "Aceptar: subir de fase" : "Aceptar: bajar de fase"}
         </Button>
       ) : null}
