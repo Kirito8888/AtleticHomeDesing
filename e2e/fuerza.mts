@@ -53,7 +53,7 @@ const api = async (method: "post" | "put" | "patch", url: string, data?: unknown
 };
 
 // 0) Plan manual: 3 días seguidos (hace 2 días, ayer y hoy) «Sentadilla trasera 3 × 5 · 80 kg · RIR 2» y una RM de 100 kg
-const mp = (await api("post", "/api/planning/manual", { name: "Bloque fuerza E2E", start: plusDays(madrid, -2), weeks: 1, weekdays: [0, 1, 2, 3, 4, 5, 6], type: "STRENGTH" })) as { code: string };
+const mp = (await api("post", "/api/planning/manual", { name: "Bloque fuerza E2E", start: plusDays(madrid, -2), weeks: 2, weekdays: [0, 1, 2, 3, 4, 5, 6], type: "STRENGTH" })) as { code: string };
 const meso = (await (await p.request.get(`${B}/api/planning/manual?code=${mp.code}`)).json()) as { days?: Array<{ id: string; date: string | null }> };
 const days = (meso.days ?? []).filter((d) => d.date && d.date <= madrid).sort((a, b) => (a.date! < b.date! ? -1 : 1));
 need(days.length === 3, `días del plan: ${days.length}`);

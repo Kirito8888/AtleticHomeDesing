@@ -187,7 +187,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | `e2e:v30h` y `e2e:v30g` en verde; E2E nueva `e2e:hoy-atleta` (orden por momento del día, 1 botón relleno, `smallTargets` = 0) |
   | Terminado = | A 390 px, por la mañana veo primero el control; tras entrenar, el cierre pendiente; sin nada pendiente, la sesión del día; todo sin desplazar más de una pantalla |
 
-- [ ] **Cierre v3.8.** Igual que v3.7 con `snapshot.sh --before 20280301080000_v3_8_features`, `docs/migracion-v3-7-a-v3-8.md` y las E2E nuevas en `e2e.sh all`. `TERMS_VERSION` si cambia el tratamiento (zonas y fotos).
+- [x] **Cierre v3.8 (14/12/2026, propuesta 3.8.0).** Igual que v3.7 con `snapshot.sh --before 20280301080000_v3_8_features`, `docs/migracion-v3-7-a-v3-8.md` y las E2E nuevas en `e2e.sh all`. `TERMS_VERSION` si cambia el tratamiento (zonas y fotos).
 
 ### v3.9 · Plan, exportación y competiciones (migración `20280401080000_v3_9_features` solo si hace falta)
 

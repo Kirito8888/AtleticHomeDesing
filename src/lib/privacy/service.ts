@@ -28,9 +28,9 @@ export const CONSENT_TEXT = {
     text: "Tu entrenador/a ve solo lo que marques (carga, sesiones, planificación o informes). Nunca ciclo, salud de la mujer, composición corporal ni finanzas. La recuperación y las lesiones son datos de salud y tienen su propio consentimiento.",
   },
   COACH_RECOVERY: {
-    version: "2026-11-14",
+    version: "2026-12-14",
     label: "Recuperación y lesiones para tu entrenador/a o club",
-    text: "Tu entrenador/a o el staff de tu club ve tu recuperación (sueño, VFC, FC en reposo, readiness) y tus lesiones, datos de salud (art. 9 RGPD). Solo lo activas tú, de forma expresa; lo retiras quitando ese permiso o revocando el vínculo.",
+    text: "Tu entrenador/a o el staff de tu club ve tu recuperación (sueño, VFC, FC en reposo, readiness), tus lesiones, tu control de la mañana y el dolor que anotas tras las sesiones (sin tus notas), datos de salud (art. 9 RGPD). Nunca ve tus medidas ni tus fotos de progreso. Solo lo activas tú, de forma expresa; lo retiras quitando ese permiso o revocando el vínculo.",
   },
   COACH_NUTRITION: {
     version: "2026-12-06",
