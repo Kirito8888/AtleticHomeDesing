@@ -214,6 +214,15 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.8
+
+- **Control de la mañana** (Recuperación → «Mañana»): defines tus propias zonas y síntomas (máx. 20) y eliges qué días se pregunta cada uno; ninguno viene preseleccionado. Dolor 0-10 por zona, síntomas sí/no y VFC por varias lecturas (se guarda la media como rMSSD). Funciona sin red. Todo va cifrado y solo lo ves tú; tu entrenador/a solo con el permiso de recuperación.
+- **Cierre de sesión:** al terminar de entrenar, «Cerrar sesión» pide sRPE, RIR (ya relleno con el planificado), lanzamientos por tipo y dolor durante la sesión. **El dolor nunca viene prerrellenado.** Si activas el aviso en Ajustes, la app te recuerda anotar el dolor a la hora y al día siguiente (una vez, respetando tus horas de silencio).
+- **Domingo** (Recuperación → «Domingo»): perímetros, pliegues y fotos de progreso, cifrados y solo tuyos; ves la tendencia semanal (sin dato aparece «—», nunca 0). El ISAK sigue aparte. En Ajustes pones el tope de fotos.
+- **Ajuste de kcal por medidas** (Nutrición → «Gasto»): con una regla `measure-adjust` activa, la app propone un cambio de kcal como borrador; solo cambia si pulsas «Aceptar», con topes de seguridad fijos (menores y sin fecha de nacimiento: solo mantener).
+- **«Hoy»** ordena lo pendiente por estado: dolor por anotar, cierre pendiente, control de la mañana, semáforo y sesión del día (con su tope de lanzamientos si lo has configurado). Un solo botón destacado.
+- **Condiciones y privacidad actualizadas** (zonas, dolor de sesión, medidas y fotos): al entrar tendrás que aceptarlas de nuevo.
+
 ## Novedades de la v3.7
 
 - **Mis reglas** (Ajustes → «Mis reglas»): los avisos de la app son reglas que defines tú. **Sin regla activa no hay aviso**: la app no trae ningún umbral de serie. Añade una desde el catálogo (nace vacía y desactivada), rellena tus valores y actívala. Puedes exportar tus reglas a un fichero JSON y volver a importarlas (verás una vista previa y nunca se borran las que no estén en el fichero). Si ya habías cambiado umbrales a mano, se convirtieron en reglas activas.

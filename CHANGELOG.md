@@ -2,6 +2,22 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.8.0 — Seguimiento del atleta II: controles diarios (14/12/2026)
+
+Agrupa los bloques AT5, AT6, AT7a, AT7b y AT8. **Con migración aditiva:** `20280301080000_v3_8_features` (`BodyZone`, `MorningSymptom`, `MorningCheck`, `SessionPain`, `ProgressPhoto`, `TrainingSession.closedAt`, `BodyMeasure.sealed`; guía en `docs/migracion-v3-7-a-v3-8.md`).
+
+**Funciones**
+- **Control de la mañana (AT5):** zonas y síntomas propios (cifrados, días elegidos, sin valores por defecto), VFC por series (media en `hrvRmssdMs`), sin red por la bandeja.
+- **Cierre de sesión (AT6):** sRPE, RIR del plan, lanzamientos y dolor en tres momentos (durante, a la hora, día siguiente), cifrado; avisos opt-in con horas de silencio; alimenta el escalón de vuelta (AT2).
+- **Domingo (AT7a):** perímetros y pliegues cifrados (lo antiguo en claro se cifra), fotos de progreso cifradas con tope en Ajustes, tendencia semanal; solo la dueña.
+- **Ajuste de kcal por medidas (AT7b):** regla `measure-adjust` → borrador con «Aceptar», topes fijos y menores solo mantener.
+- **«Hoy» del atleta (AT8):** acciones ordenadas por estado, un solo botón relleno.
+
+**Otros**
+- `TERMS_VERSION` = `2026-12-14` (zonas, dolor de sesión, medidas y fotos cambian el tratamiento: todas las cuentas vuelven a aceptar); política de privacidad y texto de `COACH_RECOVERY` actualizados.
+- `e2e.sh all` incluye `e2e:manana`, `e2e:cierre`, `e2e:domingo` y `e2e:hoy-atleta`.
+- **Pendiente:** el texto legal sigue provisional (revisión por abogado).
+
 ## v3.7.0 — Seguimiento del atleta I: reglas, lanzamientos, vuelta y fuerza (13/12/2026)
 
 Agrupa los bloques AT1a, AT1b, AT3, AT2 y AT4. **Con migración aditiva:** `20280201080000_v3_7_features` (tabla `AthleteRule`, enum `ThrowKind`, `TechnicalAttempt.kind|implementWeightG`, `TechnicalSession.quickCounts`) y una conversión de datos idempotente de los umbrales que habías cambiado a mano (guía: `docs/migracion-v3-6-a-v3-7.md`).
