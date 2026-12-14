@@ -178,7 +178,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Topes y menores; nada cambia sin «Aceptar»; `e2e:gasto` y `e2e:dietas` en verde + caso en `e2e:domingo` |
   | Terminado = | Con medidas sintéticas que lo justifican, aparece un borrador de kcal dentro de los topes; al aceptarlo cambia el objetivo; desactivo los avisos de peso y no vuelven |
 
-- [ ] **AT8 · «Hoy» del atleta en una sola pantalla.**
+- [x] **AT8 · «Hoy» del atleta en una sola pantalla.** *(hecho 14/12/2026; sin migración; ver `docs/estado.md`)*
   | | |
   |---|---|
   | Tareas | 1) «Hoy» reúne: control de la mañana (AT5) si toca, sesión del día con su tope de lanzamientos y escalón (AT2/AT3), avisos de reglas activas, dolor pendiente de AT6 y kcal del día. 2) Una sola acción principal según el momento del día. 3) Sin datos de salud en lo que ve la entrenadora sin consentimiento |

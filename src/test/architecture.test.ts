@@ -76,6 +76,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
       /^src\/app\/\(app\)\/training\/\[id\]\/(cerrar|dolor)\//,
       /^src\/components\/training\/(pain-|session-close)/,
       /^src\/lib\/rules\/alerts-service\.ts$/,
+      /^src\/lib\/today\/athlete-service\.ts$/, // AT8: «Hoy» de la dueña
       /^src\/lib\/account\/(service|export-modules)\.ts$/,
       /^src\/generated\/prisma\//,
       /^src\/app\/api\/recovery\/morning\//,
@@ -129,6 +130,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     const ALLOWED = [
       /^src\/lib\/recovery\/session-pain/,
       /^src\/lib\/recovery\/return-step-service\.ts$/,
+      /^src\/lib\/today\/athlete-service\.ts$/, // AT8: «Hoy» de la dueña (solo «pendiente», sin valores)
       /^src\/lib\/rules\/(alerts-service|engine)\.ts$/, // el motor es puro: recibe los datos, no los lee
       /^src\/lib\/training\/close-service\.ts$/,
       /^src\/lib\/scheduler\.ts$/,

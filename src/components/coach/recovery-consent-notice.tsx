@@ -11,7 +11,8 @@ import { api } from "@/lib/client-api";
  * Vínculos anteriores traían «Recuperación y lesiones» premarcado. Son datos de salud (art. 9 RGPD): la entrenadora o el club
  * no los ven hasta que la atleta lo confirma de forma expresa (o lo quita).
  */
-export function RecoveryConsentNotice() {
+/** `primary={false}`: en «Hoy» la única acción rellena es la de «Ahora» (AT8). */
+export function RecoveryConsentNotice({ primary = true }: { primary?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const act = async (confirm: boolean) => {
@@ -35,7 +36,7 @@ export function RecoveryConsentNotice() {
         Tu vínculo tenía marcado «Recuperación y lesiones» (sueño, VFC, FC en reposo, lesiones). Son datos de salud: no los ven hasta que lo confirmes. Puedes quitarlo cuando quieras en Ajustes.
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" className="min-h-11" disabled={busy} onClick={() => act(true)}>
+        <Button size="sm" variant={primary ? "default" : "outline"} className="min-h-11" disabled={busy} onClick={() => act(true)}>
           Confirmar
         </Button>
         <Button size="sm" variant="outline" className="min-h-11" disabled={busy} onClick={() => act(false)}>

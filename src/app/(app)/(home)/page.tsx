@@ -8,6 +8,7 @@ import { fastingToday } from "@/lib/nutrition/fasting-service";
 import { NowCard } from "@/components/today/now-card";
 import { QuickLog } from "@/components/today/quick-log";
 import { todayActions } from "@/lib/today/actions";
+import { athleteToday } from "@/lib/today/athlete-service";
 import { RecoveryConsentNotice } from "@/components/coach/recovery-consent-notice";
 import { pendingRecoveryConfirmation } from "@/lib/coach/recovery-consent";
 import { EmptyState } from "@/components/empty-state";
@@ -83,6 +84,7 @@ export default async function DashboardPage() {
   const hidden = prefs.hiddenModules as readonly string[];
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
   const planned = d.sessions.find((s) => s.status === "PLANNED");
+  const athlete = await athleteToday(user.id, d.day, new Date(), prefs, returnProp ? stepCardData(returnProp) : null, hidden);
   const now = todayActions({
     sessions: d.sessions,
     dueCards: d.dueCards,
@@ -93,6 +95,9 @@ export default async function DashboardPage() {
     light: d.dailyLight,
     hidden,
     pmcWhy: cur ? explainPmc(cur) : null,
+    athlete,
+    kcal: { eaten: totals.kcal ?? 0, goal: goal?.kcal ?? null },
+    alerts: d.ruleAlerts.length,
   });
   // «Serie»: la sesión de fuerza planificada de hoy, o una nueva de fuerza.
   const setHref = planned?.type === "STRENGTH" ? `/training/${planned.id}/edit` : "/training/new?type=STRENGTH";
@@ -115,10 +120,10 @@ export default async function DashboardPage() {
         }
       />
 
-      <NowCard main={now.main} rest={now.rest} />
+      <NowCard main={now.main} rest={now.rest} summary={now.summary} />
       <QuickLog day={d.day} hidden={hidden} setHref={setHref} />
 
-      {recoveryPending ? <RecoveryConsentNotice /> : null}
+      {recoveryPending ? <RecoveryConsentNotice primary={false} /> : null}
 
       {d.injuryAlert ? (
         // `role="status"` en un <a> le quita el nombre accesible (axe link-name): el aviso va en un contenedor y el enlace dentro
@@ -171,8 +176,10 @@ export default async function DashboardPage() {
         </span>
       </Link>
       {!prefs.rulesNoticeSeenAt && onb && onb.createdAt < new Date("2026-12-12T00:00:00Z") ? <RulesNotice /> : null}
-      {returnProp ? <div className="mb-4"><ReturnStepCard data={stepCardData(returnProp)} /></div> : null}
-      <RuleAlerts alerts={d.ruleAlerts} />
+      {returnProp ? <div className="mb-4"><ReturnStepCard data={stepCardData(returnProp)} primary={false} /></div> : null}
+      <div id="avisos" className="scroll-mt-20">
+        <RuleAlerts alerts={d.ruleAlerts} />
+      </div>
       <RuleAlerts alerts={d.womenAlerts} label="Avisos de salud" link={{ href: "/recovery/women", text: "Salud de la mujer" }} />
       <RuleAlerts alerts={d.equipmentAlerts} label="Avisos de material" link={{ href: "/training/equipment", text: "Ver material" }} />
 
@@ -232,7 +239,7 @@ export default async function DashboardPage() {
             <ul className="grid gap-2">
               {d.sessions.map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
-                  <Link href={`/training/${s.id}`} className="min-w-0 truncate font-medium hover:underline">
+                  <Link href={`/training/${s.id}`} className="flex min-h-11 min-w-0 items-center truncate font-medium hover:underline">
                     {s.title ?? SESSION_TYPE_LABEL[s.type]}
                   </Link>
                   <span className="shrink-0 text-muted-foreground tabular-nums">

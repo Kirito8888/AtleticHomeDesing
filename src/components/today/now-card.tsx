@@ -5,12 +5,36 @@ import { Button } from "@/components/ui/button";
 import type { TodayAction } from "@/lib/today/actions";
 
 /** v3.0 H · Lo que toca ahora: una acción principal con su porqué visible y hasta 3 secundarias. */
-export function NowCard({ main, rest }: { main: TodayAction | null; rest: TodayAction[] }) {
+type Summary = { kcal: { eaten: number; goal: number | null } | null; alerts: number };
+
+/** v3.8 AT8 · kcal del día y avisos de reglas activas, en una línea bajo la acción principal. */
+function SummaryRow({ summary }: { summary?: Summary }) {
+  if (!summary || (!summary.kcal && !summary.alerts)) return null;
+  const { kcal, alerts } = summary;
+  return (
+    <div data-testid="now-summary" className="flex flex-wrap items-center justify-between gap-x-3 border-t pt-2 text-sm">
+      {kcal ? (
+        <Link href="/nutrition" className="flex min-h-11 items-center tabular-nums hover:underline">
+          Kcal de hoy {Math.round(kcal.eaten)}
+          {kcal.goal ? ` / ${Math.round(kcal.goal)}` : ""}
+        </Link>
+      ) : null}
+      {alerts ? (
+        <a href="#avisos" className="flex min-h-11 items-center hover:underline">
+          {alerts === 1 ? "1 aviso de tus reglas" : `${alerts} avisos de tus reglas`}
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+export function NowCard({ main, rest, summary }: { main: TodayAction | null; rest: TodayAction[]; summary?: Summary }) {
   if (!main) {
     return (
       <section aria-label="Ahora" className="mb-4 rounded-lg border p-4">
         <h2 className="text-sm font-semibold">Todo al día</h2>
         <p className="mt-1 text-sm text-muted-foreground">No tienes nada pendiente ahora. Cuando haya una sesión planificada, una toma sin apuntar o repasos vencidos, te lo diré aquí.</p>
+        <SummaryRow summary={summary} />
       </section>
     );
   }
@@ -41,6 +65,7 @@ export function NowCard({ main, rest }: { main: TodayAction | null; rest: TodayA
           ))}
         </ul>
       ) : null}
+      <SummaryRow summary={summary} />
     </section>
   );
 }
