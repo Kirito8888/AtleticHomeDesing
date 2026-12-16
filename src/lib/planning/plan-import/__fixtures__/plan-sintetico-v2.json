@@ -1,0 +1,126 @@
+{
+  "format": "atlenza-plan",
+  "version": 1,
+  "mesociclo": {
+    "codigo": "J1",
+    "nombre": "Acumulación sintética",
+    "inicio": "2027-01-04",
+    "fin": "2027-01-17",
+    "version": "2",
+    "notas": [
+      {
+        "titulo": "Objetivo",
+        "texto": "Plan de ejemplo con datos inventados."
+      }
+    ]
+  },
+  "semanas": [
+    {
+      "numero": 1,
+      "titulo": "Entrada",
+      "inicio": "2027-01-04",
+      "fin": "2027-01-10",
+      "dias": [
+        {
+          "fecha": "2027-01-04",
+          "titulo": "Fuerza A",
+          "tipo": "fuerza",
+          "duracionMin": 60,
+          "bloques": [
+            {
+              "tipo": "texto",
+              "titulo": "Calentamiento",
+              "texto": "10 min de movilidad general."
+            },
+            {
+              "tipo": "tabla",
+              "filas": [
+                {
+                  "ejercicio": "Sentadilla",
+                  "series": 2,
+                  "reps": 5,
+                  "pctRm": 50,
+                  "rampa": true
+                },
+                {
+                  "ejercicio": "Sentadilla",
+                  "series": 3,
+                  "reps": 5,
+                  "pctRm": 70,
+                  "rir": 2,
+                  "descanso": "3 min"
+                },
+                {
+                  "ejercicio": "Press banca",
+                  "series": 3,
+                  "reps": 6,
+                  "pctRm": 75,
+                  "rir": 2,
+                  "descanso": "2 min"
+                },
+                {
+                  "ejercicio": "Plancha",
+                  "series": 3,
+                  "reps": "30 s"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "fecha": "2027-01-06",
+          "titulo": "Técnica de lanzamiento",
+          "tipo": "tecnica",
+          "duracionMin": 75,
+          "topeLanzamientos": 25,
+          "bloques": [
+            {
+              "tipo": "texto",
+              "texto": "Lanzamientos completos con implemento de competición."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 2,
+      "titulo": "Carga",
+      "inicio": "2027-01-11",
+      "fin": "2027-01-17",
+      "dias": [
+        {
+          "fecha": "2027-01-11",
+          "titulo": "Fuerza B",
+          "tipo": "fuerza",
+          "duracionMin": 60,
+          "bloques": [
+            {
+              "tipo": "tabla",
+              "filas": [
+                {
+                  "ejercicio": "Sentadilla",
+                  "series": 4,
+                  "reps": 4,
+                  "pctRm": 75,
+                  "rir": 2,
+                  "descanso": "3 min"
+                },
+                {
+                  "ejercicio": "Remo con barra",
+                  "series": 3,
+                  "reps": 8,
+                  "kg": 40,
+                  "rir": 3
+                }
+              ]
+            },
+            {
+              "tipo": "porque",
+              "texto": "Subimos la intensidad y bajamos el volumen."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
