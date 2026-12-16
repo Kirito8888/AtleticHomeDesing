@@ -25,6 +25,7 @@
     "e2e:fuerza": "tsx e2e/fuerza.mts",
     "e2e:manana": "tsx e2e/manana.mts",
     "e2e:hoy-atleta": "tsx e2e/hoy-atleta.mts",
+    "e2e:plan-json": "tsx e2e/plan-json.mts",
     "e2e:cierre": "tsx e2e/cierre.mts",
     "e2e:domingo": "tsx e2e/domingo.mts",
     "e2e:vuelta": "tsx e2e/vuelta.mts",

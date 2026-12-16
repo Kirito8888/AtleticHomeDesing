@@ -4,8 +4,12 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import { annotateKg } from "@/lib/training/plan-to-form";
+import { isRmLoad } from "@/lib/training/rm";
+import { rmContext } from "@/lib/training/rm-service";
 
 import type { ParsedUpload } from "./files";
+import { planThrowCap } from "./json";
 import { isActiveVariant, phaseFor, seasonName, stableJson } from "./rules";
 import type { ParsedDay, ParsedMeso, ParsedWeek, PlanBlock, VariantOption } from "./types";
 
@@ -33,12 +37,61 @@ const storedFingerprint = (d: StoredDay) => fingerprint({ ...d, date: d.date ? t
 
 const rowsOf = (blocks: PlanBlock[]) => blocks.flatMap((b) => (b.kind === "table" ? b.rows : []));
 
+type RmCtx = Awaited<ReturnType<typeof rmContext>>;
+type KgRow = { exercise: string; sets: string; load: string; kg: string | null; ramp: boolean };
+type KgChange = { exercise: string; before: string; after: string; direction: "up" | "down" | "same" };
+export type DayDiff = {
+  key: string;
+  date: string | null;
+  code: string;
+  title: string;
+  status: "new" | "changed" | "unchanged" | "done" | "removed";
+  /** Filas con los kg calculados con la RM actual (solo días nuevos o que cambian). */
+  rows?: KgRow[];
+  /** v3.9 AT9 · kg que suben o bajan respecto a la versión guardada (mismo cálculo con la RM actual). */
+  kgChanges?: KgChange[];
+  /** Tope de lanzamientos de la sesión antes → después, si cambia. */
+  throwCap?: { before: number | null; after: number | null };
+};
+
+/** kg de cada fila: de %RM con la RM actual (`annotateKg`) o la carga en kg escrita tal cual. */
+function kgRows(blocks: PlanBlock[], rm: RmCtx): KgRow[] {
+  return rowsOf(annotateKg(blocks, rm.rms, rm.aliases, rm.step, rm.round)).map((r) => ({
+    exercise: r.exercise,
+    sets: r.sets,
+    load: r.load,
+    kg: r.kg ?? (/^\s*\d+(?:[.,]\d+)?\s*kg\b/i.test(r.load) ? r.load.trim() : null),
+    ramp: r.ramp,
+  }));
+}
+
+const firstKg = (s: string) => Number(/(\d+(?:[.,]\d+)?)/.exec(s)?.[1]?.replace(",", ".") ?? NaN);
+
+/** Por ejercicio (sin rampas, en orden de aparición): kg antes → después cuando cambian. */
+export function kgChanges(before: KgRow[], after: KgRow[]): KgChange[] {
+  const group = (rows: KgRow[]) => {
+    const m = new Map<string, string[]>();
+    for (const r of rows) if (!r.ramp && r.kg) m.set(r.exercise, [...(m.get(r.exercise) ?? []), r.kg]);
+    return m;
+  };
+  const a = group(before);
+  const out: KgChange[] = [];
+  for (const [exercise, kgs] of group(after)) {
+    const prev = a.get(exercise);
+    if (!prev || prev.join(" · ") === kgs.join(" · ")) continue;
+    const d = firstKg(kgs[0]) - firstKg(prev[0]);
+    out.push({ exercise, before: prev.join(" · "), after: kgs.join(" · "), direction: d > 0 ? "up" : d < 0 ? "down" : "same" });
+  }
+  return out;
+}
+
 /** Vista previa: qué se crearía, cambiaría o borraría, sin tocar nada. */
 export async function previewPlanImport(userId: string, upload: ParsedUpload) {
   const codes = upload.mesos.map((m) => m.code);
-  const [stored, storedMesos] = await Promise.all([
+  const [stored, storedMesos, rm] = await Promise.all([
     prisma.planDay.findMany({ where: { userId, meso: { code: { in: codes } } }, include: { meso: { select: { code: true } } } }),
-    prisma.planMeso.findMany({ where: { userId, code: { in: codes } }, select: { code: true, variant: true } }),
+    prisma.planMeso.findMany({ where: { userId, code: { in: codes } }, select: { code: true, variant: true, version: true } }),
+    rmContext(userId),
   ]);
   const doneIds = new Set(
     (
@@ -52,34 +105,66 @@ export async function previewPlanImport(userId: string, upload: ParsedUpload) {
 
   const mesos = upload.mesos.map((m) => {
     const keys = new Set(m.days.map((d) => d.key));
+    const prevMeso = storedMesos.find((s) => s.code === m.code);
     let created = 0;
     let changed = 0;
     let unchanged = 0;
     let keptDone = 0;
+    const dayDiff: DayDiff[] = [];
     for (const d of m.days) {
       const old = byKey.get(d.key);
-      if (!old) created++;
-      else if (storedFingerprint(old) === fingerprint(d)) unchanged++;
-      else if (old.sessionId && doneIds.has(old.sessionId)) keptDone++;
-      else changed++;
+      const base = { key: d.key, date: d.date, code: d.code, title: d.title };
+      if (!old) {
+        created++;
+        dayDiff.push({ ...base, status: "new", rows: kgRows(d.blocks, rm) });
+      } else if (storedFingerprint(old) === fingerprint(d)) {
+        unchanged++;
+        dayDiff.push({ ...base, status: "unchanged" });
+      } else if (old.sessionId && doneIds.has(old.sessionId)) {
+        keptDone++;
+        dayDiff.push({ ...base, status: "done" });
+      } else {
+        changed++;
+        const rows = kgRows(d.blocks, rm);
+        const cap = { before: planThrowCap(old.content as PlanBlock[]), after: planThrowCap(d.blocks) };
+        dayDiff.push({ ...base, status: "changed", rows, kgChanges: kgChanges(kgRows(old.content as PlanBlock[], rm), rows), ...(cap.before !== cap.after ? { throwCap: cap } : {}) });
+      }
     }
-    const removed = stored.filter((d) => d.meso.code === m.code && !keys.has(d.key)).length;
+    const gone = stored.filter((d) => d.meso.code === m.code && !keys.has(d.key));
+    for (const d of gone) dayDiff.push({ key: d.key, date: d.date ? toIsoDay(d.date) : null, code: d.code, title: d.title, status: "removed" });
+    dayDiff.sort((x, y) => (x.date ?? "").localeCompare(y.date ?? "") || x.key.localeCompare(y.key));
     const rows = m.days.flatMap((d) => rowsOf(d.blocks));
+    // %RM sin RM en la tabla: esos kg no se pueden calcular (se enlazan luego en «Tabla de RM»).
+    const missingRm = [
+      ...new Set(
+        m.days
+          .flatMap((d) => kgRows(d.blocks, rm).map((r, i) => ({ r, src: rowsOf(d.blocks)[i] })))
+          .filter(({ r, src }) => !r.ramp && !r.kg && isRmLoad(src.load))
+          .map(({ r }) => r.exercise),
+      ),
+    ].slice(0, 30);
+    const previousVersion = prevMeso?.version ?? null;
+    const warnings = [...m.warnings];
+    if (prevMeso && previousVersion === m.version && changed + created + gone.length > 0) warnings.push(`Es la misma versión (${m.version ?? "sin número"}) que la guardada, pero cambian días: ¿olvidaste subir el número de versión?`);
     return {
       code: m.code,
       name: m.name,
       start: m.start,
       end: m.end,
       version: m.version,
+      previousVersion,
+      versionChanged: Boolean(prevMeso) && previousVersion !== m.version,
       days: m.days.length,
       weeks: m.weeks.length,
       exercises: rows.filter((r) => !r.ramp).length,
       competitions: m.days.filter((d) => d.competition).map((d) => ({ date: d.date, relDay: d.relDay, title: d.title, variant: d.variant })),
       variants: m.variants,
       defaultVariant: m.defaultVariant,
-      currentVariant: storedMesos.find((s) => s.code === m.code)?.variant ?? null,
-      warnings: m.warnings,
-      diff: { created, changed, unchanged, removed, keptDone },
+      currentVariant: prevMeso?.variant ?? null,
+      warnings,
+      missingRm,
+      diff: { created, changed, unchanged, removed: gone.length, keptDone },
+      dayDiff,
     };
   });
   return { mesos, skipped: upload.skipped, totalDays: mesos.reduce((a, m) => a + m.days, 0) };
@@ -91,7 +176,7 @@ export async function previewPlanImport(userId: string, upload: ParsedUpload) {
  * hechas u omitidas no se tocan.
  */
 export async function commitPlanImport(userId: string, upload: ParsedUpload) {
-  if (!upload.mesos.length) throw new ApiError(400, "No hay ningún PDF «día a día» que importar.");
+  if (!upload.mesos.length) throw new ApiError(400, "No hay ningún plan que importar (PDF «día a día», Word o JSON).");
   const totals = { days: 0, sessionsCreated: 0, sessionsUpdated: 0, sessionsRemoved: 0, keptDone: 0, events: 0, removedDays: 0 };
   for (const m of upload.mesos) {
     const r = await prisma.$transaction((tx) => importMeso(tx, userId, m), { timeout: 120_000, maxWait: 10_000 });

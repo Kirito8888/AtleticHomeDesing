@@ -191,7 +191,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
 
 ### v3.9 · Plan, exportación y competiciones (migración `20280401080000_v3_9_features` solo si hace falta)
 
-- [ ] **AT9 · Importar el plan en JSON versionado (Opus).**
+- [x] **AT9 · Importar el plan en JSON versionado (Opus).** Hecho el 16/12/2026, sin migración (ver `docs/estado.md`).
   | | |
   |---|---|
   | Tareas | 1) `docs/formato-plan-json.md`: esquema versionado (`format`, `version`, mesociclo, semanas, días, bloques, filas con %RM o kg, topes de lanzamientos por sesión) con ejemplo sintético; zod en `lib/planning/plan-import/json.ts`. 2) Entra por el mismo camino que PDF y Word (`previewPlanImport` → `commitPlanImport`/`materialize`): vista previa, `PlanMeso.version` y diff por día con la huella que ya existe. 3) Kg recalculados con la RM actual (`loadToKg`) y aviso si cambian respecto a la versión anterior. 4) Errores con ruta del campo (`semanas[2].dias[0]…`) |
