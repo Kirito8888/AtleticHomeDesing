@@ -200,7 +200,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Fixture JSON sintético; reimportar la misma versión no cambia nada; una versión nueva solo cambia lo planificado (nunca lo hecho); `plan-import.int.test.ts`; E2E nueva `e2e:plan-json` |
   | Terminado = | Subo un JSON sintético, veo la vista previa con los kg calculados, lo acepto; subo la v2 y veo qué días cambian y qué kg suben o bajan antes de aceptar |
 
-- [ ] **AT10 · Exportar la semana en markdown y JSON.**
+- [x] **AT10 · Exportar la semana en markdown y JSON.**
   | | |
   |---|---|
   | Tareas | 1) `GET /api/training/week/export?week=…&format=md|json` (solo la dueña): plan, hecho, lanzamientos por tipo, RIR, sRPE y avisos. 2) Dolor y medidas **solo con `sensitive=1`**. 3) `AUTHORSHIP_NOTICE` en los dos formatos (`export-notice.test.ts`). 4) El JSON con el mismo formato que AT9 para lo planificado (ida y vuelta) |

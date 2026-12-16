@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { pageUser } from "@/lib/auth/page";
 import { TrainingShortcuts } from "@/components/training/training-shortcuts";
+import { WeekExport } from "@/components/training/week-export";
 import { WeekStrip } from "@/components/training/week-strip";
 import { addDays, startOfIsoWeek, today, toIsoDay } from "@/lib/dates";
 import { throwWeeks } from "@/lib/rules/rules-service";
@@ -105,6 +106,7 @@ export default async function TrainingPage() {
       </nav>
 
       <WeekStrip days={week} today={toIsoDay(now)} throws={throwsInfo.weeks.at(-1)?.throws ?? 0} cap={throwsInfo.cap} metric={weekMetric} weeks={throwsInfo.weeks} counted={throwsInfo.counted} />
+      <WeekExport monday={toIsoDay(monday)} />
 
       {upcoming.length ? (
         <Card className="mb-4 gap-3 py-4">

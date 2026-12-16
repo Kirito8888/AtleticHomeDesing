@@ -37,13 +37,15 @@ const rowSchema = z
     reps: z.union([z.number().int().min(1).max(100), text(40)]).optional(),
     pctRm: z.number().gt(0).max(120).optional(),
     kg: z.number().min(0).max(1000).optional(),
+    // AT10 · carga escrita como texto («RPE 8», «75%»…) cuando no es %RM ni kg canónicos (ida y vuelta sin pérdidas)
+    carga: optText(40),
     rir: z.union([z.number().int().min(0).max(10), text(10)]).optional(),
     descanso: optText(40),
     como: optText(500),
     rampa: z.boolean().optional(),
   })
   .strict()
-  .refine((r) => r.pctRm == null || r.kg == null, { message: "usa pctRm o kg, no los dos", path: ["kg"] });
+  .refine((r) => [r.pctRm, r.kg, r.carga].filter((x) => x != null).length <= 1, { message: "usa pctRm, kg o carga, no varios", path: ["kg"] });
 
 const blockSchema = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("texto"), titulo: optText(120), texto: text(8000) }).strict(),
@@ -83,6 +85,10 @@ const planSchema = z
     version: z.literal(PLAN_FILE_VERSION),
     notice: z.string().max(2000).optional(),
     exportedAt: z.string().max(40).optional(),
+    // AT10 · exportación de una semana: solo se tocan los días de este rango (los de fuera del rango se conservan)
+    parcial: z.object({ desde: isoDate, hasta: isoDate }).strict().optional(),
+    // AT10 · lo hecho de la semana exportada: se admite y se ignora al importar (no es plan)
+    registro: z.record(z.string(), z.unknown()).optional(),
     mesociclo: z
       .object({
         codigo: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,15}$/, "código de 1 a 16 letras, números, - o _ (p. ej. «M1»)"),
@@ -100,6 +106,8 @@ const planSchema = z
   .superRefine((p, ctx) => {
     const m = p.mesociclo;
     if (m.fin < m.inicio) ctx.addIssue({ code: "custom", path: ["mesociclo", "fin"], message: "termina antes de empezar" });
+    const scope = p.parcial;
+    if (scope && scope.hasta < scope.desde) ctx.addIssue({ code: "custom", path: ["parcial", "hasta"], message: "termina antes de empezar" });
     const seen = new Set<number>();
     let total = 0;
     p.semanas.forEach((w, i) => {
@@ -110,6 +118,7 @@ const planSchema = z
       w.dias.forEach((d, j) => {
         total++;
         if (d.fecha < m.inicio || d.fecha > m.fin) ctx.addIssue({ code: "custom", path: ["semanas", i, "dias", j, "fecha"], message: `fuera del mesociclo (${m.inicio} – ${m.fin})` });
+        else if (scope && (d.fecha < scope.desde || d.fecha > scope.hasta)) ctx.addIssue({ code: "custom", path: ["semanas", i, "dias", j, "fecha"], message: `fuera del rango parcial (${scope.desde} – ${scope.hasta})` });
         else if (w.inicio && w.fin && (d.fecha < w.inicio || d.fecha > w.fin)) ctx.addIssue({ code: "custom", path: ["semanas", i, "dias", j, "fecha"], message: `fuera de su semana (${w.inicio} – ${w.fin})` });
       });
     });
@@ -138,17 +147,20 @@ function issueText(i: z.core.$ZodIssue): string {
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace(".", ","));
 
-function toRow(r: z.infer<typeof rowSchema>): PlanRow {
+export type PlanFileRow = z.infer<typeof rowSchema>;
+
+/** Fila del fichero → fila del plan (la usa también la exportación de AT10 para comprobar la ida y vuelta). */
+export function rowFromJson(r: PlanFileRow): PlanRow {
   const reps = r.reps == null ? "" : String(r.reps);
   const sets = r.series != null ? `${r.series} ×${reps ? ` ${reps}` : ""}` : reps;
-  const load = r.pctRm != null ? `${num(r.pctRm)} %` : r.kg != null ? `${num(r.kg)} kg` : "";
+  const load = r.pctRm != null ? `${num(r.pctRm)} %` : r.kg != null ? `${num(r.kg)} kg` : (r.carga ?? "");
   return { exercise: r.ejercicio, sets, load, rir: r.rir == null ? "" : String(r.rir), rest: r.descanso ?? "", how: r.como ?? "", ramp: r.rampa ?? false };
 }
 
 function toBlock(b: z.infer<typeof blockSchema>): PlanBlock {
   if (b.tipo === "texto") return { kind: "text", title: b.titulo || null, text: b.texto };
   if (b.tipo === "porque") return { kind: "why", text: b.texto };
-  return { kind: "table", rows: b.filas.map(toRow) };
+  return { kind: "table", rows: b.filas.map(rowFromJson) };
 }
 
 /** Bloque que muestra el tope de lanzamientos de la sesión (va el primero del día). */
@@ -252,5 +264,6 @@ function toMeso(p: PlanFile): ParsedMeso {
     variants: [],
     defaultVariant: null,
     warnings: [],
+    ...(p.parcial ? { scope: { from: p.parcial.desde, to: p.parcial.hasta } } : {}),
   };
 }

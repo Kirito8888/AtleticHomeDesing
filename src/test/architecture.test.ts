@@ -77,6 +77,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
       /^src\/components\/training\/(pain-|session-close)/,
       /^src\/lib\/rules\/alerts-service\.ts$/,
       /^src\/lib\/today\/athlete-service\.ts$/, // AT8: «Hoy» de la dueña
+      /^src\/lib\/training\/week-export-service\.ts$/, // AT10: exportar la semana, solo la dueña y solo con sensitive=1
       /^src\/lib\/account\/(service|export-modules)\.ts$/,
       /^src\/generated\/prisma\//,
       /^src\/app\/api\/recovery\/morning\//,
@@ -99,6 +100,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
   it("v3.8 AT7a: medidas y fotos de progreso solo las tocan su servicio, sus rutas y su página, Ajustes, el planificador, la exportación y el mantenimiento (ni informe, ni .ics, ni IA, ni entrenadora)", () => {
     const ALLOWED = [
       /^src\/lib\/recovery\/body-measures/,
+      /^src\/lib\/training\/week-export-service\.ts$/, // AT10: exportar la semana, solo la dueña y solo con sensitive=1
       /^src\/lib\/nutrition\/measure-adjust/, // AT7b: lee las medidas para proponer un borrador de kcal (solo la dueña)
       /^src\/app\/api\/nutrition\/measure-adjust\//,
       /^src\/app\/api\/recovery\/(body|progress-photos)\//,
@@ -133,6 +135,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
       /^src\/lib\/today\/athlete-service\.ts$/, // AT8: «Hoy» de la dueña (solo «pendiente», sin valores)
       /^src\/lib\/rules\/(alerts-service|engine)\.ts$/, // el motor es puro: recibe los datos, no los lee
       /^src\/lib\/training\/close-service\.ts$/,
+      /^src\/lib\/training\/week-export-service\.ts$/, // AT10: exportar la semana, solo con sensitive=1
       /^src\/lib\/scheduler\.ts$/,
       /^src\/lib\/account\/service\.ts$/,
       /^src\/generated\/prisma\//,

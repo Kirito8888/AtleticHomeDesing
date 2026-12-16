@@ -60,7 +60,7 @@ describe("plan JSON (AT9)", () => {
     expect(e).toContain("semanas[0].dias[1].fecha: esa fecha no existe");
     expect(e).toContain("semanas[1].dias[0].titulo: falta este campo");
     expect(e.some((x) => x.startsWith("semanas[0].dias[0].tipo: valor no admitido"))).toBe(true);
-    expect(e).toContain("semanas[0].dias[0].bloques[1].filas[1].kg: usa pctRm o kg, no los dos");
+    expect(e).toContain("semanas[0].dias[0].bloques[1].filas[1].kg: usa pctRm, kg o carga, no varios");
   });
 
   it("fechas fuera del mesociclo o de su semana, semanas repetidas", () => {
