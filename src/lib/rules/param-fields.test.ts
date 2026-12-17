@@ -15,7 +15,7 @@ describe("descriptores de parámetros", () => {
     for (const k of RULE_KIND_LIST) {
       for (const f of PARAM_FIELDS[k]) {
         if (f.type !== "number") continue;
-        const ok = (v: number) => RULE_KINDS[k].params.safeParse(Object.fromEntries(PARAM_FIELDS[k].map((g) => [g.name, g.type === "number" ? (g === f ? v : g.min) : g.type === "bool" ? true : g.type === "enum" ? (g.options[0]?.value ?? "id-de-prueba") : undefined]))).success;
+        const ok = (v: number) => RULE_KINDS[k].params.safeParse(Object.fromEntries(PARAM_FIELDS[k].map((g) => [g.name, g.type === "number" ? (g === f ? v : g.min) : g.type === "bool" ? true : g.type === "enum" ? (g.options[0]?.value ?? (g.dynamic === "competitions" ? "all" : "id-de-prueba")) : undefined]))).success;
         expect(ok(f.min)).toBe(true);
         expect(ok(f.max)).toBe(true);
         expect(ok(f.min - 1)).toBe(false);

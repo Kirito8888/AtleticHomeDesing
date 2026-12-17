@@ -6,7 +6,7 @@ import { type RuleKind, FIELD_LABEL, MEASURE_METRIC_LABEL, MEASURE_METRICS, MEAS
  */
 export type ParamField =
   | { name: string; label: string; type: "number"; min: number; max: number; step: number; int?: boolean; unit?: string }
-  | { name: string; label: string; type: "enum"; options: { value: string; label: string }[]; dynamic?: "zones" | "symptoms" }
+  | { name: string; label: string; type: "enum"; options: { value: string; label: string }[]; dynamic?: "zones" | "symptoms" | "competitions" | "injuries" }
   | { name: string; label: string; type: "bool" }
   | { name: string; label: string; type: "text"; max: number; optional: true };
 
@@ -57,6 +57,25 @@ export const PARAM_FIELDS: Record<RuleKind, ParamField[]> = {
   "video-check": [
     { name: "focus", label: "Foco", type: "enum", options: opts(VIDEO_FOCUS, VIDEO_LABEL) },
     n("pct", "Avisar por debajo de", 0, 100, 1, { unit: "%" }),
+  ],
+  // v3.9 AT11 · competición e lesión las pone la página (`dynamic`); la competición admite «Todas las próximas»
+  "compete-pain": [
+    { name: "competition", label: "Competición", type: "enum", options: [], dynamic: "competitions" },
+    { name: "zone", label: "Zona", type: "enum", options: [], dynamic: "zones" },
+    n("max", "Dolor máximo permitido", 0, 10, 1, { int: true, unit: "/10" }),
+    n("days", "En los días previos", 1, 30, 1, { int: true, unit: "días" }),
+    lbl,
+  ],
+  "compete-phase": [
+    { name: "competition", label: "Competición", type: "enum", options: [], dynamic: "competitions" },
+    { name: "injury", label: "Lesión con vuelta por fases", type: "enum", options: [], dynamic: "injuries" },
+    n("phase", "Fase mínima (nº)", 1, 8, 1, { int: true }),
+    n("days", "Alcanzada al menos hace", 1, 60, 1, { int: true, unit: "días" }),
+  ],
+  "compete-criteria": [
+    { name: "competition", label: "Competición", type: "enum", options: [], dynamic: "competitions" },
+    { name: "injury", label: "Lesión con vuelta por fases", type: "enum", options: [], dynamic: "injuries" },
+    n("phase", "Fase cuyos criterios deben estar marcados (nº)", 1, 8, 1, { int: true }),
   ],
   "measure-adjust": [
     { name: "metric", label: "Medida", type: "enum", options: opts(MEASURE_METRICS, MEASURE_METRIC_LABEL) },

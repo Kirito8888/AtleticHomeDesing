@@ -17,6 +17,8 @@ import { OfflineDayCache } from "@/components/offline-day-cache";
 import { RuleAlerts } from "@/components/rules/rule-alerts";
 import { RulesNotice } from "@/components/rules/rules-notice";
 import { ReturnStepCard } from "@/components/recovery/return-step-card";
+import { CompeteStatusCard } from "@/components/planning/compete-status";
+import { nextCompeteStatus } from "@/lib/planning/compete-service";
 import { returnProposal, stepCardData } from "@/lib/recovery/return-step-service";
 import { HabitsCard } from "@/components/study/habits-card";
 import { Stat } from "@/components/stat";
@@ -56,7 +58,7 @@ function Widget({ title, icon: Icon, href, id, children, hide }: { title: string
 
 export default async function DashboardPage() {
   const user = await pageUser();
-  const [d, prefs, onb, focus, goals, reviewed, recoveryPending, fasting, glucoseToday, returnProp] = await Promise.all([
+  const [d, prefs, onb, focus, goals, reviewed, recoveryPending, fasting, glucoseToday, returnProp, compete] = await Promise.all([
     getDashboard(user.id),
     getPrefs(user.id),
     prisma.user.findUnique({ where: { id: user.id }, select: { onboardedAt: true, createdAt: true } }),
@@ -67,6 +69,7 @@ export default async function DashboardPage() {
     fastingToday(user.id),
     glucoseForDay(user.id, toIsoDay(today())),
     returnProposal(user.id),
+    nextCompeteStatus(user.id), // v3.9 AT11 · condiciones para competir (solo la dueña)
   ]);
   const openGoals = goals.filter((g) => !g.doneAt).slice(0, 3);
   // Sábado o domingo sin revisar: se invita a hacerla
@@ -177,6 +180,7 @@ export default async function DashboardPage() {
       </Link>
       {!prefs.rulesNoticeSeenAt && onb && onb.createdAt < new Date("2026-12-12T00:00:00Z") ? <RulesNotice /> : null}
       {returnProp ? <div className="mb-4"><ReturnStepCard data={stepCardData(returnProp)} primary={false} /></div> : null}
+      {compete && !off("training") ? <CompeteStatusCard data={compete} /> : null}
       <div id="avisos" className="scroll-mt-20">
         <RuleAlerts alerts={d.ruleAlerts} />
       </div>

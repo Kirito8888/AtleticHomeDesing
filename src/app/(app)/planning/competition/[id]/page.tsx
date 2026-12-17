@@ -17,6 +17,8 @@ import { pageUser } from "@/lib/auth/page";
 import { today, toIsoDay } from "@/lib/dates";
 import { formatDate, formatNum } from "@/lib/format";
 import { countdownLabel } from "@/lib/planning/competition";
+import { CompeteStatusCard } from "@/components/planning/compete-status";
+import { competeStatusFor } from "@/lib/planning/compete-service";
 import { prisma } from "@/lib/prisma";
 import { getPrefs } from "@/lib/rules/prefs-service";
 import { TripPlace } from "@/components/competition/trip-place";
@@ -32,13 +34,15 @@ export default async function CompetitionPage({ params }: PageProps<"/planning/c
   const ev = await prisma.calendarEvent.findFirst({ where: { id, userId: user.id } });
   if (!ev) notFound();
   const day = toIsoDay(ev.startAt);
-  const [prefs, done, taper] = await Promise.all([
+  const [prefs, done, taper, compete] = await Promise.all([
     getPrefs(user.id),
     prisma.trainingSession.findMany({
       where: { userId: user.id, date: ev.startAt, technical: { isCompetition: true } },
       select: { id: true, title: true, technical: { select: { bestMarkM: true } } },
     }),
     ev.type === "COMPETITION" ? taperProposal(user.id, ev.id) : null,
+    // v3.9 AT11 · condiciones para competir junto a la cuenta atrás (nunca bloquea)
+    ev.type === "COMPETITION" ? competeStatusFor(user.id, { key: `ev:${ev.id}`, title: ev.title, day, href: null }) : null,
   ]);
   const supps = await prisma.supplement.findMany({ where: { userId: user.id }, select: { id: true, name: true, endedOn: true, checkedOn: true } });
   const toCheck = supplementsToCheck(
@@ -58,6 +62,7 @@ export default async function CompetitionPage({ params }: PageProps<"/planning/c
       <p className="mb-4 text-4xl font-semibold tabular-nums" aria-label="Cuenta atrás">
         {countdownLabel(day, todayIso)}
       </p>
+      {compete ? <CompeteStatusCard data={compete} showTitle={false} /> : null}
       {toCheck.length ? (
         <Link href="/recovery/health" role="status" className="mb-4 block rounded-md border border-amber-500/50 bg-amber-500/5 p-3 text-sm">
           Antes de competir, comprueba en la lista oficial: {toCheck.map((s) => s.name).join(", ")}.

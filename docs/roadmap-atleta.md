@@ -209,7 +209,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Ida y vuelta JSON → AT9; sin `sensitive=1` no sale salud; otra cuenta 404; `doctor.sh` (ruta en `PRIVATE_API`); caso en `e2e:plan-json` |
   | Terminado = | Descargo la semana en markdown legible y en JSON; el JSON se reimporta como plan sin pérdidas en lo planificado |
 
-- [ ] **AT11 · Competiciones con condición para participar.**
+- [x] **AT11 · Competiciones con condición para participar.** (hecho 17/12/2026, sin migración: tipos `compete-pain|phase|criteria` de AT1; `e2e:competir`)
   | | |
   |---|---|
   | Tareas | 1) Una competición (sesión `isCompetition` o día marcado del plan) puede llevar condiciones: reglas de AT1 que deben cumplirse N días antes (dolor de zona ≤ x, fase de AT2 ≥ k, criterios marcados). 2) Estado «puedes / no todavía / falta dato» con el motivo, en «Hoy» y en la cuenta atrás (`planning/competition.ts`). 3) Nunca bloquea: avisa. 4) Sin valores por defecto |
