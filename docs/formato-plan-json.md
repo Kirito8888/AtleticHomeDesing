@@ -15,7 +15,13 @@ El repositorio es público: los ejemplos son **sintéticos**; tu plan real va en
 }
 ```
 - `format` y `version` (del **formato**, hoy `1`) son obligatorios y exactos. Otro valor se rechaza entero.
-- `notice` y `exportedAt` (texto) se admiten y se ignoran (los pondrá la exportación de la semana, AT10).
+- `notice` y `exportedAt` (texto) se admiten y se ignoran (los pone la exportación de la semana, AT10).
+- `parcial` (opcional, AT10): `{ "desde": "AAAA-MM-DD", "hasta": "AAAA-MM-DD" }`. El fichero trae **solo** esos días: al
+  importarlo, los días del bloque fuera del rango **no se retiran**, las semanas que no vienen se conservan, y sin
+  `notas`/`anexos` se conservan los guardados (también las versiones A/B y la opción elegida). Todos los días tienen que
+  caer dentro del rango. Es lo que genera **Entrenamiento → Exportar la semana → JSON**.
+- `registro` (opcional, AT10): lo hecho de la semana exportada (sesiones, lanzamientos, avisos y, solo si se pidió, salud).
+  **Se ignora al importar**: no es plan.
 - **Cualquier clave desconocida es un error, en cualquier nivel** (así una errata como `pctRM` no pierde la carga en silencio).
 - Máximo 2 MB, 60 semanas, 14 días por semana, 400 días, 30 bloques por día y 60 filas por tabla.
 
@@ -62,11 +68,24 @@ Varios días con la misma fecha son sesiones distintas (por orden en el fichero)
 | `series` | entero 1–20, opcional | |
 | `reps` | entero 1–100 o texto ≤ 40 («30 s», «al máximo»), opcional | Sin número no se precarga en el formulario |
 | `pctRm` | número > 0 y ≤ 120, opcional | **%RM**: los kg se calculan con **tu RM actual** al mostrar (`loadToKg`, con tu escalón y tu redondeo) |
-| `kg` | número 0–1000, opcional | Carga fija en kg. **`pctRm` y `kg` no van juntos** |
+| `kg` | número 0–1000, opcional | Carga fija en kg |
+| `carga` | texto ≤ 40, opcional | Carga escrita tal cual cuando no es %RM ni kg («RPE 8», «75%»); la usa la exportación para no perder nada. **`pctRm`, `kg` y `carga`: solo uno por fila** |
 | `rir` | entero 0–10 o texto ≤ 10 («1-2»), opcional | |
 | `descanso` | texto ≤ 40, opcional | |
 | `como` | texto ≤ 500, opcional | Indicaciones |
 | `rampa` | sí/no, opcional | Series de aproximación: no cuentan y usan la RM del ejercicio siguiente |
+
+## Exportar la semana (AT10) y volver a importarla
+`GET /api/training/week/export?week=AAAA-MM-DD&format=json` (o el botón en Entrenamiento) devuelve este mismo formato con
+`parcial` = lunes–domingo de esa semana, `notice` (pie de autoría), `exportedAt` y `registro`. Antes de dar el fichero, la
+exportación lo pasa por este mismo importador y compara día a día con lo guardado: lo que no vuelve igual se lista en
+`registro.plan.perdidas` (vacío = **ida y vuelta sin pérdidas**). Reimportarlo sin tocar nada da «Nada nuevo que
+importar»; si cambias algo, sube `mesociclo.version` y solo cambia esa semana.
+- Un bloque con versiones A/B no se exporta como plan (el formato no las admite): el JSON trae solo `registro` y el motivo.
+- Una semana sin días del plan da `{"format": "atlenza-semana", "version": 1, …, "registro"}` (no se puede importar como plan).
+- Si la semana mezcla dos bloques, va el de más días; el otro se nombra en `registro.plan.otrosBloques` (pide `&meso=CÓDIGO`).
+- Un bloque que vino de PDF guarda otra clave por día: al reimportar su JSON esos días se sustituyen (mismo contenido;
+  `registro.plan.sustituyeDias = true`). Los de Word o JSON conservan la clave.
 
 ## Errores
 Un fichero no válido **no se importa** y se lista con un error por campo y su ruta, por ejemplo:

@@ -13,6 +13,23 @@ const unfold = (s: string) => s.replace(/\r\n[ \t]/g, "");
 const INSTALLATION = /https?:\/\/|localhost|127\.0\.0\.1|\b\d{1,3}(\.\d{1,3}){3}\b/;
 
 import { buildRulesFile } from "@/lib/rules/rules-file";
+import { emptyByKind } from "@/lib/training/throw-count";
+import { buildWeekJson, renderWeekMarkdown, type WeekData } from "@/lib/training/week-export";
+
+const week: WeekData = {
+  monday: "2030-01-07",
+  sunday: "2030-01-13",
+  exportedAt: "2030-01-14T00:00:00Z",
+  notice: AUTHORSHIP_NOTICE,
+  mesos: [],
+  jsonMeso: null,
+  sessions: [],
+  privateSkipped: 0,
+  week: { counted: 0, all: 0, byKind: emptyByKind(), configured: false, cap: null },
+  alerts: [],
+  alertsDay: null,
+  health: null,
+};
 
 describe("pie de autoría en las exportaciones", () => {
   it(".ics", () => {
@@ -32,6 +49,14 @@ describe("pie de autoría en las exportaciones", () => {
     const f = buildRulesFile([], { notice: AUTHORSHIP_NOTICE, exportedAt: "2030-01-01T00:00:00Z" });
     expect(f.notice).toBe(AUTHORSHIP_NOTICE);
     expect(JSON.stringify(f)).not.toMatch(INSTALLATION);
+  });
+  it("semana exportada (AT10): markdown y JSON con el mismo pie y sin datos de la instalación", () => {
+    const md = renderWeekMarkdown(week);
+    const json = buildWeekJson(week);
+    expect(md).toContain(AUTHORSHIP_NOTICE);
+    expect(json.notice).toBe(AUTHORSHIP_NOTICE);
+    expect(md).not.toMatch(INSTALLATION);
+    expect(JSON.stringify(json)).not.toMatch(INSTALLATION);
   });
   it("informe de nutrición PDF (HTML de origen: pie en el cuerpo y sin datos de la instalación)", () => {
     const html = renderNutritionReportHtml({ from: "2026-12-01", to: "2026-12-07", days: 7, logged: [], missing: [], missingRanges: [], avg: null, rows: [], table: { by: "day", periods: [] } });

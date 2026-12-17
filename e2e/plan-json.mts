@@ -1,10 +1,12 @@
 // AT9 · Plan en JSON versionado a 390 px: un JSON mal formado dice el campo; la v1 enseña los kg calculados con la RM
 // actual y se acepta; la v2 enseña qué días cambian y qué kg suben o bajan antes de aceptar, sin tocar lo ya hecho;
 // reimportar la misma versión no cambia nada; otra cuenta no ve ni toca el plan; axe en claro, oscuro y .hc.
+// AT10 · exportar la semana desde /training en markdown y JSON (pie de autoría), reimportar el JSON = nada que importar
+// y sin retirar la otra semana; dolor y zonas solo con sensitive=1; otra cuenta 404 / sin nada de la dueña.
 // Datos sintéticos (`src/lib/planning/plan-import/__fixtures__`).
 //   BASE_URL=http://localhost:3000 npm run e2e:plan-json
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { chromium, type Page } from "playwright-core";
 
@@ -134,6 +136,52 @@ need(version() === "2", `versión tras v2: ${version()}`);
 need(sessions() === "2027-01-04 PLANNED Fuerza A\n2027-01-06 PLANNED Técnica de lanzamiento\n2027-01-11 COMPLETED Fuerza B hecha", `sesiones tras v2: ${sessions()}`);
 log("v2: días y kg que cambian a la vista; lo hecho intacto");
 
+// 4b) AT10 · exportar la semana del 4 al 10 de enero: markdown y JSON desde /training
+const zone = `ZonaE2E${stamp}`;
+const zr = await p.request.post(B + "/api/recovery/morning/zones", { data: { name: zone, side: "none", days: [1, 2, 3, 4, 5, 6, 7] } });
+need(zr.ok(), `no se creó la zona (${zr.status()})`);
+const zoneId = ((await zr.json()) as { id: string }).id;
+const tech = psql(`select id from "TrainingSession" where "userId"='${myId}' and date='2027-01-06'`);
+psql(`update "TrainingSession" set status='COMPLETED', "sessionRpe"=6, "durationSec"=4200 where id='${tech}'`);
+psql(`insert into "TechnicalSession"(id,"sessionId",event,"quickCounts") values ('e2e-wk-${stamp}','${tech}','JAVELIN','{"FULL":20,"WARMUP":6}')`);
+const pr = await p.request.post(B + `/api/training/sessions/${tech}/pain`, { data: { moment: "DURING", zones: { [zoneId]: 4 } } });
+need(pr.ok(), `no se guardó el dolor (${pr.status()})`);
+await p.goto(B + "/training", { waitUntil: "load" });
+await p.getByText("Exportar la semana").click();
+await p.getByLabel("Cualquier día de la semana").fill("2027-01-06");
+const grab = async (testId: string) => {
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.getByTestId(testId).click()]);
+  return { name: dl.suggestedFilename(), text: readFileSync((await dl.path())!, "utf8") };
+};
+errors.push(...(await a11y(p, "exportar la semana (/training)", WCAG22)));
+const smallWk = await smallTargets(p, "details");
+need(!smallWk.length, `controles < 44 px en «Exportar la semana»: ${smallWk.join(", ")}`);
+const md = await grab("week-export-md");
+writeFileSync(`${process.env.SHOTS_DIR ?? "/tmp"}/plan-json-semana.md`, md.text);
+need(md.name === "atlenza-semana-2027-01-04.md", `nombre del markdown: ${md.name}`);
+need(md.text.includes("# Semana del 4 al 10 de enero de 2027"), "markdown sin título de la semana");
+need(/\| Sentadilla \| 3 × 5 \| 7\d % \|/.test(md.text) && md.text.includes("## Hecho") && md.text.includes("Lanzamientos: 26 en total"), `markdown sin plan, hecho o lanzamientos:\n${md.text.slice(0, 1500)}`);
+need(md.text.includes("| Calentamiento | 6 |") && md.text.includes("sRPE: 6"), "markdown sin lanzamientos por tipo o sRPE");
+need(!md.text.includes(zone), "el markdown trae la zona sin sensitive=1");
+const js = await grab("week-export-json");
+const wj = JSON.parse(js.text) as { format: string; notice: string; parcial: unknown; registro: { salud?: unknown; plan: { perdidas: string[] } } };
+need(wj.format === "atlenza-plan" && JSON.stringify(wj.parcial) === '{"desde":"2027-01-04","hasta":"2027-01-10"}', `JSON sin formato de plan o sin parcial: ${js.text.slice(0, 300)}`);
+need(md.text.includes(wj.notice) && wj.notice.length > 20, "el pie de autoría no es el mismo en markdown y JSON");
+need(!wj.registro.salud && !js.text.includes(zone), "el JSON trae salud sin sensitive=1");
+need(wj.registro.plan.perdidas.length === 0, `pérdidas en el plan: ${wj.registro.plan.perdidas.join(" | ")}`);
+await p.getByLabel("Incluir dolor, zonas y medidas (datos de salud)").check();
+const jsH = await grab("week-export-json");
+need(jsH.text.includes(zone) && jsH.text.includes('"dolorSesion"'), "con sensitive=1 falta el dolor por zona");
+// Reimportar el JSON exportado: nada que importar y la semana 2 sigue
+const daysBefore = psql(`select string_agg(id||"updatedAt"::text, ',' order by key) from "PlanDay" where "userId"='${myId}'`);
+await openSheet(p);
+preview = await upload(p, js.name, Buffer.from(js.text));
+need(await preview.getByRole("button", { name: "Nada nuevo que importar" }).isDisabled(), "reimportar la semana exportada ofrece cambios");
+need((await p.locator('[data-status="removed"]').count()) === 0, "reimportar la semana retiraría días de otra semana");
+need(psql(`select string_agg(id||"updatedAt"::text, ',' order by key) from "PlanDay" where "userId"='${myId}'`) === daysBefore, "la vista previa tocó el plan");
+await p.screenshot({ path: `${process.env.SHOTS_DIR ?? "/tmp"}/plan-json-03-semana.png`, fullPage: true });
+log("AT10: semana en markdown y JSON, reimportable sin cambios; salud solo con sensitive=1");
+
 // 5) Otra cuenta: su vista previa no ve el plan ajeno y no puede importar en la cuenta ajena
 const o = await mk(other);
 const form = (athleteId?: string) => ({ multipart: { files: { name: "plan-v2.json", mimeType: "application/json", buffer: fixture(2) }, ...(athleteId ? { athleteId } : {}) } });
@@ -143,6 +191,10 @@ need(op.ok() && oj.mesos[0].previousVersion === null && oj.mesos[0].diff.created
 const foreign = await o.request.post(B + "/api/planning/import?commit=1", form(myId));
 need([403, 404].includes(foreign.status()), `importar en cuenta ajena debería dar 403/404 (da ${foreign.status()})`);
 need(version() === "2", "otra cuenta cambió el plan");
+const ow = await o.request.get(B + "/api/training/week/export?week=2027-01-06&format=json&sensitive=1");
+const owText = await ow.text();
+need(ow.ok() && !owText.includes("Fuerza A") && !owText.includes(zone) && JSON.parse(owText).format === "atlenza-semana", "otra cuenta ve la semana de la dueña");
+need((await o.request.get(B + `/api/training/week/export?week=2027-01-06&format=md&athleteId=${myId}`)).status() === 404, "pedir la semana de otra cuenta no da 404");
 log("otra cuenta aislada");
 
 // 6) axe, 44 px y sin desbordes con la vista previa abierta

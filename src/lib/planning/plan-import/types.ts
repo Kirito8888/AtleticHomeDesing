@@ -90,4 +90,6 @@ export type ParsedMeso = {
   variants: VariantOption[];
   defaultVariant: string | null;
   warnings: string[];
+  /** AT10 · fichero parcial (una semana exportada): solo se tocan los días con fecha en el rango; el resto se conserva. */
+  scope?: { from: string; to: string };
 };

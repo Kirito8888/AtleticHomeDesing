@@ -35,6 +35,22 @@ function fingerprint(d: {
 type StoredDay = Prisma.PlanDayGetPayload<object>;
 const storedFingerprint = (d: StoredDay) => fingerprint({ ...d, date: d.date ? toIsoDay(d.date) : null, blocks: d.content });
 
+/** AT10 · ¿El día guardado cae dentro del rango de un fichero parcial? (sin rango, todos; sin fecha, nunca). */
+function inScope(m: ParsedMeso, d: { date: Date | null }): boolean {
+  if (!m.scope) return true;
+  if (!d.date) return false;
+  const day = toIsoDay(d.date);
+  return day >= m.scope.from && day <= m.scope.to;
+}
+
+/** AT10 · semanas de un fichero parcial: sustituyen a las guardadas con el mismo número; el resto se conserva. */
+export function mergeWeeks(stored: ParsedWeek[], incoming: ParsedWeek[]): ParsedWeek[] {
+  const same = (a: ParsedWeek, b: ParsedWeek) => a.variant === b.variant && a.number === b.number;
+  const out = stored.map((w) => incoming.find((x) => same(x, w)) ?? w);
+  for (const w of incoming) if (!stored.some((x) => same(x, w))) out.push(w);
+  return out.sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+}
+
 const rowsOf = (blocks: PlanBlock[]) => blocks.flatMap((b) => (b.kind === "table" ? b.rows : []));
 
 type RmCtx = Awaited<ReturnType<typeof rmContext>>;
@@ -130,7 +146,7 @@ export async function previewPlanImport(userId: string, upload: ParsedUpload) {
         dayDiff.push({ ...base, status: "changed", rows, kgChanges: kgChanges(kgRows(old.content as PlanBlock[], rm), rows), ...(cap.before !== cap.after ? { throwCap: cap } : {}) });
       }
     }
-    const gone = stored.filter((d) => d.meso.code === m.code && !keys.has(d.key));
+    const gone = stored.filter((d) => d.meso.code === m.code && !keys.has(d.key) && inScope(m, d));
     for (const d of gone) dayDiff.push({ key: d.key, date: d.date ? toIsoDay(d.date) : null, code: d.code, title: d.title, status: "removed" });
     dayDiff.sort((x, y) => (x.date ?? "").localeCompare(y.date ?? "") || x.key.localeCompare(y.key));
     const rows = m.days.flatMap((d) => rowsOf(d.blocks));
@@ -207,17 +223,19 @@ async function importMeso(tx: Tx, userId: string, m: ParsedMeso) {
     ? await tx.trainingCycle.update({ where: { id: prevCycle.id }, data: cycleData })
     : await tx.trainingCycle.create({ data: { userId, ...cycleData } });
 
+  // AT10 · un fichero parcial (semana exportada) conserva las semanas, versiones A/B y opción del bloque guardado
+  const partial = Boolean(m.scope && prev);
   const leaves = m.variants.map((v) => v.code);
-  const variant = prev?.variant && leaves.includes(prev.variant) ? prev.variant : m.defaultVariant;
+  const variant = partial ? prev!.variant : prev?.variant && leaves.includes(prev.variant) ? prev.variant : m.defaultVariant;
   const mesoData = {
     name: m.name,
     startDate: start,
     endDate: end,
     version: m.version,
-    intro: m.intro as Prisma.InputJsonValue,
-    annexes: m.annexes as Prisma.InputJsonValue,
-    weeks: m.weeks as Prisma.InputJsonValue,
-    variants: m.variants as Prisma.InputJsonValue,
+    intro: (partial && !m.intro.length ? (prev!.intro ?? []) : m.intro) as Prisma.InputJsonValue,
+    annexes: (partial && !m.annexes.length ? (prev!.annexes ?? []) : m.annexes) as Prisma.InputJsonValue,
+    weeks: (partial ? mergeWeeks((prev!.weeks ?? []) as ParsedWeek[], m.weeks) : m.weeks) as Prisma.InputJsonValue,
+    variants: (partial ? (prev!.variants ?? []) : m.variants) as Prisma.InputJsonValue,
     variant,
     cycleId: cycle.id,
   };
@@ -228,7 +246,7 @@ async function importMeso(tx: Tx, userId: string, m: ParsedMeso) {
   // Días: alta o actualización por clave; los que ya no están en el PDF se retiran.
   const existing = await tx.planDay.findMany({ where: { mesoId: meso.id } });
   const keys = new Set(m.days.map((d) => d.key));
-  const gone = existing.filter((d) => !keys.has(d.key));
+  const gone = existing.filter((d) => !keys.has(d.key) && inScope(m, d));
   let removedSessions = 0;
   for (const d of gone) removedSessions += await detach(tx, userId, d);
   if (gone.length) await tx.planDay.deleteMany({ where: { id: { in: gone.map((d) => d.id) } } });
