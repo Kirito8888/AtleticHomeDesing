@@ -78,6 +78,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
       /^src\/lib\/rules\/alerts-service\.ts$/,
       /^src\/lib\/today\/athlete-service\.ts$/, // AT8: «Hoy» de la dueña
       /^src\/lib\/training\/week-export-service\.ts$/, // AT10: exportar la semana, solo la dueña y solo con sensitive=1
+      /^src\/lib\/planning\/compete-service\.ts$/, // AT11: condiciones para competir (dolor de zona), solo la dueña
       /^src\/lib\/account\/(service|export-modules)\.ts$/,
       /^src\/generated\/prisma\//,
       /^src\/app\/api\/recovery\/morning\//,
@@ -90,6 +91,22 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(bad).toEqual([]);
     // `rules-service` lo importa la IA: no puede leer la mañana (los avisos que la usan viven en `alerts-service`)
     expect(readFileSync("src/lib/rules/rules-service.ts", "utf8")).not.toMatch(/morning|alerts-service/);
+  });
+
+  it("v3.9 AT11: las condiciones para competir (salud) solo las leen «Hoy», la cuenta atrás y «Mis reglas» de la dueña; la IA no", () => {
+    const read = () => 'import { nextCompeteStatus } from "@/lib/planning/compete-service";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/planning/compete-service"]);
+    const ALLOWED = [
+      /^src\/lib\/planning\/compete-service\.ts$/,
+      /^src\/app\/\(app\)\/\(home\)\/page\.tsx$/,
+      /^src\/app\/\(app\)\/planning\/competition\/\[id\]\/page\.tsx$/,
+      /^src\/app\/\(app\)\/settings\/reglas\/page\.tsx$/,
+      /^src\/components\/planning\/compete-status\.tsx$/, // solo el tipo
+    ];
+    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /planning\/compete-service/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+    // el evaluador es puro: no lee nada
+    expect(readFileSync("src/lib/planning/competition.ts", "utf8")).not.toMatch(/from\s+["'][^"']*(prisma|server-only|recovery\/)/);
   });
 
   it("pilla un import de lib/recovery/body-measures (v3.8 AT7a: medidas y fotos del domingo cifradas, sin IA)", () => {

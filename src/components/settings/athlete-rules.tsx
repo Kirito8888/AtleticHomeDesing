@@ -27,8 +27,10 @@ type Preview = {
 const titleOf = (kind: string) => (kind in RULE_KINDS ? RULE_KINDS[kind as RuleKind].title : kind);
 
 /** v3.8 AT5 · opciones que pone la página: las zonas y síntomas propios (nombres descifrados en el servidor). */
-export type DynamicOptions = { zones: { value: string; label: string }[]; symptoms: { value: string; label: string }[] };
-const optionsOf = (f: Extract<ParamField, { type: "enum" }>, dyn: DynamicOptions) => (f.dynamic ? dyn[f.dynamic] : f.options);
+type Opt = { value: string; label: string };
+/** v3.9 AT11 · y las competiciones próximas («Todas las próximas» incluida) y las lesiones con vuelta por fases. */
+export type DynamicOptions = { zones: Opt[]; symptoms: Opt[]; competitions?: Opt[]; injuries?: Opt[] };
+const optionsOf = (f: Extract<ParamField, { type: "enum" }>, dyn: DynamicOptions) => (f.dynamic ? (dyn[f.dynamic] ?? []) : f.options);
 
 /** Resumen en texto de los parámetros (sin inventar nada: solo lo guardado). */
 function summary(r: Rule, dyn: DynamicOptions) {

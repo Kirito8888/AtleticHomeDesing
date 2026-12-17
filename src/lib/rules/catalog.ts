@@ -47,6 +47,9 @@ export const RIR_DIRECTION_LABEL: Record<(typeof RIR_DIRECTIONS)[number], string
 
 const label = z.string().trim().min(1).max(40).optional();
 const int010 = z.number().int().min(0).max(10);
+/** v3.9 AT11 · a qué competición se aplica una condición: «all» o `ev:<id>` / `ses:<id>`. */
+const competitionRef = z.string().regex(/^(all|(ev|ses):[a-zA-Z0-9_-]{1,40})$/);
+export const COMPETE_KINDS = ["compete-pain", "compete-phase", "compete-criteria"] as const;
 
 export const RULE_KINDS = {
   "pain-check": {
@@ -160,6 +163,25 @@ export const RULE_KINDS = {
     title: "RIR real distinto del pedido en varias sesiones seguidas (propone kg para la próxima)",
     scope: "load",
     params: z.object({ rir: z.number().min(0.5).max(5), sessions: z.number().int().min(1).max(10), direction: z.enum(RIR_DIRECTIONS) }).strict(),
+  },
+  // v3.9 AT11 · condiciones para competir: no emiten aviso; dan el estado «puedes / no todavía / falta dato» de una
+  // competición (`competeStatus`, `lib/planning/competition.ts`). Salud (art. 9): ámbito `pain`, como la vuelta de AT2.
+  // `competition` = «all» (todas las próximas) o la clave de una (`ev:<id>` del calendario, `ses:<id>` de una sesión
+  // planificada de competición). Nunca bloquean: solo avisan.
+  "compete-pain": {
+    title: "Para competir: dolor de una zona en los días previos",
+    scope: "pain",
+    params: z.object({ competition: competitionRef, zone: z.string().min(1).max(40), max: int010, days: z.number().int().min(1).max(30), label }).strict(),
+  },
+  "compete-phase": {
+    title: "Para competir: fase de la vuelta tras lesión alcanzada",
+    scope: "pain",
+    params: z.object({ competition: competitionRef, injury: z.string().min(1).max(40), phase: z.number().int().min(1).max(8), days: z.number().int().min(1).max(60) }).strict(),
+  },
+  "compete-criteria": {
+    title: "Para competir: criterios de una fase de la vuelta marcados",
+    scope: "pain",
+    params: z.object({ competition: competitionRef, injury: z.string().min(1).max(40), phase: z.number().int().min(1).max(8) }).strict(),
   },
   // v3.8 AT7b · no emite aviso: propone un BORRADOR de cambio de kcal (`lib/nutrition/measure-adjust.ts`) que solo cambia con «Aceptar»
   "measure-adjust": {
