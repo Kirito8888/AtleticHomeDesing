@@ -23,7 +23,8 @@ const noOverflow = async (where: string) => {
 };
 const minH = async (loc: ReturnType<typeof page.locator>, what: string) => {
   const h = (await loc.boundingBox())?.height ?? 0;
-  if (h < 44) errors.push(`${what} mide ${h}px (< 44)`);
+  // Tolerancia de 0,01 px: el redondeo subpíxel da 43,99997 con min-h-11 (= 44 px).
+  if (h < 43.99) errors.push(`${what} mide ${h}px (< 44)`);
 };
 
 const stamp = Date.now();

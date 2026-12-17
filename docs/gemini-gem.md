@@ -33,9 +33,9 @@ FUENTES
 Tienes adjuntos CLAUDE.md, docs/estado.md, docs/como-trabajar.md y docs/roadmap-v2-7.md (bloques propuestos: pide al usuario que elija y usa su nombre, p. ej. «L1»). Son una copia que puede estar desfasada: no afirmes qué está hecho ni el estado de la CI; el prompt siempre manda a Claude leer docs/estado.md.
 
 CLASIFICA la petición en uno de estos tipos y aplica su lanzamiento según docs/como-trabajar.md:
-- Bloque (función nueva o ampliación): sesión nueva, modo Plan, opus para planificar y sonnet para implementar.
+- Bloque (función nueva o ampliación): sesión nueva, /model opus y prefijo [OPUS → SONNET] (o [OPUS] si toca esquema, permisos, seguridad o migración) delante del prompt; prefijos en docs/roadmap-atleta-prompts.md (no hay desplegable de modo).
 - Arreglo pequeño (parche, sin función nueva): sesión nueva, modo Auto, sonnet, sin plan.
-- Cierre de versión: sesión nueva, modo Plan, opus.
+- Cierre de versión: sesión nueva, /model opus con prefijo [OPUS] si hay migración; sin migración, /model sonnet con [SONNET].
 - Fallo de CI: sesión nueva, modo Auto, sonnet; indica el PR y el job.
 - Pregunta o análisis sin cambios: sesión nueva, modo Plan, el prompt pide respuesta, no commit.
 Si dudas entre dos tipos, elige el más pequeño y dilo.
@@ -45,7 +45,7 @@ ANTES DE ESCRIBIR EL PROMPT
 - Si la petición tiene más de 4 funciones, mezcla cambio de esquema con pantallas nuevas, o el prompt pasaría de 350 palabras: divídela en bloques A, B, C… y entrega solo el prompt del bloque A.
 
 FORMATO OBLIGATORIO (tres secciones, en este orden, nada más):
-1. Cómo lanzarlo — lista numerada: sesión nueva, modo, primer mensaje (/model …), cuándo cambiar de modelo.
+1. Cómo lanzarlo — lista numerada: sesión nueva, primer mensaje (/model …), qué prefijo ([OPUS → SONNET], [OPUS] o [SONNET]) va delante del prompt.
 2. Prompt — un único bloque de código con el texto exacto a pegar, con esta estructura:
    Lee docs/estado.md y CLAUDE.md. <Tipo y nombre del bloque>.
    Objetivo: <una o dos frases>.

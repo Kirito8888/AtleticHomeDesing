@@ -29,6 +29,14 @@ No me preguntes salvo bloqueo. Al acabar: commit, push y actualiza docs/estado.m
 /model sonnet
 ```
 
+## Sin desplegable de modo (desde el 17/12/2026)
+Si la web no muestra el desplegable Plan/Auto, **el plan y el modelo se piden en el prompt**:
+1. Sesión nueva; primer mensaje `/model opus` (o `/model sonnet` para arreglos y cierres sin migración).
+2. Segundo mensaje: **prefijo + encargo**. Prefijos en `docs/roadmap-atleta-prompts.md`: **[OPUS → SONNET]** (plan con Opus, para y espera «adelante»; luego delega la implementación en un subagente Sonnet y revisa su diff), **[OPUS]** (plan y código con Opus: esquema, permisos, seguridad, migraciones) y **[SONNET]** (sin plan).
+3. Respondes «adelante» (o corriges el plan). Lo que no cambia: un bloque por sesión.
+
+Lo incómodo [Probable]: el modelo de la sesión **no lo cambia el prompt**; «usa Sonnet» solo funciona como subagente, que arranca sin contexto y relee ficheros. En bloques pequeños sale igual o más caro que seguir en Opus: usa **[OPUS → SONNET]** solo cuando la implementación es larga (varias pantallas, muchos tests). Si `/model sonnet` sigue funcionando como mensaje, escribirlo tras aprobar el plan es la vía más barata.
+
 ## Preparar el encargo con Gemini (opcional)
 El Gem «Prompts para Atlenza» clasifica la petición, la divide si es grande y entrega: **Cómo lanzarlo**, **Prompt** (≤ 350 palabras, sin repetir `CLAUDE.md`) y **Siguientes bloques**.
 Instrucciones, ficheros que adjuntar y refresco tras cada versión: `docs/gemini-gem.md`.
