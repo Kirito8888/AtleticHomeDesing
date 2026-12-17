@@ -20,7 +20,7 @@ const rule = (target: Target, name: RegExp, unit: string, rank = 0): Rule => ({ 
 
 const RULES: Rule[] = [
   rule("kcal", /^energy, regulation eu no 1169\/2011$/, "kcal", 0),
-  rule("kcal", /^energy, n x jones factor, with fibres$/, "kcal", 1),
+  rule("kcal", /^energy, n x jones'? factor, with fibres$/, "kcal", 1),
   rule("protein", /^protein$/, "g", 0),
   rule("protein", /^protein, crude, n x 6\.25$/, "g", 1),
   rule("carbs", /^carbohydrate$/, "g"),
@@ -55,7 +55,7 @@ const RULES: Rule[] = [
   rule("niacin", /^vitamin b3 or niacin$/, "mg"),
   rule("pantothenicAcid", /^vitamin b5 or pantothenic acid$/, "mg"),
   rule("vitaminB6", /^vitamin b6$/, "mg"),
-  rule("folate", /^vitamin b9 or folate$/, "µg"),
+  rule("folate", /^vitamin b9 or (total )?folates?$/, "µg"),
   rule("vitaminB12", /^vitamin b12$/, "µg"),
 ];
 
