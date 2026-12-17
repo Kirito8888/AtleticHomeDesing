@@ -4,7 +4,7 @@ import { RouteError } from "@/components/route-error";
 import "./globals.css";
 
 /** Último recurso: falla el layout raíz. Define su propio documento (en español) y reutiliza el límite común. */
-export default function GlobalError(props: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError(props: { error: Error & { digest?: string }; retry: () => void }) {
   return (
     <html lang="es">
       <body className="flex min-h-full flex-col">

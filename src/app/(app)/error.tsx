@@ -2,6 +2,6 @@
 
 import { RouteError } from "@/components/route-error";
 
-export default function AppError(props: { error: Error & { digest?: string }; reset: () => void }) {
+export default function AppError(props: { error: Error & { digest?: string }; retry: () => void }) {
   return <RouteError where="Esta página" {...props} />;
 }

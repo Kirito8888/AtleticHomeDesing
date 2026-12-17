@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { RouteError } from "./route-error";
 
-const html = (error: Error) => renderToStaticMarkup(createElement(RouteError, { where: "Esta página", error, reset: () => {} }));
+const html = (error: Error) => renderToStaticMarkup(createElement(RouteError, { where: "Esta página", error, retry: () => {} }));
 
 describe("RouteError", () => {
   it("error genérico: en español, con código y «Reintentar»", () => {
