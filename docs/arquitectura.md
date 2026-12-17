@@ -95,7 +95,7 @@ Reimportar respeta lo ya hecho. Detalle en `manual_backend.md` § 3.1b.
 
 ```mermaid
 flowchart LR
-  R[Petición] --> PX["src/proxy.ts<br/>sesión + CSP con nonce<br/>(no cubre /api)"]
+  R[Petición] --> PX["src/proxy.ts<br/>firma del token + CSP con nonce<br/>(sin BD; no cubre /api)"]
   PX --> PGS["Página: pageUser()"]
   R --> RT["API: route() en lib/api.ts<br/>Origin · reqId · errores · métricas"]
   RT --> RU["requireUser()<br/>401 · términos vigentes (403)"]
@@ -105,7 +105,7 @@ flowchart LR
   RA --> SV["Servicio con acceso a BD"]
 ```
 
-- **Sesión.** JWT de 7 días (`src/auth.ts`). El callback `jwt` relee al usuario y devuelve `null` si cambió `sessionVersion` o está suspendido o borrado: así se revocan los tokens ya emitidos. `proxy.ts` deja públicas solo `/login`, `/register`, `/reset`, `/offline` y `/legal`; **las rutas `/api` se protegen a sí mismas** (`route()` + `requireUser()`).
+- **Sesión.** JWT de 7 días (`src/auth.ts`). El callback `jwt` relee al usuario y devuelve `null` si cambió `sessionVersion` o está suspendido o borrado: así se revocan los tokens ya emitidos. Esa comprobación la hacen `currentSession` (layout de `(app)` con `pageUser`, páginas) y `requireUser` (API). **Desde AT13b (v3.10) el proxy no consulta la BD**: usa `src/auth-proxy.ts` (misma configuración, `auth.config.ts`), que solo verifica la firma y la caducidad, para que el prefetch de enlaces no lea `User` en cada petición; un token revocado pasa el proxy y el layout lo manda a `/login`. `proxy.ts` deja públicas solo `/login`, `/register`, `/reset`, `/offline` y `/legal`; «con sesión no se ve /login» lo decide el layout de `(auth)` con la comprobación completa (en el proxy haría un bucle con un token revocado). **Las rutas `/api` se protegen a sí mismas** (`route()` + `requireUser()`). Vigilado por `src/test/proxy-auth.test.ts` y `e2e:sesion`.
 - **Roles:** `ATHLETE`, `COACH`, `ADMIN`. El ADMIN global **no** tiene atajo a los datos de nadie: pasa por el mismo vínculo, ámbito y art. 18.
 - **Vínculo y ámbitos.**
   - `CoachAthlete` (entrenadora ↔ atleta): `status` PENDING/ACTIVE/REVOKED, `canPlan` y `scopes: CoachScope[]`.

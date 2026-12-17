@@ -1,6 +1,8 @@
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { rateLimitPersistent } from "@/lib/rate-limit-db";
 import NextAuth, { CredentialsSignin } from "next-auth";
+
+import { authBase } from "./auth.config";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 
@@ -55,11 +57,8 @@ class AccountSuspended extends CredentialsSignin {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  // Credenciales → las sesiones deben ser JWT (Auth.js no persiste sesiones de credenciales).
-  // 7 días, renovándose con el uso (updateAge por defecto: 24 h).
-  session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
-  pages: { signIn: "/login" },
-  trustHost: true,
+  // Sesión JWT de 7 días, página de acceso y host: comunes con el proxy (`auth.config.ts`)
+  ...authBase,
   // Un login fallido no es un error del servidor: authorize() ya escribe una línea con la IP
   // (la que lee fail2ban); aquí se silencia la traza que Auth.js añadiría.
   logger: {
