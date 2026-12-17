@@ -22,6 +22,7 @@ Antes de vitest/E2E en un contenedor nuevo: `npm install` (el hook no siempre tr
 | Foto de la BD antes de cambiar el esquema | `sh scripts/dev/snapshot.sh` (o `--before <migración> […]` en bloques posteriores al A) |
 | Migración de la versión (una por versión) | `sh scripts/dev/regen-mig.sh <AAAAMMDDhhmmss_v2_0_features>` |
 | Probar la migración sobre copia | `sh scripts/dev/test-migration.sh` |
+| Medir rendimiento (AT12: «Hoy», `/training`, `/recovery`, `/nutrition`; dos pasadas) | `npm run -s build && sh scripts/dev/perf.sh --out docs/rendimiento-v3-10.md` |
 | Diagnóstico del servidor (solo lectura; menú o `--all/--env/--web/--ops`) | `bash scripts/ops/doctor.sh` |
 | Licencias | `node scripts/third-party-notices.mjs --check` |
 | Contraste de tokens (claro, oscuro, `.hc`; lo pasa la CI) | `npm run a11y:contrast` (`-- --all` lista todos los pares) |
