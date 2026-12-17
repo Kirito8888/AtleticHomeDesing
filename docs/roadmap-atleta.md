@@ -71,7 +71,7 @@
   con `snapshot.sh --before …` + `test-migration.sh`. **Una migración ya desplegada en el servidor no se amplía nunca**
   (lección de v3.6.1/v3.6.2): antes de regenerar, preguntar a la usuaria si desplegó a mitad de versión; si sí, lo que
   falta va en una migración nueva con `IF NOT EXISTS`.
-- **Congelado hasta cerrar v3.9** (si se aprueba la Puerta 0.1): funciones nuevas de Finanzas, Estudio, Clubes, Nutrición
+- **Congelado hasta cerrar v3.9 — terminado el 17/12/2026 con el cierre de v3.9** (Puerta 0.1): funciones nuevas de Finanzas, Estudio, Clubes, Nutrición
   profesional y E4–E10. Arreglos y seguridad sí. **E11 sigue siendo obligatorio antes de cargar fichas reales.**
 
 ## Puerta 0 · decisiones de la usuaria (antes de AT1)
@@ -218,7 +218,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Evaluador puro con casos sintéticos; sin datos = «falta dato», nunca «puedes»; E2E nueva `e2e:competir` |
   | Terminado = | Con una competición sintética y una condición de dolor, el estado cambia de «no todavía» a «puedes» al anotar el control que la cumple |
 
-- [ ] **Cierre v3.9.** Como los anteriores; **fin del congelado** (Puerta 0.1): anotar en `docs/estado.md` y en `docs/roadmap-entrenadora.md` que E4–E10 vuelven a la cola.
+- [x] **Cierre v3.9 (17/12/2026, propuesta 3.9.0, sin migración).** Como los anteriores; **fin del congelado** (Puerta 0.1) anotado en `docs/estado.md` y en `docs/roadmap-entrenadora.md`: E4–E10 vuelven a la cola; E11 sigue antes de fichas reales. Guía `docs/migracion-v3-8-a-v3-9.md`.
 
 ### v3.10 · Rendimiento y deuda (sin migración)
 

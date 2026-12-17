@@ -1,8 +1,17 @@
 # Prompts · Seguimiento del atleta (AT1–AT14, v3.7–v3.10)
 
-Cómo lanzarlos: sesión nueva → modo Plan → `/model opus` → pegar el prompt → aprobar el plan → `/model sonnet` y modo Auto
-(salvo AT1a, AT3, AT5, AT7a y AT9, que se quedan en Opus de principio a fin: esquema y permisos). Un bloque por sesión
-(`docs/como-trabajar.md`). **Antes de AT1a: la usuaria resuelve la Puerta 0 de `docs/roadmap-atleta.md`.**
+Cómo lanzarlos (desde el 17/12/2026 **sin desplegable de modo**: el plan y el modelo se piden en el propio prompt;
+ver `docs/como-trabajar.md` § «Sin desplegable de modo»): sesión nueva con Opus (`/model opus` como primer mensaje) →
+pegar **el prefijo de su línea «Lanzar»** seguido del prompt → Claude propone el plan y se para → respondes «adelante» →
+según el prefijo sigue Opus o delega la implementación en un subagente Sonnet. Un bloque por sesión.
+(Histórico: AT1a, AT3, AT5, AT7a y AT9 se hicieron en Opus de principio a fin: esquema y permisos.)
+**Antes de AT1a: la usuaria resuelve la Puerta 0 de `docs/roadmap-atleta.md`.**
+
+Prefijos (se pegan delante del prompt, en el mismo mensaje):
+- **[OPUS → SONNET]** `Fase 1: propón un plan corto (ficheros, pasos, riesgos) y para; no edites nada hasta que responda «adelante». Fase 2: al aprobarlo, delega la implementación en un subagente con model sonnet pasándole el plan aprobado y las reglas de CLAUDE.md; tú revisas su diff, corres la verificación y haces commit y push. Si el subagente falla dos veces o surge una decisión de esquema, permisos o seguridad, sigue tú.`
+- **[OPUS]** `Fase 1: propón un plan corto (ficheros, pasos, riesgos) y para; no edites nada hasta que responda «adelante». Fase 2: impleméntalo tú, sin subagentes.`
+- **[SONNET]** (sesión con `/model sonnet`, sin plan) `Hazlo directamente, sin plan previo; si encuentras una decisión de esquema, permisos o seguridad, para y pregúntame.`
+
 Todos dan por hecho: verificación proporcional de `CLAUDE.md` (typecheck, lint, tests de lo tocado y la E2E del bloque),
 commit con el autor de `CLAUDE.md` y push, y al acabar «actualiza estado.md, CLAUDE.md y como-trabajar.md si les afecta, y
 marca la casilla del bloque en docs/roadmap-atleta.md». Reglas que valen siempre: repo público (ni cifras personales, ni
@@ -107,21 +116,25 @@ Lee docs/estado.md, CLAUDE.md y docs/roadmap-atleta.md. Cierre de la v3.9 (AT9, 
 ## v3.10 · Rendimiento y deuda
 
 ### AT12 · Medir rendimiento
+Lanzar: **[OPUS → SONNET]** (el plan decide qué y cómo medir; el script y el informe son implementación).
 ```
 Lee docs/estado.md, CLAUDE.md, docs/ttfb-v2-4.md y docs/roadmap-atleta.md (Bloque AT12). Haz el Bloque AT12: SOLO medir, sin optimizar ni migración. Script reproducible en scripts/dev/ que mide TTFB y tiempo de carga de «Hoy», /training, /recovery y /nutrition a 390 px, consultas de Prisma por página y tamaño de JS por ruta; córrelo dos veces (resultados estables ± 10 %). Informe docs/rendimiento-v3-10.md con tabla de cifras y los 5 peores puntos con su causa probable ([Seguro]/[Probable]/[Suponiendo]). Datos sintéticos. Terminado = tabla con cifras medidas y los 5 peores con su causa. No me preguntes salvo bloqueo.
 ```
 
 ### AT13 · Optimizar solo lo medido
+Lanzar: **[OPUS → SONNET]** (si el plan pide un índice = migración: Opus para, pregunta y lo hace él).
 ```
 Lee docs/estado.md, CLAUDE.md y docs/rendimiento-v3-10.md. Haz el Bloque AT13: ataca únicamente los puntos del informe de AT12 (índices, N+1, select, carga diferida) y vuelve a medir con el mismo script. Cada cambio con su antes/después en docs/rendimiento-v3-10.md; lo que no mejora se revierte. Si hace falta un índice, para y pregúntame: sería una migración aparte y nunca se amplía una ya desplegada. Terminado = mejora medida en los puntos tocados, sin regresiones en las E2E de esas páginas. No me preguntes salvo bloqueo.
 ```
 
 ### AT14 · Deuda
+Lanzar: **[OPUS → SONNET]** (la convención de migraciones y su test los diseña Opus en el plan; el resto, Sonnet).
 ```
 Lee docs/estado.md, CLAUDE.md, docs/arquitectura.md y docs/roadmap-atleta.md (Bloque AT14). Haz el Bloque AT14, sin migración. 1) scripts/dev/e2e.sh con grupos por versión (v3.7, v3.8, v3.9) además de all. 2) npm audit: la CI ya corre npm audit --omit=dev --audit-level=high (.github/workflows/ci.yml); documenta la política y la decisión sobre el moderado pendiente (fast-xml-parser) sin cambiar dependencias salvo que yo lo apruebe. 3) Convención de migraciones en docs/arquitectura.md (nombre, una por versión, nunca ampliar una desplegada, IF NOT EXISTS, prueba con BD vacía) y un test que falle si una migración cerrada cambia. 4) Tests de PDF sin Chromium: separa el HTML de la impresión (pdf-render, study-manual, informe de nutrición) y pruébalo sin navegador; el render real queda en E2E. Terminado = npx vitest run pasa en un contenedor sin CHROMIUM_PATH y la convención está escrita y vigilada por un test. No me preguntes salvo bloqueo.
 ```
 
 ### Cierre de v3.10
+Lanzar: **[SONNET]** (sin migración ni esquema; si `e2e.sh all` falla por diseño, `/model opus`).
 ```
 Lee docs/estado.md, CLAUDE.md y docs/roadmap-atleta.md. Cierre de la v3.10 (AT12–AT14, sin migración): e2e.sh all, Semgrep, licencias, contraste, CHANGELOG, guía, docs/migracion-v3-9-a-v3-10.md, doctor.sh al día. PR en borrador. Número: propón 3.10.0 [Suponiendo]. No me preguntes salvo bloqueo.
 ```

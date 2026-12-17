@@ -214,6 +214,12 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.9
+
+- **Plan en JSON:** además de PDF y Word, puedes subir el plan como fichero JSON (`atlenza-plan` v1, formato en `docs/formato-plan-json.md`) por la misma pantalla de importar. Verás la vista previa con los días que cambian y los kg que suben o bajan con tu RM actual antes de aceptar; un fichero con errores no se importa y cada error dice en qué campo está. Lo ya hecho nunca se toca.
+- **Exportar la semana** (Entreno → «Exportar la semana»): elige un día de la semana y descárgala en markdown (legible) o en JSON (se puede volver a importar como plan). Dolor, sensaciones, control de la mañana y medidas solo salen si marcas «incluir datos de salud».
+- **Condiciones para competir:** con reglas `compete-pain`, `compete-phase` o `compete-criteria` (Ajustes → «Mis reglas», sin valores por defecto) ves en «Hoy» y en la cuenta atrás si «Puedes», «No todavía» o «Falta dato», con el motivo. Sin datos nunca dice «Puedes». Solo avisa: nunca te impide competir.
+
 ## Novedades de la v3.8
 
 - **Control de la mañana** (Recuperación → «Mañana»): defines tus propias zonas y síntomas (máx. 20) y eliges qué días se pregunta cada uno; ninguno viene preseleccionado. Dolor 0-10 por zona, síntomas sí/no y VFC por varias lecturas (se guarda la media como rMSSD). Funciona sin red. Todo va cifrado y solo lo ves tú; tu entrenador/a solo con el permiso de recuperación.

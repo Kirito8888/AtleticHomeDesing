@@ -2,6 +2,22 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.9.0 — Seguimiento del atleta III: plan, exportación y competiciones (17/12/2026)
+
+Agrupa los bloques AT9, AT10 y AT11. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`; guía en `docs/migracion-v3-8-a-v3-9.md`).
+
+**Funciones**
+- **Plan en JSON (AT9):** formato versionado `atlenza-plan` v1 (`docs/formato-plan-json.md`) por el mismo camino que PDF y Word: vista previa con días cambiados, kg antes → después con la RM actual y versión; claves desconocidas o campos inválidos rechazan el fichero con la ruta del campo; lo hecho nunca se toca.
+- **Exportar la semana (AT10):** `GET /api/training/week/export` en markdown o JSON (`atlenza-plan` v1 parcial + registro, reimportable sin pérdidas en lo planificado); salud solo con `sensitive=1`; aviso de autoría en los dos formatos.
+- **Condiciones para competir (AT11):** reglas `compete-pain`, `compete-phase` y `compete-criteria` (sin valores por defecto) → «Puedes / No todavía / Falta dato» en «Hoy» y en la cuenta atrás; nunca bloquea.
+
+**Otros**
+- Importación de CIQUAL 2025: ya no confunde `alim_grp` con `alim` y reconoce los nombres de energía (Jones) y folatos.
+- **Fin del congelado (Puerta 0.1):** E4–E10 de la Suite de entrenadora vuelven a la cola; E11 sigue antes de cargar fichas reales.
+- `TERMS_VERSION` sin cambios (`2026-12-14`): no cambia el tratamiento de datos.
+- `e2e.sh all` incluye `e2e:plan-json` y `e2e:competir`.
+- **Pendiente:** el texto legal sigue provisional.
+
 ## v3.8.0 — Seguimiento del atleta II: controles diarios (14/12/2026)
 
 Agrupa los bloques AT5, AT6, AT7a, AT7b y AT8. **Con migración aditiva:** `20280301080000_v3_8_features` (`BodyZone`, `MorningSymptom`, `MorningCheck`, `SessionPain`, `ProgressPhoto`, `TrainingSession.closedAt`, `BodyMeasure.sealed`; guía en `docs/migracion-v3-7-a-v3-8.md`).
