@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { ApiError, parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { dateOnly, isoDate } from "@/lib/dates";
+import { dateOnly } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 
 /** v1.7 · Marcar (o desmarcar) la toma de un día. Sin dosis: solo «tomado». */

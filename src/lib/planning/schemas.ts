@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 export const cycleSchema = z
   .object({

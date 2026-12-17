@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { ApiError, parseBody, parseQuery, route } from "@/lib/api";
 import { requireUser, resolveAthleteId } from "@/lib/auth/session";
-import { addDays, dateOnly, isoDate, today, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, today, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { deleteMorning, listMorning, listSymptoms, listZones, morningView, saveMorning } from "@/lib/recovery/morning-service";
 
 /**

@@ -6,9 +6,10 @@ import { ApiError } from "@/lib/api";
 import { localDay } from "@/lib/dates";
 import { fastingEligibility, fastPatchSchema, fastProblem, fastStartSchema, fastStatus, FASTING_MINOR_TEXT, FASTING_NO_BIRTH_TEXT, overlaps, type FastingEligibility, scheduleSchema } from "@/lib/nutrition/fasting";
 import { prisma } from "@/lib/prisma";
+import { profileBasics } from "@/lib/profile/basics";
 
 export async function fastingAccess(userId: string, now = new Date()): Promise<FastingEligibility> {
-  const p = await prisma.athleteProfile.findUnique({ where: { userId }, select: { birthDate: true } });
+  const p = await profileBasics(userId);
   return fastingEligibility(p?.birthDate ? p.birthDate.toISOString().slice(0, 10) : null, localDay(now));
 }
 

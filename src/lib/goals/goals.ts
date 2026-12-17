@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { formatEur } from "@/lib/format";
 
 export const GOAL_KINDS = ["MARK", "TEST", "HABIT", "BUDGET", "CUSTOM"] as const;

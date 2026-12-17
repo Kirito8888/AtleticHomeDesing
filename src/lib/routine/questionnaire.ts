@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 import { AVOID, BODY_AREAS, EQUIPMENT, type Location, LOCATIONS, MINUTES } from "@/lib/ai-plan/options";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 const options = <const T extends string>(o: Record<T, string>) => o;
 const keys = <T extends Record<string, string>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];

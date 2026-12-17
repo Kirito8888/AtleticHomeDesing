@@ -1,7 +1,7 @@
 // v1.6 · Viajes de competición (presupuesto por partidas y reembolso) y plazos con aviso. Puro (sin BD).
 import { z } from "zod";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 export const TRIP_PARTS = { transport: "Transporte", lodging: "Alojamiento", entry: "Inscripción", food: "Comida", other: "Otros" } as const;
 export type TripPart = keyof typeof TRIP_PARTS;

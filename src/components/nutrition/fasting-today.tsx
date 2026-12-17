@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client-api";
 import { formatTime as hm } from "@/lib/format";
-import { formatElapsed } from "@/lib/nutrition/fasting";
+import { formatElapsed } from "@/lib/nutrition/fasting-format";
 
 type Status = { state: "ACTIVE"; startAt: string | Date; targetMinutes: number; elapsedMin: number; plannedEndAt: string | Date; reached: boolean } | { state: "PLANNED"; startAt: string | Date; targetMinutes: number; plannedEndAt: string | Date; started: boolean };
 

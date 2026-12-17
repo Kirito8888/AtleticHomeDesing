@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
@@ -14,6 +15,12 @@ import { buildRulesFile, diffRules, parseRulesFile, RULES_FILE_MAX_CHARS } from 
 
 /** Reglas activas y válidas de varias personas (una consulta). Las inválidas o de un tipo desconocido se ignoran. */
 export async function activeRulesMany(userIds: string[]): Promise<Map<string, ActiveRule[]>> {
+  // AT13 · una sola persona: la lectura se comparte en la petición (avisos, tope semanal, competir… en «Hoy»)
+  if (userIds.length === 1) return new Map([[userIds[0], await activeRules(userIds[0])]]);
+  return readActiveRules(userIds);
+}
+
+async function readActiveRules(userIds: string[]): Promise<Map<string, ActiveRule[]>> {
   const out = new Map<string, ActiveRule[]>(userIds.map((id) => [id, []]));
   if (!userIds.length) return out;
   const rows = await prisma.athleteRule.findMany({ where: { userId: { in: userIds }, enabled: true }, orderBy: { createdAt: "asc" }, select: { userId: true, key: true, kind: true, params: true, message: true } });
@@ -24,9 +31,8 @@ export async function activeRulesMany(userIds: string[]): Promise<Map<string, Ac
   return out;
 }
 
-export async function activeRules(userId: string): Promise<ActiveRule[]> {
-  return (await activeRulesMany([userId])).get(userId)!;
-}
+/** Reglas activas de una persona. AT13: memoizada por petición (`React.cache`); ninguna ruta escribe reglas y las vuelve a leer en el mismo render. */
+export const activeRules = cache(async (userId: string): Promise<ActiveRule[]> => (await readActiveRules([userId])).get(userId)!);
 
 /** Primera regla activa de un tipo (para los sitios que necesitan un único parámetro: horas entre lanzamientos, tope, monotonía…). */
 export async function activeRuleOf<K extends RuleKind>(userId: string, kind: K): Promise<Extract<ActiveRule, { kind: K }> | null> {

@@ -2,7 +2,8 @@
 // concentración por franja horaria. Puro (sin BD).
 import { z } from "zod";
 
-import { dateOnly, isoDate } from "@/lib/dates";
+import { dateOnly } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 // 22 · Tarjetas a mano ---------------------------------------------------------------------------
 export const manualCardSchema = z.object({

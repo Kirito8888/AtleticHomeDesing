@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import type { FinancialAccountType } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
-import { addDays, dateOnly, isoDate, today, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, today, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import {
   assertBalanced,
   budgetState,

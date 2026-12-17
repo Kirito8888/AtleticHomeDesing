@@ -1,7 +1,7 @@
 // Suplementos y citas (v1.6). Puro.
 import { z } from "zod";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 export const supplementSchema = z.object({
   name: z.string().trim().min(1).max(80),

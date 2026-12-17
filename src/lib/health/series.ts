@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import { localDay } from "@/lib/dates";
-import { glucoseFrom, parseAppleInstant, quantity, respRateFrom, spo2From, tempCFrom } from "@/lib/integrations/apple-units";
+import { glucoseFrom, parseAppleInstant, respRateFrom, spo2From, tempCFrom } from "@/lib/integrations/apple-units";
+import { quantity } from "@/lib/integrations/apple-units-schema";
 
 /**
  * NC10 · Series diarias de Apple Salud (pasos, FC del día, temperatura, resp., SpO2, glucosa y energía activa/basal). Puro: sin BD.

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { enforceRateLimit, parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { suggestMealPlan } from "@/lib/nutrition/food-ai";
 
 /** v1.10 · Propuesta de la semana con tus recetas (IA). Solo borrador: no se guarda nada. */

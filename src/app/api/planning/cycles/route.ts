@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { ApiError, parseBody, parseQuery, route } from "@/lib/api";
 import { requireUser, resolveAthleteId } from "@/lib/auth/session";
-import { dateOnly, isoDate } from "@/lib/dates";
+import { dateOnly } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { cycleSchema } from "@/lib/planning/schemas";
 import { prisma } from "@/lib/prisma";
 

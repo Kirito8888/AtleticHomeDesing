@@ -1,7 +1,8 @@
 // Horario de clases y exámenes, horas de estudio y hábitos. Puro (sin BD) para poder probarlo.
 import { z } from "zod";
 
-import { addDays, dateOnly, isoDate, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora HH:MM");
 export const WEEKDAY_NAMES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];

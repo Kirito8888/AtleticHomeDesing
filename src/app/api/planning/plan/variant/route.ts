@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { setPlanVariant } from "@/lib/planning/plan-import/service";
 
 const schema = z.object({

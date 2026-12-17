@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { Prisma } from "@/generated/prisma/client";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
@@ -19,6 +20,8 @@ import { readPrefs } from "./prefs";
 /** Pruebas que cuentan como lanzamientos (la pelota u otros implementos van en OTHER). */
 const THROW_EVENTS = ["JAVELIN", "SHOT_PUT", "DISCUS", "HAMMER", "WEIGHT_THROW", "OTHER"] as const;
 const JUMP_EVENTS = ["LONG_JUMP", "TRIPLE_JUMP", "HIGH_JUMP", "POLE_VAULT"] as const;
+/** Ventana de las reglas (días hacia atrás desde `day`). */
+const RULE_WINDOW_DAYS = 63;
 
 /** Agrupa por `userId` (las filas llevan el id para poder pedir a muchas personas en una consulta). */
 function groupBy<T extends { userId: string }>(rows: T[]) {
@@ -28,7 +31,13 @@ function groupBy<T extends { userId: string }>(rows: T[]) {
 }
 
 /** Entradas de las reglas de varias personas: mismas lecturas que `loadRuleInputs`, pero con `userId: { in }` (nº de consultas fijo). */
-export async function loadRuleInputsMany(userIds: string[], day: string, days = 63) {
+export async function loadRuleInputsMany(userIds: string[], day: string, days = RULE_WINDOW_DAYS) {
+  // AT13 · una sola persona: se comparte en la petición con `loadRuleInputs` (avisos de hoy y tope semanal en «Hoy»)
+  if (userIds.length === 1) return new Map([[userIds[0], await loadRuleInputs(userIds[0], day, days)]]);
+  return readRuleInputs(userIds, day, days);
+}
+
+async function readRuleInputs(userIds: string[], day: string, days: number) {
   const from = addDays(dateOnly(day), -days);
   const to = dateOnly(day);
   const [metrics, sessions, felt, recent, protocols, hrvRanges, profiles, trackRows] = await Promise.all([
@@ -133,8 +142,11 @@ export async function loadRuleInputsMany(userIds: string[], day: string, days = 
   );
 }
 
-export async function loadRuleInputs(userId: string, day: string, days = 63) {
-  return (await loadRuleInputsMany([userId], day, days)).get(userId)!;
+const loadRuleInputsCached = cache(async (userId: string, day: string, days: number) => (await readRuleInputs([userId], day, days)).get(userId)!);
+
+/** Entradas de las reglas de una persona. AT13: memoizadas por petición (mismos argumentos = una sola lectura). */
+export async function loadRuleInputs(userId: string, day: string, days = RULE_WINDOW_DAYS) {
+  return loadRuleInputsCached(userId, day, days);
 }
 
 /**
@@ -143,7 +155,9 @@ export async function loadRuleInputs(userId: string, day: string, days = 63) {
  * (`throw-cap`). Sin regla activa no hay tope.
  */
 export async function throwWeeks(userId: string, day: string, n = 5) {
-  const [rules, inputs] = await Promise.all([activeRulesMany([userId]), loadRuleInputs(userId, day, n * 7 + 7)]);
+  // AT13 · hasta 8 semanas se lee la ventana de las reglas (63 días): así «Hoy» reutiliza la lectura de `rulesToday`.
+  // Las semanas se filtran por fecha (`throwWeeksBreakdown`, `weeklyThrows`), así que una ventana mayor da lo mismo.
+  const [rules, inputs] = await Promise.all([activeRulesMany([userId]), loadRuleInputs(userId, day, Math.max(n * 7 + 7, RULE_WINDOW_DAYS))]);
   const mine = rules.get(userId) ?? [];
   const weeks = throwWeeksBreakdown(
     inputs.throws.flatMap((s) => (s.count ? [{ date: s.date, count: s.count }] : [])),

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/client-api";
 import { formatDate, formatNum } from "@/lib/format";
-import { METRIC_LABEL, METRIC_UNIT } from "@/lib/recovery/health-sync";
+import { METRIC_LABEL, METRIC_UNIT } from "@/lib/recovery/health-sync-labels";
 
 export type ConflictView = { id: string; date: string; metric: string; currentValue: number; incomingValue: number };
 

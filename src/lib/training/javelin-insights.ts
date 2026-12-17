@@ -1,7 +1,7 @@
 // Análisis de jabalina (v1.6). Puro. Con pocos datos, lo dice en vez de inventar.
 import { z } from "zod";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 export type ThrowSession = {
   date: string;

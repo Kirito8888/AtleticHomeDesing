@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 
 import { z } from "zod";
 
-import { dateOnly, isoDate, toIsoDay } from "@/lib/dates";
+import { dateOnly, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 import { contributesLoad, dedupeKey, HISTORY_LIMITS, norm, SERIES_LIMITS, type HistoryRow } from "@/lib/training/history-import";
 import { createSessionSchema } from "@/lib/training/schemas";

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { TESTS, type TestKey } from "@/lib/routine/questionnaire";
 import { addRoutineTest } from "@/lib/routine/service";
 

@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { parseBody, parseQuery, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate, toIsoDay, today } from "@/lib/dates";
+import { toIsoDay, today } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { createEntry, createEntrySchema, getDay } from "@/lib/nutrition/service";
 
 export const GET = route(async (req) => {

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { parseBody, parseQuery, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { deleteBiomarkerEntry, setBiomarkerEntry } from "@/lib/health/biomarker-service";
 
 type Ctx = { params: Promise<{ id: string }> };

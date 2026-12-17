@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { dateOnly, diffDays, isoDate } from "@/lib/dates";
+import { dateOnly, diffDays } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { timeSchema } from "@/lib/nutrition/entry-time";
 
 const mealTypeEnum = z.enum(["BREAKFAST", "MID_MORNING", "LUNCH", "SNACK", "DINNER", "PRE_WORKOUT", "POST_WORKOUT", "OTHER"]);

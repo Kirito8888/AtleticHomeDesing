@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { parseAppleInstant, quantity, withBareUnit } from "@/lib/integrations/apple-units";
+import { parseAppleInstant, withBareUnit } from "@/lib/integrations/apple-units";
+import { quantity } from "@/lib/integrations/apple-units-schema";
 
 /**
  * v3.1 · Cuerpo que envía el Atajo de iOS. Tolerante con lo que da Atajos: números o texto con coma, y (Bloque C) texto con

@@ -2,7 +2,7 @@
 // y el servidor (volver a deduplicar y crear). Sin dependencias nuevas: fflate ya está instalado.
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
-import { detectDelimiter, parseCsv } from "@/lib/finance/bank-import";
+import { detectDelimiter, parseCsv } from "@/lib/csv-parse";
 import { toCsv } from "@/lib/csv";
 
 export class HistoryImportError extends Error {}

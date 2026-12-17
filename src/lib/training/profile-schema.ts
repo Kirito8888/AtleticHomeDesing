@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { disciplineEnum, eventKeyEnum } from "@/lib/training/schemas";
 
 /** Campos del perfil de atleta (nombre aparte): los comparten `PATCH /api/profile` y «Restaurar exportación». */

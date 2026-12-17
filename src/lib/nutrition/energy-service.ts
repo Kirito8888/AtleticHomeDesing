@@ -1,8 +1,10 @@
 import "server-only";
+import { cache } from "react";
 
 import { addDays, dateOnly, toIsoDay, today } from "@/lib/dates";
 import { fatFreeMass } from "@/lib/health/ffm-service";
 import { prisma } from "@/lib/prisma";
+import { profileBasics } from "@/lib/profile/basics";
 import { getPrefs, updatePrefs } from "@/lib/rules/prefs-service";
 import { ageAt } from "@/lib/training/reference-curves";
 
@@ -16,10 +18,10 @@ import { type SessionKind, sessionKind, weekdayOf } from "./macro-rules";
  * Cunningham, la masa magra del ISAK (salud cifrada) no salen hacia la entrenadora, la IA, el informe
  * semanal ni el .ics (`lib/ai/**` no importa `lib/nutrition/energy*`).
  */
-export async function energyProfile(userId: string) {
+export const energyProfile = cache(async (userId: string) => {
   const todayIso = toIsoDay(today());
   const [profile, weights] = await Promise.all([
-    prisma.athleteProfile.findUnique({ where: { userId }, select: { birthDate: true, sex: true, heightCm: true, bodyWeightKg: true } }),
+    profileBasics(userId),
     prisma.recoveryMetrics.findMany({ where: { userId, bodyWeightKg: { not: null } }, orderBy: { date: "desc" }, take: 7, select: { bodyWeightKg: true } }),
   ]);
   // Años cumplidos (la fórmula de Mifflin se define con la edad en años enteros)
@@ -32,7 +34,7 @@ export async function energyProfile(userId: string) {
   const sex = (profile?.sex ?? null) as SexKey | null;
   const basal = bmr({ sex, heightCm: profile?.heightCm ?? null, weightKg, age, leanMassKg });
   return { basal, weightKg, age, sex, usedIsak: basal.method === "cunningham" };
-}
+}); // AT13: memoizado por petición (`React.cache`); nada guarda peso, perfil o ISAK y lo vuelve a leer en el mismo render
 type Profile = Awaited<ReturnType<typeof energyProfile>>;
 
 /** Factor de actividad de un día (NE3: bici/coche por día de la semana o por fecha). */

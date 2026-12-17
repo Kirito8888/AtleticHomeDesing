@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { ApiError } from "@/lib/api";
 import { dateOnly, toIsoDay } from "@/lib/dates";
@@ -15,7 +16,8 @@ import { computeIsak, type IsakInput, isakInputSchema, type IsakResult, parseIsa
 export type BodyCompositionRecord = { id: string; date: string; source: "manual" | "import"; input: IsakInput; result: IsakResult };
 type Stored = { input: IsakInput; result: IsakResult; source: "manual" | "import" };
 
-export async function listBodyComposition(userId: string): Promise<BodyCompositionRecord[]> {
+/** AT13: memoizada por petición (`React.cache`); `POST` guarda y devuelve lo guardado, no vuelve a listar. */
+export const listBodyComposition = cache(async (userId: string): Promise<BodyCompositionRecord[]> => {
   const rows = await prisma.bodyComposition.findMany({ where: { userId }, orderBy: [{ date: "asc" }, { createdAt: "asc" }] });
   const out: BodyCompositionRecord[] = [];
   for (const r of rows) {
@@ -24,7 +26,7 @@ export async function listBodyComposition(userId: string): Promise<BodyCompositi
     if (p.success) out.push({ id: r.id, date: toIsoDay(r.date), source: s.source, input: p.data, result: computeIsak(p.data) });
   }
   return out;
-}
+});
 
 /** Calcula sin guardar. */
 export function previewBodyComposition(input: unknown): IsakResult {
