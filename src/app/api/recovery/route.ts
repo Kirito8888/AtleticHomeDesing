@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { parseBody, parseQuery, route } from "@/lib/api";
 import { requireUser, resolveAthleteId } from "@/lib/auth/session";
-import { addDays, dateOnly, isoDate, today } from "@/lib/dates";
+import { addDays, dateOnly, today } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 import { recoverySchema } from "@/lib/training/schemas";
 import { upsertRecovery } from "@/lib/training/service";

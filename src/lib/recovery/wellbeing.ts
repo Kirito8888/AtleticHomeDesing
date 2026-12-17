@@ -3,7 +3,7 @@
 // diagnóstico: son registros y pautas de prudencia.
 import { z } from "zod";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import type { FatigueZone } from "@/lib/training/zone-fatigue";
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);

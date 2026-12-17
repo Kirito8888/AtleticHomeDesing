@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { parseBody, parseQuery, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { addWater, hydrationDay, undoWater, waterSchema } from "@/lib/nutrition/hydration-service";
 
 /** Agua del día: total y objetivo · anotar · deshacer la última. */

@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { parseQuery, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate, toIsoDay, today } from "@/lib/dates";
+import { toIsoDay, today } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { dayPlanCtx } from "@/lib/nutrition/service";
 
 /** `GET /api/nutrition/day-plan?date=` · Contexto del editor por unidades de un día (peso, mínimos, kcal automáticas). Solo la propia usuaria. */

@@ -2,7 +2,8 @@ import "server-only";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
-import { dateOnly, isoDate } from "@/lib/dates";
+import { dateOnly } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 import { BODY_AREA_LABEL } from "@/lib/recovery/injury-rules";
 import { removePhotoFiles } from "@/lib/recovery/wellbeing-service";

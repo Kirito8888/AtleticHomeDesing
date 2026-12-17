@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { parseBody, parseQuery, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { addDays, dateOnly, isoDate, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 import { studySessionSchema, studyWeek } from "@/lib/study/schedule";
 import { logStudySession } from "@/lib/study/study-session-service";

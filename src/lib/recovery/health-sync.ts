@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { localDay } from "@/lib/dates";
 import { buildSeries, type GlucosePoint, hasSeries, mergeSeries, samplePoint, type SeriesFields, seriesShape } from "@/lib/health/series";
-import { fatPctFrom, leanMassFrom, parseAppleInstant, quantity, withBareUnit } from "@/lib/integrations/apple-units";
+import { fatPctFrom, leanMassFrom, parseAppleInstant, withBareUnit } from "@/lib/integrations/apple-units";
+import { quantity } from "@/lib/integrations/apple-units-schema";
 
 /**
  * v3.1 · Bloque B · Sincronización diaria de Apple Salud (sueño, VFC, FC en reposo, peso). Puro: sin BD.
@@ -24,15 +25,7 @@ export const METRIC_OF: Record<HealthKey, "SLEEP_HOURS" | "HRV_SDNN" | "RESTING_
 };
 export const KEY_OF = Object.fromEntries(Object.entries(METRIC_OF).map(([k, v]) => [v, k])) as Record<string, HealthKey>;
 
-export const METRIC_LABEL: Record<string, string> = {
-  SLEEP_HOURS: "Sueño",
-  HRV_SDNN: "VFC (SDNN)",
-  RESTING_HR: "FC en reposo",
-  BODY_WEIGHT: "Peso",
-  BODY_FAT_PCT: "% de grasa (báscula)",
-  LEAN_MASS: "Masa magra (báscula)",
-};
-export const METRIC_UNIT: Record<string, string> = { SLEEP_HOURS: "h", HRV_SDNN: "ms", RESTING_HR: "lpm", BODY_WEIGHT: "kg", BODY_FAT_PCT: "%", LEAN_MASS: "kg" };
+export { METRIC_LABEL, METRIC_UNIT } from "./health-sync-labels";
 
 /**
  * Diferencia máxima que se considera «el mismo valor» (v3.1 C: ajustada a la resolución real de cada medida, para no perder

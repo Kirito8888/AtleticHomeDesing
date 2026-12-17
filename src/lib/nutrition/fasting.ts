@@ -105,7 +105,4 @@ export function fastStatus(now: Date, active: FastLike | null, schedule: Schedul
   return { state: "PLANNED", startAt: w.startAt, targetMinutes: schedule.targetMinutes, plannedEndAt: w.plannedEndAt, started: now >= w.startAt };
 }
 
-export function formatElapsed(min: number): string {
-  const h = Math.floor(min / 60);
-  return `${h} h ${String(min % 60).padStart(2, "0")} min`;
-}
+export { formatElapsed } from "./fasting-format";

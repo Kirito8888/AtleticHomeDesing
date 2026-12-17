@@ -5,7 +5,8 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
 import { trashMeals } from "@/lib/account/trash";
-import { dateOnly, isoDate, toIsoDay } from "@/lib/dates";
+import { dateOnly, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 
 import { shiftEatenAt } from "./entry-time";

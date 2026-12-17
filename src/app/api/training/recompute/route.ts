@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { parseBody, route } from "@/lib/api";
 import { requireUser, resolveAthleteId } from "@/lib/auth/session";
-import { dateOnly, isoDate } from "@/lib/dates";
+import { dateOnly } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { recomputeSessionsTss } from "@/lib/training/service";
 
 /** Recalcula TSS y PMC desde `from` (por defecto, todo el historial) con los umbrales de cada fecha. */

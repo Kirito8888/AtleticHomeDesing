@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/client-api";
-import { PLAN_MEALS } from "@/lib/nutrition/planning";
+import { PLAN_MEALS } from "@/lib/nutrition/plan-meals";
 import { formatDate } from "@/lib/format";
 
 type Item = { name: string; grams: number; match: { id: string; name: string; brand: string | null; kcalPer100g: number | null } | null; hidden?: boolean; reason?: string; on?: boolean };

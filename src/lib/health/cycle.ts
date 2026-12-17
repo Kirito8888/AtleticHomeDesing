@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { CYCLE_PARTS, SYMPTOMS } from "./cycle-labels";
+
 /**
  * Ciclo menstrual: cálculo de la fase en local (nunca se envía a la IA).
  * Base: el efecto del ciclo en el rendimiento es pequeño y muy individual
@@ -7,19 +9,7 @@ import { z } from "zod";
  * fases: propone la «versión suave» del día cuando hay síntomas hoy o cuando
  * la usuaria ha dicho que en esa parte del ciclo suele encontrarse peor.
  */
-export const SYMPTOMS = {
-  dolor: "Dolor / calambres",
-  fatiga: "Fatiga",
-  migrana: "Dolor de cabeza / migraña",
-  hinchazon: "Hinchazón",
-  sueno: "Dormí mal",
-  animo: "Ánimo bajo",
-} as const;
-export const CYCLE_PARTS = {
-  regla: "Durante la regla",
-  antes: "Los días antes de la regla",
-  ovulacion: "Hacia la mitad del ciclo",
-} as const;
+export { CYCLE_PARTS, PART_LABEL, SYMPTOMS } from "./cycle-labels";
 export type Symptom = keyof typeof SYMPTOMS;
 export type CyclePart = keyof typeof CYCLE_PARTS;
 
@@ -111,11 +101,3 @@ export function suggestLight(date: string, settings: CycleSettings | null, logs:
   if (part === "ovulacion" && settings.symptomParts.includes("ovulacion")) return "Sueles encontrarte peor hacia la mitad del ciclo";
   return null;
 }
-
-export const PART_LABEL: Record<NonNullable<CyclePhase["part"]>, string> = {
-  regla: "Regla",
-  folicular: "Fase folicular",
-  ovulacion: "Hacia la ovulación",
-  lutea: "Fase lútea",
-  antes: "Días antes de la regla",
-};

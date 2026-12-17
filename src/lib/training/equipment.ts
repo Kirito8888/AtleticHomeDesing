@@ -1,7 +1,7 @@
 // Inventario de material: uso, vida útil y aviso de reposición. Puro (sin BD).
 import { z } from "zod";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import type { Alert } from "@/lib/rules/engine";
 
 export const EQUIPMENT_KINDS = {

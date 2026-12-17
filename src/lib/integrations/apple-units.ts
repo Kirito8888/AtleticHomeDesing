@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 import { localDay } from "@/lib/dates";
 
 /**
@@ -105,22 +103,6 @@ export function convertQuantity(v: unknown, kind: Kind): number | string | null 
   if (n == null) return `No entiendo «${text.slice(0, 30)}»`;
   if (kind === "degC" && factor === -1) return Math.round(((n - 32) * 5 / 9) * 1e6) / 1e6;
   return Math.round(n * factor * 1e6) / 1e6;
-}
-
-/** Preprocesador zod: número o texto con unidad → número canónico; vacío → undefined. */
-export function quantity(kind: Kind, min: number, max: number) {
-  return z
-    .unknown()
-    .transform((v, ctx) => {
-      const r = convertQuantity(v, kind);
-      if (typeof r === "string") {
-        ctx.addIssue({ code: "custom", message: r });
-        return z.NEVER;
-      }
-      return r;
-    })
-    .pipe(z.number().finite().min(min).max(max).nullish())
-    .optional();
 }
 
 /** Un número desnudo (o texto solo numérico) se interpreta en `unit`: «sleepHours: 7.4» son horas aunque el campo se normalice a minutos. */

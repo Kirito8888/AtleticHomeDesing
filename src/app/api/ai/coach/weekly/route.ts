@@ -5,7 +5,8 @@ import { buildWeeklySnapshot, generateWeeklyCoachReport } from "@/lib/ai/coach";
 import { enforceRateLimit, parseBody, parseQuery, route } from "@/lib/api";
 import { redactCoachReport, recoveryValues } from "@/lib/ai/recovery-redact";
 import { requireUser, resolveAthleteId } from "@/lib/auth/session";
-import { addDays, dateOnly, isoDate, startOfIsoWeek, today } from "@/lib/dates";
+import { addDays, dateOnly, startOfIsoWeek, today } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 
 /** Quien mira con solo REPORTS no recibe VFC, sueño, FC en reposo ni agujetas (ámbito RECOVERY) del snapshot. */

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
@@ -32,12 +33,21 @@ function zonePain(feelings: unknown, area: string): number {
 }
 
 /** Propuesta del escalón de la lesión activa más reciente (o la pedida). `null` si no hay protocolo activo legible. */
-export async function returnProposal(userId: string, injuryId?: string): Promise<ReturnProposal | null> {
-  const p = await prisma.returnProtocol.findFirst({
+const findProtocol = (userId: string, injuryId?: string) =>
+  prisma.returnProtocol.findFirst({
     where: { userId, ...(injuryId ? { injuryId } : {}), injury: { resolvedOn: null } },
     orderBy: { updatedAt: "desc" },
     include: { injury: { select: { area: true, pain: true } } },
   });
+
+/**
+ * AT13 · Protocolo de vuelta activo más reciente, memoizado por petición: «Hoy» lo lee para el semáforo
+ * (`getDashboard`) y para el escalón. «Aceptar» (`acceptStep`) no lo usa: relee con la lesión dentro del candado.
+ */
+export const latestActiveProtocol = cache((userId: string) => findProtocol(userId));
+
+export async function returnProposal(userId: string, injuryId?: string): Promise<ReturnProposal | null> {
+  const p = injuryId ? await findProtocol(userId, injuryId) : await latestActiveProtocol(userId);
   if (!p) return null;
   const parsed = protocolPhasesSchema.safeParse(p.phases);
   if (!parsed.success) return null;

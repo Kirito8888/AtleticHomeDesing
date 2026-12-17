@@ -4,7 +4,8 @@ import { z } from "zod";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
-import { addDays, dateOnly, isoDate, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 import { rebaseBasis, setsOfRow } from "@/lib/training/prescription";
 

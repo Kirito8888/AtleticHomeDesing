@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { ApiError, parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { recipeMacros, recipeSchema } from "@/lib/nutrition/kitchen";
 import { logRecipe } from "@/lib/nutrition/recipe-log";
 import { mealTypeEnum } from "@/lib/nutrition/service";

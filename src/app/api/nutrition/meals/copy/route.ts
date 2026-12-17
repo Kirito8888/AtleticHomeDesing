@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { copyMeal } from "@/lib/nutrition/meal-templates";
 import { clientKeySchema, mealTypeEnum } from "@/lib/nutrition/service";
 

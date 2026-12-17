@@ -8,7 +8,7 @@ import { Field } from "@/components/form/chips";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/client-api";
-import { detectDelimiter, parseCsv } from "@/lib/finance/bank-import";
+import { detectDelimiter, parseCsv } from "@/lib/csv-parse";
 import type { HrvMapping } from "@/lib/recovery/hrv-import";
 
 type Preview = { rows: Array<{ date: string; hrvRmssdMs: number | null; restingHr: number | null; sleepHours: number | null }>; total: number; errors: Array<{ line: number; message: string }> };

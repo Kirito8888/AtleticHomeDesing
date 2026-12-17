@@ -3,7 +3,8 @@ import "server-only";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
-import { addDays, dateOnly, isoDate, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { EXT, readSealed, removeSealed, sniffFile, writeSealed } from "@/lib/files/sealed-files";
 import { prisma } from "@/lib/prisma";
 

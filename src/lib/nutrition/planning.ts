@@ -2,11 +2,14 @@
 // suplementos (sin dosis: la app no recomienda cantidades). Puro (sin BD).
 import { z } from "zod";
 
-import { addDays, dateOnly, isoDate, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 import { type RecipeItem, recipeMacros, shoppingFromFavorites } from "./kitchen";
 
-export const PLAN_MEALS = { BREAKFAST: "Desayuno", LUNCH: "Comida", SNACK: "Merienda", DINNER: "Cena" } as const;
+import { PLAN_MEALS } from "./plan-meals";
+
+export { PLAN_MEALS } from "./plan-meals";
 export type PlanMeal = keyof typeof PLAN_MEALS;
 
 export const mealPlanEntrySchema = z.object({

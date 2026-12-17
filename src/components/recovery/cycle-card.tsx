@@ -10,7 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/client-api";
-import { CYCLE_PARTS, type CycleSettings, PART_LABEL, SYMPTOMS } from "@/lib/health/cycle";
+import type { CycleSettings } from "@/lib/health/cycle";
+import { CYCLE_PARTS, PART_LABEL, SYMPTOMS } from "@/lib/health/cycle-labels";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 
 type Opt<T extends string> = Array<{ value: T; label: string }>;

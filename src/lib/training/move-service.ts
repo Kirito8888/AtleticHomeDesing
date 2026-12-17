@@ -3,7 +3,8 @@ import "server-only";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
-import { addDays, dateOnly, isoDate, today, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, today, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { cyclePredictions } from "@/lib/health/cycle-service";
 import { rescheduleOptions } from "@/lib/planning/reschedule";
 import { prisma } from "@/lib/prisma";

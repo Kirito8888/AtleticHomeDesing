@@ -9,7 +9,8 @@
  */
 import { z } from "zod";
 
-import { addDays, dateOnly, isoDate, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 import { PLAN_MEALS, type PlanMeal } from "./planning";
 import { foodPayloadSchema, recipePayloadSchema } from "./share";

@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { parseQuery, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { dateOnly, isoDate } from "@/lib/dates";
+import { dateOnly } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { periodWindow } from "@/lib/finance/ledger";
 import { spendingByCategory } from "@/lib/finance/service";
 

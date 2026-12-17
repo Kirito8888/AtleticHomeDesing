@@ -3,7 +3,7 @@
 // semanal (sin dato = null, nunca 0) y los topes de las fotos de progreso. El ISAK (composición corporal) va aparte.
 import { z } from "zod";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 
 export const GIRTHS = { brazo: "Brazo relajado", brazoTenso: "Brazo contraído", pecho: "Pecho", cintura: "Cintura", cadera: "Cadera", muslo: "Muslo", gemelo: "Gemelo" } as const;
 export const SKINFOLDS = { triceps: "Tríceps", subescapular: "Subescapular", supraespinal: "Supraespinal", abdominal: "Abdominal", muslo: "Muslo", gemelo: "Gemelo" } as const;

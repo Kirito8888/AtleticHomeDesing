@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { shoppingFromWeek } from "@/lib/nutrition/planning-service";
 
 /** v1.7 · Lista de la compra con los ingredientes de la semana planificada. */

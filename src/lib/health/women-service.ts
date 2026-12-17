@@ -3,6 +3,7 @@ import "server-only";
 import { ApiError } from "@/lib/api";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import { profileBasics } from "@/lib/profile/basics";
 import { ensureHealthConsent, recordConsent } from "@/lib/privacy/service";
 import { pickPatch } from "@/lib/rules/prefs";
 import { dataKeyConfigured, openJson, sealJson } from "@/lib/security/data-key";
@@ -80,7 +81,7 @@ export async function deleteWomenData(userId: string) {
 export async function womenEnabled(userId: string): Promise<boolean> {
   if (!dataKeyConfigured()) return false;
   const [p, has] = await Promise.all([
-    prisma.athleteProfile.findUnique({ where: { userId }, select: { sex: true } }),
+    profileBasics(userId),
     prisma.womenHealth.count({ where: { userId } }),
   ]);
   return p?.sex === "FEMALE" || has > 0;
@@ -97,7 +98,7 @@ export async function womenOverview(userId: string, today: string) {
     prisma.trainingSession.findMany({ where: { userId, status: "COMPLETED", date: { gte: from, lte: day } }, select: { date: true, durationSec: true, sessionRpe: true, type: true } }),
     Promise.all([
       prisma.recoveryMetrics.findFirst({ where: { userId, bodyWeightKg: { not: null }, date: { lte: day } }, orderBy: { date: "desc" }, select: { bodyWeightKg: true } }),
-      prisma.athleteProfile.findUnique({ where: { userId }, select: { bodyWeightKg: true } }),
+      profileBasics(userId),
     ]),
     prisma.calendarEvent.findMany({ where: { userId, startAt: { gte: day, lte: addDays(day, 21) } }, select: { id: true, title: true, startAt: true, type: true } }),
     prisma.trainingSession.findMany({ where: { userId, status: "PLANNED", date: { gte: day, lte: addDays(day, 21) } }, select: { id: true, title: true, date: true } }),

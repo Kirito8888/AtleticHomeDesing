@@ -8,6 +8,7 @@ import { cycleToday } from "@/lib/health/cycle-service";
 import { getDay } from "@/lib/nutrition/service";
 import { prisma } from "@/lib/prisma";
 import { activeInjuries } from "@/lib/recovery/injuries";
+import { latestActiveProtocol } from "@/lib/recovery/return-step-service";
 import { injuryAlert } from "@/lib/recovery/injury-rules";
 import { womenAlertsToday } from "@/lib/health/women-service";
 import { rulesToday } from "@/lib/rules/alerts-service";
@@ -69,7 +70,7 @@ export async function getDashboard(userId: string) {
   // v1.6 · Semáforo del día
   const [prefs, protocol, recentSessions] = await Promise.all([
     getPrefs(userId),
-    prisma.returnProtocol.findFirst({ where: { userId, injury: { resolvedOn: null } }, orderBy: { updatedAt: "desc" } }),
+    latestActiveProtocol(userId),
     prisma.trainingSession.findMany({ where: { userId, status: "COMPLETED", date: { gte: addDays(now, -1) } }, select: { zoneFatigue: true } }),
   ]);
   let zone: { zone: string; value: number } | null = null;

@@ -103,3 +103,73 @@ Ordenados por lo que más pesaría en un móvil real con la BD a 1–2 ms de red
 
 **Lo que no es un problema según estas cifras:** `/recovery` (20 sentencias, TTFB 27 ms) y `/nutrition` (40 sentencias, TTFB 34 ms); el tiempo en BD de las cuatro rutas (≤ 13 ms).
 Para AT13 [Probable]: el punto 1 (consultas de «Hoy») y el 2 (zod en el cliente) son los únicos con un arreglo acotado y medible con este mismo script; el 3 exige tocar la revocación o el prefetch y conviene decidirlo con la usuaria.
+
+## AT13 · Optimizar solo lo medido (antes / después)
+Mismo script (`npm run -s build && sh scripts/dev/perf.sh`), mismo contenedor y misma forma de datos sintéticos. **«Antes»** = el build de
+`main` sin cambios, medido en este contenedor al empezar AT13 (no se reutilizan las cifras de la tabla de AT12, que salen de otro contenedor:
+aquí los tiempos son ~5–10 ms más altos en todas las rutas). **«Después»** = build final. Cada celda es «pasada 1 / pasada 2». El bloque
+`perf:start…perf:end` de arriba se deja con la medida de AT12; la medida de AT13 está aquí.
+
+**Lo incómodo primero** [Seguro]: los dos cambios que se quedan mejoran lo que AT12 midió como problema (nº de sentencias y KB de JS), pero
+**en este contenedor no se traduce en tiempo**: TTFB, FCP y load quedan dentro del ruido (± 5–10 ms) y con la CPU limitada ×4 la carga con
+caché vacía varía ± 15 % entre ejecuciones idénticas, más que cualquier diferencia entre antes y después. La ganancia en tiempo en el servidor
+real y en un móvil es [Suponiendo] (ver cada punto); no la he podido demostrar aquí.
+
+| Ruta | | TTFB (ms) | FCP (ms) | load (ms) | load caché vacía (ms) | Consultas SSR | Consultas visita | JS (nº · KB red · KB descomp.) | JS propio de la página (KB, build) |
+|---|---|---|---|---|---|---|---|---|---|
+| «Hoy» (`/`) | antes | 50 / 52 | 128 / 132 | 131 / 128 | 220 / 226 | **123 / 123** | 199 / 199 | 17 · 264 · 840 | 215 |
+| | después | 54 / 50 | 144 / 128 | 137 / 133 | 221 / 202 | **99 / 96** | 172 / 169 | **16 · 229 · 722** | **98** |
+| `/training` | antes | 45 / 44 | 136 / 124 | 131 / 126 | 205 / 210 | 37 / 37 | 88 / 88 | 16 · 250 · 792 | 167 |
+| | después | 43 / 44 | 136 / 132 | 131 / 133 | 200 / 209 | 40 / 37 | 85 / 88 | **15 · 218 · 681** | **56** |
+| `/recovery` | antes | 31 / 28 | 124 / 112 | 117 / 109 | 190 / 179 | 20 / 22 | 54 / 57 | 16 · 253 · 802 | 177 |
+| | después | 33 / 30 | 120 / 120 | 120 / 124 | 177 / 176 | 23 / 20 | 54 / 56 | **15 · 217 · 681** | **56** |
+| `/nutrition` | antes | 39 / 37 | 120 / 116 | 115 / 115 | 183 / 190 | 40 / 40 | 60 / 58 | 17 · 267 · 852 | 227 |
+| | después | 41 / 39 | 128 / 128 | 124 / 125 | 187 / 200 | 38 / 38 | 59 / 56 | **16 · 235 · 740** | **115** |
+
+Las diferencias de ±3 sentencias entre pasadas (`/training` 40/37, `/recovery` 23/20, «Hoy» 99/96) son las mismas que AT12 ya anotó: una
+lectura de `User` de más en la primera petición de la pasada; no son del cambio.
+
+### Cambio 1 · Lecturas repetidas de «Hoy» (punto 1) — se queda
+- **Qué:** memo por petición (`React.cache`, como ya hacían `getPrefs` y `currentSession`) en las lecturas que varios servicios de «Hoy» repetían
+  con los mismos argumentos: reglas activas (`activeRules`, y `activeRulesMany` con una sola persona), entradas de las reglas (`loadRuleInputs`;
+  `throwWeeks` lee ahora la ventana de 63 días de las reglas cuando le bastan ≤ 8 semanas, porque filtra por semana y el resultado es el mismo),
+  perfil de energía (`energyProfile`), MLG (`fatFreeMass`, con la báscula aparte `latestBia` porque la salud de la mujer la pide con otro peso),
+  ISAK (`listBodyComposition`), perfil básico (`lib/profile/basics.ts`: fecha de nacimiento, sexo, altura y peso, que pedían por separado el
+  basal, el ayuno y la salud de la mujer) y el protocolo de vuelta activo (`latestActiveProtocol`, que leían el semáforo y el escalón).
+- **Antes → después (SSR de «Hoy»):** [Seguro] 123 → 96–99 sentencias (−20 a −22 %); visita completa 199 → 169–172. Por tabla:
+  `AthleteRule` 4 → 1, `ReturnProtocol` 4 → 2, `BodyComposition` 3 → 1, `TrainingSession` 18 → 14, `RecoveryMetrics` 11 → 7,
+  `AthleteProfile` 8 → 3, `TechnicalSession` 7 → 5. `/training`, `/recovery` y `/nutrition` sin cambio (fuera de ±3).
+- **Tiempo:** [Seguro] TTFB de «Hoy» 50/52 → 54/50 ms: sin cambio medible; con Postgres local cada sentencia cuesta ~0,1 ms y van en paralelo.
+  [Suponiendo] en el servidor real (1–2 ms por ida y vuelta, pool de 5 conexiones) son ~25 sentencias menos compitiendo por el pool: del orden
+  de 5–15 ms de TTFB; solo se sabrá midiendo allí.
+- **Seguridad del memo:** [Probable] ninguna ruta escribe y vuelve a leer estas funciones en el mismo render (lo comprobé por sus llamadas);
+  «Aceptar» un escalón (`acceptStep`) relee el protocolo con la lesión y bajo candado, sin memo. Los resultados memoizados no se mutan.
+- **Lo que queda** (no tocado): ~45 tablas con 1–3 lecturas cada una por los widgets de «Hoy» y 14 lecturas de `TrainingSession` con
+  `select` y ventanas distintas; juntarlas es rediseñar los servicios, no un arreglo acotado.
+
+### Cambio 2 · `zod` fuera del JS de cliente (punto 2) — se queda
+- **Qué:** las funciones puras y etiquetas que usaban los componentes de cliente salen de los módulos con esquemas a módulos sin zod, que el
+  original reexporta (los importadores de servidor no cambian): `isoDate` → `lib/date-schema.ts` (así `lib/dates.ts` queda sin zod; 63
+  importadores actualizados), `parseCsv`/`detectDelimiter` → `lib/csv-parse.ts`, `quantity` → `lib/integrations/apple-units-schema.ts`,
+  `formatElapsed` → `nutrition/fasting-format.ts`, `PLAN_MEALS` → `nutrition/plan-meals.ts`, etiquetas del ciclo → `health/cycle-labels.ts`,
+  `METRIC_LABEL/UNIT` → `recovery/health-sync-labels.ts`, `clampPhase`/`painAllows` → `recovery/return-phase.ts`. [Seguro] ningún componente
+  de cliente validaba en el navegador.
+- **Antes → después:** [Seguro] el trozo de 110 KB (zod) desaparece de las cuatro páginas (sigue donde se usa de verdad, p. ej. `/goals`).
+  JS descargado: «Hoy» 264 → 229 KB por la red (840 → 722 descomprimidos), `/training` 250 → 218 (792 → 681), `/recovery` 253 → 217
+  (802 → 681), `/nutrition` 267 → 235 (852 → 740); un fichero menos en cada una. JS propio de la página: 215 → 98, 167 → 56, 177 → 56,
+  227 → 115 KB.
+- **Tiempo:** [Seguro] sin cambio medible en este contenedor, ni con la CPU sin limitar (tabla) ni limitada ×4 (medida aparte, carga con caché
+  vacía, mediana de 9: «Hoy» 493–536 ms antes frente a 465–588 ms después en dos y tres ejecuciones; el ruido es mayor que la diferencia).
+  [Suponiendo] el ahorro real son ~32–35 KB por la red en la primera visita de cada página, que en móvil con mala cobertura sí se notaría.
+- **Vigilado:** `src/test/client-zod.test.ts` recorre desde las cuatro páginas los componentes `"use client"` y falla si alguno alcanza `zod` por
+  imports de valor (probado: reintroducir `PLAN_MEALS` desde `planning.ts` lo hace fallar con la cadena completa).
+
+### No tocados
+- **Punto 3 (prefetch y lecturas de `User`):** [Seguro] sin cambio (46 peticiones y 46 lecturas de `User` en `/training`). Arreglarlo exige
+  relajar la comprobación de revocación por petición o quitar el prefetch de los enlaces; las dos cosas son decisiones de producto o de
+  seguridad, no índice/N+1/`select`/carga diferida. Queda para decidirlo con la usuaria.
+- **Punto 4 (HTML de `/training`, 155–156 KB):** [Seguro] la hipótesis de AT12 no se sostiene: la carga RSC (~70 KB) es marcado de componentes
+  de servidor (enlaces, tarjetas, `<details>`), no datos de la lista duplicados; solo los `className` suman ~27 KB y el bloque más grande
+  (la lista de sesiones) son ~4,5 KB. No hay `select` ni carga diferida que lo reduzca sin rediseñar la página.
+- **Punto 5 (tiempo fijo de cliente):** depende del punto 2; ver «Tiempo» del cambio 2.
+- **Índices:** [Seguro] ninguno. El tiempo en BD de las cuatro rutas sigue ≤ 11 ms por visita: no hay consulta lenta que lo pida.

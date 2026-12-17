@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { isoDate, today, toIsoDay } from "@/lib/dates";
+import { today, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { importCompetitions } from "@/lib/training/diary-service";
 
 /** v1.7 · Competiciones de un calendario (.ics o CSV leído en el navegador): solo se añaden las nuevas. */

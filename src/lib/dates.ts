@@ -1,14 +1,9 @@
-import { z } from "zod";
-
 // Las columnas @db.Date se manejan como medianoche UTC para que una fecha
 // "2026-10-05" nunca se desplace de día por la zona horaria del servidor.
 
 const DAY_MS = 86_400_000;
 
-export const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato de fecha YYYY-MM-DD")
-  .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "Fecha inválida");
+// AT13: el esquema `isoDate` vive en `date-schema.ts` para que este módulo (lo usan muchos componentes de cliente) no arrastre zod al navegador.
 
 export function dateOnly(value: string | Date): Date {
   if (typeof value === "string") return new Date(`${value.slice(0, 10)}T00:00:00Z`);

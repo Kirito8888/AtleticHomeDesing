@@ -3,7 +3,8 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { z } from "zod";
 
-import { dateOnly, isoDate, today, toIsoDay } from "@/lib/dates";
+import { dateOnly, today, toIsoDay } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 import { getPrefs } from "@/lib/rules/prefs-service";
 import { todayMaxTemp } from "@/lib/weather";

@@ -5,7 +5,7 @@ import { quickCountsSchema, THROW_KINDS } from "./throw-count";
 import { EVENT_KEYS } from "./disciplines";
 import { zoneFatigueSchema } from "./zone-fatigue";
 
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { BODY_AREA_LABEL, type BodyAreaName } from "@/lib/recovery/injury-rules";
 
 const optInt = (min: number, max: number) => z.number().int().min(min).max(max).nullish();

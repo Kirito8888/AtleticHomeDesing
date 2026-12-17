@@ -16,7 +16,8 @@ import { BodyMap } from "@/components/form/body-map";
 import { BODY_AREA_LABEL, type BodyAreaName, injuryName } from "@/lib/recovery/injury-rules";
 import { InjuryPhotos } from "@/components/recovery/injury-photos";
 import { ReturnStepCard, type StepCardData } from "@/components/recovery/return-step-card";
-import { clampPhase, painAllows, type ProtocolPhases } from "@/lib/recovery/return-protocol";
+import { clampPhase, painAllows } from "@/lib/recovery/return-phase";
+import type { ProtocolPhases } from "@/lib/recovery/return-protocol";
 
 export interface InjuryView {
   id: string;

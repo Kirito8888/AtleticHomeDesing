@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
-import { addDays, dateOnly, isoDate, toIsoDay, today } from "@/lib/dates";
+import { addDays, dateOnly, toIsoDay, today } from "@/lib/dates";
+import { isoDate } from "@/lib/date-schema";
 import { env } from "@/lib/env";
 import { entryNutrients, foodNutrients, legacyEntryColumns, netCarbs, type NutrientKey, type NutrientMap, sanitizeNutrients, scaleNutrients } from "@/lib/nutrition/nutrients";
 import { upsertOffFood } from "@/lib/nutrition/off-store";
