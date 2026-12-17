@@ -81,7 +81,7 @@ const text = (b: Uint8Array) => new TextDecoder("utf-8").decode(b);
 
 async function ciqual(): Promise<ParseReport> {
   const { files } = await load(flag("ciqual") ?? DEFAULTS.ciqual);
-  const [alimName, alim] = pick(files, /^alim_.*\.xml$/, "alim_*.xml");
+  const [alimName, alim] = pick(files, /^alim_(?!grp_).*\.xml$/, "alim_*.xml");
   const [, constants] = pick(files, /^const_.*\.xml$/, "const_*.xml");
   const [, compo] = pick(files, /^compo_.*\.xml$/, "compo_*.xml");
   const year = alimName.match(/(20\d{2})/)?.[1] ?? "";
