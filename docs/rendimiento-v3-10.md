@@ -165,11 +165,46 @@ lectura de `User` de más en la primera petición de la pasada; no son del cambi
   imports de valor (probado: reintroducir `PLAN_MEALS` desde `planning.ts` lo hace fallar con la cadena completa).
 
 ### No tocados
-- **Punto 3 (prefetch y lecturas de `User`):** [Seguro] sin cambio (46 peticiones y 46 lecturas de `User` en `/training`). Arreglarlo exige
-  relajar la comprobación de revocación por petición o quitar el prefetch de los enlaces; las dos cosas son decisiones de producto o de
-  seguridad, no índice/N+1/`select`/carga diferida. Queda para decidirlo con la usuaria.
+- **Punto 3 (prefetch y lecturas de `User`):** no se tocó en AT13; la usuaria eligió la opción B y se hizo después: ver «AT13b».
 - **Punto 4 (HTML de `/training`, 155–156 KB):** [Seguro] la hipótesis de AT12 no se sostiene: la carga RSC (~70 KB) es marcado de componentes
   de servidor (enlaces, tarjetas, `<details>`), no datos de la lista duplicados; solo los `className` suman ~27 KB y el bloque más grande
   (la lista de sesiones) son ~4,5 KB. No hay `select` ni carga diferida que lo reduzca sin rediseñar la página.
 - **Punto 5 (tiempo fijo de cliente):** depende del punto 2; ver «Tiempo» del cambio 2.
 - **Índices:** [Seguro] ninguno. El tiempo en BD de las cuatro rutas sigue ≤ 11 ms por visita: no hay consulta lenta que lo pida.
+
+## AT13b · Prefetch sin lecturas de `User` (punto 3, decidido con la usuaria)
+**Causa confirmada** [Seguro]: una petición de prefetch aislada (cabeceras reales `rsc`, `next-router-prefetch`, `next-router-segment-prefetch`
+capturadas del navegador) hace **una sola sentencia, `User`**, y ninguna del layout: es la consulta de revocación de la callback `jwt`, que
+corría en el proxy en cada petición.
+
+**Qué:** el proxy usa `src/auth-proxy.ts` (misma configuración de sesión, `src/auth.config.ts`), que **solo comprueba la firma y la caducidad
+del token**, sin base de datos. La revocación (versión de sesión, suspensión, cuenta borrada) se sigue comprobando donde se pinta o se lee
+algo: el layout de `(app)` (`pageUser`, antes de cualquier `return`), cada página y cada API (`requireUser`; el proxy nunca cubrió `/api`).
+La redirección «con sesión no se ve /login, /register ni /reset» pasa del proxy al layout de `(auth)` con la comprobación completa: en el
+proxy, sin BD, un token revocado haría un bucle `/login` ↔ `/`.
+
+**Coste de seguridad** [Probable]: un token revocado pero bien firmado pasa el proxy y llega al layout, que lo manda a `/login` sin pintar nada
+privado (las dos páginas de `(app)` que no llaman a `pageUser` son `/about`, estática, y `/recovery/body`, que solo redirige; el layout se
+ejecuta igual). Se pierde el `callbackUrl` en ese caso concreto (tras revocar, al volver a entrar se va a «Hoy»). Vigilado por
+`src/test/proxy-auth.test.ts` (el proxy no alcanza Prisma ni `auth.ts`; la redirección vive en el layout) y por la suite nueva **`e2e:sesion`**
+(sin cookie → `/login?callbackUrl`; con sesión /login, /register y /reset → «Hoy»; tras «cerrar todas las sesiones» desde otro dispositivo y
+tras suspender: página privada → `/login` sin bucle (≤ 3 redirecciones) y sin el dato sintético, `/login` visible, API 401; volver a entrar
+funciona; el prefetch responde 200). Además en verde: `e2e`, `e2e:v14`, `e2e:v16`, `e2e:v19` (suspender expulsa), `e2e:v24b`, `e2e:v25d`,
+`e2e:v25e`, `e2e:v30d` (2FA de staff), `e2e:v30g`, `e2e:v30h`, `e2e:hoy-atleta`, `e2e:a11y`, `e2e:security`; vitest 2785/2785.
+
+**Antes → después** (antes = medida final de AT13; mismo script, mismo contenedor; «pasada 1 / pasada 2»):
+
+| Ruta | Lecturas de `User` en la visita | Consultas visita | Consultas SSR | Peticiones al servidor | TTFB (ms) |
+|---|---|---|---|---|---|
+| «Hoy» (`/`) | 35 → **5** | 172 / 169 → **142 / 142** | 99 / 96 → 98 / 95 | 31 → 31 | 54 / 50 → 54 / 46 |
+| `/training` | 46 → **2** | 85 / 88 → **41 / 41** | 40 / 37 → 39 / 36 | 46 → 50 / 46 | 43 / 44 → 44 / 42 |
+| `/recovery` | 29 → **2** | 54 / 56 → **27 / 27** | 23 / 20 → 19 / 19 | 29 → 29 | 33 / 30 → 30 / 28 |
+| `/nutrition` | 15 → **2** | 59 / 56 → **45 / 45** | 38 / 38 → 40 / 37 | 15 → 15 | 41 / 39 → 40 / 34 |
+
+- [Seguro] Las lecturas de `User` en una visita completa bajan un 86–96 % y las consultas totales de la visita, entre un 17 % («Hoy») y un
+  52 % (`/training`). En el SSR solo cae una lectura (la del proxy); las demás diferencias de ±3 son las de siempre entre pasadas.
+- [Seguro] **El nº de peticiones no cambia**: el prefetch sigue igual (no se tocó `<Link>`); lo que desaparece es su consulta. El 50 de
+  `/training` en la pasada 1 es variación del propio prefetch (46 en la pasada 2).
+- [Seguro] Tiempos dentro del ruido del contenedor (los ⚠ de esta medida van en las dos direcciones entre pasadas: TTFB de «Hoy» 54 vs 46).
+  [Suponiendo] en el servidor real son ~40 consultas menos por visita a `/training` compitiendo por el pool de 5 conexiones mientras la
+  página se hidrata; no lo he podido medir allí.

@@ -8,8 +8,13 @@ export function isOfflineError(error: Error) {
   return offline || /Failed to fetch|fetch failed|NetworkError|Load failed/i.test(error.message);
 }
 
-/** Límite de error común: si algo falla al pintar, el resto de la app sigue en pie y se puede reintentar. */
-export function RouteError({ where, error, reset }: { where: string; error: Error & { digest?: string }; reset: () => void }) {
+/**
+ * Límite de error común: si algo falla al pintar, el resto de la app sigue en pie y se puede reintentar.
+ * «Reintentar» usa `retry()` (Next ≥ 16.3: vuelve a pedir y a pintar el segmento), no `reset()`, que solo repinta sin
+ * volver a pedir: tras un fallo sin red, la página no se recuperaba hasta que otra cosa disparaba la petición
+ * (fallo intermitente de `e2e:v25d`).
+ */
+export function RouteError({ where, error, retry }: { where: string; error: Error & { digest?: string }; retry: () => void }) {
   // Un fallo de carga de fichero (p. ej. justo tras actualizar la app) se arregla recargando la página entera.
   const stale = error.name === "ChunkLoadError" || /Loading chunk|Failed to load chunk|dynamically imported module/i.test(error.message);
   const offline = !stale && isOfflineError(error);
@@ -25,7 +30,7 @@ export function RouteError({ where, error, reset }: { where: string; error: Erro
         {stale || offline ? null : <code className="text-xs">{error.digest ?? error.name}</code>}
       </p>
       <div className="flex gap-2">
-        <Button type="button" size="sm" onClick={() => (stale ? window.location.reload() : reset())}>
+        <Button type="button" size="sm" onClick={() => (stale ? window.location.reload() : retry())}>
           {stale ? "Recargar" : "Reintentar"}
         </Button>
       </div>

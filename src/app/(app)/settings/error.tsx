@@ -2,6 +2,6 @@
 
 import { RouteError } from "@/components/route-error";
 
-export default function SettingsError(props: { error: Error & { digest?: string }; reset: () => void }) {
+export default function SettingsError(props: { error: Error & { digest?: string }; retry: () => void }) {
   return <RouteError where="Ajustes" {...props} />;
 }

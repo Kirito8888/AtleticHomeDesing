@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 
-import { auth } from "@/auth";
+import { proxyAuth } from "@/auth-proxy";
 import { REPORTING_ENDPOINTS, buildCsp, generateNonce } from "@/lib/security/csp";
 
-/** Páginas de acceso: con sesión iniciada no tiene sentido verlas. */
-const AUTH_PATHS = ["/login", "/register", "/reset"];
-/** Accesibles sin sesión. */
-const PUBLIC_PATHS = [...AUTH_PATHS, "/offline", "/legal"];
+/** Accesibles sin sesión. Con sesión, `/login`, `/register` y `/reset` redirigen a «Hoy» desde su layout (`(auth)/layout.tsx`). */
+const PUBLIC_PATHS = ["/login", "/register", "/reset", "/offline", "/legal"];
 
 const matches = (pathname: string, list: string[]) => list.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
@@ -16,18 +14,17 @@ const cspOpts = {
 };
 
 /**
- * Proxy (antes "middleware" en Next ≤ 15): protege todas las páginas y añade
- * la CSP con nonce. Las rutas /api se protegen en cada handler (devuelven 401
- * en JSON en vez de redirigir).
+ * Proxy (antes "middleware" en Next ≤ 15): sin token firmado, a `/login`; y añade la CSP con nonce. Las rutas /api se
+ * protegen en cada handler (devuelven 401 en JSON en vez de redirigir). AT13b: **no consulta la base de datos**
+ * (`auth-proxy.ts`): la revocación la comprueban el layout de `(app)`, las páginas y las API.
  */
-export default auth((req) => {
+export default proxyAuth((req) => {
   const { pathname, search } = req.nextUrl;
   if (!req.auth && !matches(pathname, PUBLIC_PATHS)) {
     const url = new URL("/login", req.nextUrl);
     if (pathname !== "/") url.searchParams.set("callbackUrl", pathname + search);
     return Response.redirect(url);
   }
-  if (req.auth && matches(pathname, AUTH_PATHS)) return Response.redirect(new URL("/", req.nextUrl));
 
   // Next lee el nonce de la cabecera CSP de la petición y lo aplica a sus scripts.
   const nonce = generateNonce();
