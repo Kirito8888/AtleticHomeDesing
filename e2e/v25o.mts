@@ -6,6 +6,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { getDocumentProxy } from "unpdf";
 
+import { AUTHORSHIP_NOTICE } from "../src/lib/legal/notice";
+
 const B = process.env.BASE_URL ?? "http://localhost:3000";
 const log = (...a: unknown[]) => console.log("✔", ...a);
 const errors: string[] = [];
@@ -57,6 +59,10 @@ const real = texts.findIndex((t, i) => i > 1 && t.includes("@@A1@@")) + 1;
 if (real < 3) errors.push("no se encontró la receta A1 en el cuerpo");
 if (!new RegExp(`\\[A1\\][^\\[]*?${real}`).test(texts[1])) errors.push(`el índice de la pág. 2 no cita la página real ${real} de [A1]`);
 if (!texts.at(-1)?.includes("Índice alfabético")) errors.push("falta el índice alfabético al final");
+// AT14: el render real (pie de autoría de Chromium en cada página, sin datos de la instalación) se prueba aquí, no en vitest
+const notice = AUTHORSHIP_NOTICE.replace(/\s+/g, " ");
+texts.forEach((t, i) => { if (!t.replace(/\s+/g, " ").includes(notice)) errors.push(`la pág. ${i + 1} no lleva el pie de autoría`); });
+if (texts.some((t) => /localhost|https?:\/\//.test(t))) errors.push("el PDF lleva datos de la instalación");
 log(`descargado ${dl.suggestedFilename()} · ${doc.numPages} págs · [A1] en la pág. ${real}`);
 
 const status = await page.evaluate(async () => (await fetch("/api/study/manual", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: { kind: "document", documentId: "no-existe" } }) })).status);

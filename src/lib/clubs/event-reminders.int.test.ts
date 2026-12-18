@@ -154,7 +154,10 @@ describe.skipIf(!HAS_DB)("recordatorios de eventos (BD real)", () => {
     expect(flat).toContain(`SUMMARY:RM-${t} · Con cuota`);
     expect(flat).toContain("LOCATION:Pista");
     expect(flat).toContain(`X-WR-CALDESC:${AUTHORSHIP_NOTICE.replace(/,/g, "\\,")}`);
-    expect(flat).not.toMatch(/2500|25,00|25\.00|FEE|importe/i);
+    // Solo las líneas con texto: UID, DTSTAMP/DTSTART/DTEND y el sufijo aleatorio del título pueden contener «2500» o
+    // «fee» por azar (p. ej. T125000Z o un id en base 36) y hacían el test intermitente.
+    const text = flat.split("\r\n").filter((l) => !/^(UID|DTSTAMP|DTSTART|DTEND|LAST-MODIFIED|CREATED)[:;]/.test(l)).join("\n").replaceAll(String(t), "");
+    expect(text).not.toMatch(/2500|25,00|25\.00|FEE|importe/i);
     await expect(svc.eventIcs({ id: u.out } as never, org, e.id)).rejects.toThrow(/no encontrado/i);
     await expect(svc.eventIcs({ id: u.restr } as never, org, e.id)).rejects.toThrow(/limitado/i);
   });

@@ -1,0 +1,39 @@
+// AT14 · Grupos de E2E por versión en scripts/dev/e2e.sh: toda suite de package.json está en `all` (salvo las de
+// medición, que no son pruebas), ninguna se repite y cada grupo solo nombra suites que existen.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+const root = path.resolve(__dirname, "../..");
+const sh = readFileSync(path.join(root, "scripts/dev/e2e.sh"), "utf8");
+const scripts = Object.keys((JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts).filter((k) => /^e2e(:|$)/.test(k));
+const list = (name: string) => {
+  const m = sh.match(new RegExp(`^${name}="([^"]*)"`, "m"));
+  if (!m) throw new Error(`falta ${name} en e2e.sh`);
+  return m[1].split(/\s+/).filter(Boolean);
+};
+const GROUPS = { "v3.7": "V3_7", "v3.8": "V3_8", "v3.9": "V3_9", "v3.10": "V3_10" } as const;
+/** Medición de coste, no prueba de comportamiento: fuera de `all` a propósito. */
+const NOT_IN_ALL = new Set(["e2e:refresh-cost"]);
+
+describe("grupos de E2E (e2e.sh)", () => {
+  const all = ["ALL_REST", ...Object.values(GROUPS), "ALL_TAIL"].flatMap(list);
+
+  it("`all` = todas las suites de package.json, sin repetir", () => {
+    expect(all.length).toBe(new Set(all).size);
+    expect(scripts.filter((s) => !all.includes(s) && !NOT_IN_ALL.has(s)), "suite que no corre en e2e.sh all").toEqual([]);
+    expect(all.filter((s) => !scripts.includes(s)), "e2e.sh nombra una suite que no existe").toEqual([]);
+  });
+
+  it("cada grupo de versión tiene suites y su caso en el `case`", () => {
+    for (const [group, v] of Object.entries(GROUPS)) {
+      expect(list(v).length).toBeGreaterThan(0);
+      expect(sh).toContain(`${group}) args="$args $${v}" ;;`);
+    }
+  });
+
+  it("`all` corre lo transversal (a11y, declaración, seguridad) al final", () => {
+    expect(all.slice(-3)).toEqual(["e2e:a11y", "e2e:v30t", "e2e:security"]);
+  });
+});

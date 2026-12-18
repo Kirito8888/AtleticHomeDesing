@@ -8,9 +8,9 @@ Lee también `docs/estado.md` (versión, siguiente bloque, decisiones). Cómo se
 El hook `scripts/dev/session-start.sh` deja listos Postgres 16 + pgvector (127.0.0.1:5432, BD `lifeos`),
 `.env.local` de desarrollo, tesseract/poppler, dependencias, migraciones y seed. Si algo falla: `sh scripts/dev/session-start.sh`.
 Para comandos que necesitan la BD: `set -a; . ./.env.local; set +a`.
-Antes de vitest/E2E en un contenedor nuevo: `npm install` (el hook no siempre trae las dependencias nuevas, p. ej. `mammoth`),
-`CHROMIUM_PATH=/opt/pw-browsers/chromium` y las claves VAPID solo-CI de `ci.yml` en `.env.local`. Sin ellas fallan `study-manual`/`pdf-render`
-(503) y las suites `e2e`/`e2e:security` por entorno, no por código.
+Antes de vitest/E2E en un contenedor nuevo: `npm install` (el hook no siempre trae las dependencias nuevas, p. ej. `mammoth`)
+y las claves VAPID solo-CI de `ci.yml` en `.env.local` (sin ellas fallan `e2e`/`e2e:security` por entorno, no por código).
+**`npx vitest run` no necesita Chromium (AT14):** el PDF se prueba sin navegador (`lib/study/pdf-print.ts`); solo las E2E lo usan (`e2e.sh` lo busca en `/opt/pw-browsers`).
 
 ## Comandos
 | Qué | Comando |
@@ -18,10 +18,12 @@ Antes de vitest/E2E en un contenedor nuevo: `npm install` (el hook no siempre tr
 | Tipos / lint | `npm run -s typecheck` · `npm run -s lint` |
 | Tests (unitarios + integración con BD) | `npx vitest run [ruta]` |
 | E2E de un bloque | `npm run -s build && sh scripts/dev/e2e.sh e2e:v110` (suites en package.json) |
+| E2E de una versión (grupos `v3.7`, `v3.8`, `v3.9`, `v3.10`; se mezclan con suites) | `npm run -s build && sh scripts/dev/e2e.sh v3.8` |
 | Todas las E2E (solo al cerrar versión) | `sh scripts/dev/e2e.sh all` |
 | Foto de la BD antes de cambiar el esquema | `sh scripts/dev/snapshot.sh` (o `--before <migración> […]` en bloques posteriores al A) |
 | Migración de la versión (una por versión) | `sh scripts/dev/regen-mig.sh <AAAAMMDDhhmmss_v2_0_features>` |
 | Probar la migración sobre copia | `sh scripts/dev/test-migration.sh` |
+| Cerrar la migración de la versión (hash en `prisma/closed-migrations.json`) | `node scripts/dev/close-migration.mjs` |
 | Medir rendimiento (AT12: «Hoy», `/training`, `/recovery`, `/nutrition`; dos pasadas) | `npm run -s build && sh scripts/dev/perf.sh --out docs/rendimiento-v3-10.md` |
 | Diagnóstico del servidor (solo lectura; menú o `--all/--env/--web/--ops`) | `bash scripts/ops/doctor.sh` |
 | Licencias | `node scripts/third-party-notices.mjs --check` |
@@ -94,6 +96,7 @@ Antes de vitest/E2E en un contenedor nuevo: `npm install` (el hook no siempre tr
 - **v3.9.0 cerrada (17/12/2026; AT9–AT11, sin migración):** `EXPECTED_MIGRATION` sigue en `20280301080000_v3_8_features`; `e2e.sh all` incluye `e2e:plan-json` y `e2e:competir`; guía `docs/migracion-v3-8-a-v3-9.md`; `TERMS_VERSION` sin cambios. Número 3.9.0 propuesto [Suponiendo]. Prompts que quedan: prefijos [OPUS → SONNET] / [OPUS] / [SONNET] en `docs/roadmap-atleta-prompts.md` (sin desplegable de modo, `docs/como-trabajar.md`).
 - Rendimiento (AT13, v3.10): las lecturas que varios servicios de «Hoy» repiten van con `React.cache` (memo **por petición**; solo funciones de lectura que ninguna ruta escribe y vuelve a leer en el mismo render; «Aceptar» un escalón relee sin memo). **Un módulo que importa un componente de cliente no puede importar `zod`**: funciones puras y etiquetas van en módulos sin esquemas y el original las reexporta (`isoDate` vive en `lib/date-schema.ts`, no en `dates.ts`); lo vigila `src/test/client-zod.test.ts` para «Hoy», `/training`, `/recovery` y `/nutrition`.
 - Sesión y proxy (AT13b, v3.10): **el proxy no consulta la BD** (`src/auth-proxy.ts`: solo firma y caducidad; configuración común en `src/auth.config.ts`). La revocación (`sessionVersion`, suspensión, cuenta borrada) se comprueba en `currentSession` (layout de `(app)` con `pageUser` antes de pintar nada, páginas) y en `requireUser` (API). Una página nueva en `(app)` hereda la comprobación del layout; una fuera de `(app)` con datos privados debe llamar a `pageUser`. «Con sesión no se ve /login» vive en el layout de `(auth)`, nunca en el proxy (bucle con un token revocado). Lo vigilan `src/test/proxy-auth.test.ts` y `e2e:sesion`.
+- Deuda (AT14, v3.10, sin migración): **migraciones con convención escrita y vigilada** (`docs/arquitectura.md` § Migraciones; `src/test/migrations-closed.test.ts`): nombre `AAAAMMDDhhmmss_vX_Y[_Z]_motivo`, **las cerradas llevan su sha256 en `prisma/closed-migrations.json` y no pueden cambiar**, como mucho una abierta (la más nueva), reparaciones idempotentes y `EXPECTED_MIGRATION` = la última; al cerrar versión, `close-migration.mjs` (nunca reescribe un hash). **PDF:** HTML, opciones de impresión, pie, cola y pasadas del manual en `lib/study/pdf-print.ts` (sin navegador, `pdf-print.test.ts`); `pdf-render.ts` solo lanza Chromium; el render real se prueba en `e2e:v25o` (pie en cada página) y `e2e:asesor`. **`e2e.sh` con grupos por versión** (`V3_7`…`V3_10`; `src/test/e2e-groups.test.ts`: toda suite de package.json en `all` salvo `e2e:refresh-cost`). **`npm audit`:** política y decisiones vigentes en `docs/arquitectura.md` § Cadena de suministro (sin cambiar dependencias sin aprobación; el lock se escribe con npm 11, como Dependabot, para no perder los campos `libc`).
 - Nada escribe en el plan sin confirmación (siempre borrador + aceptar).
 - Migraciones solo aditivas; una por versión, regenerada con `regen-mig.sh`.
 - La usuaria fusiona los PR; Claude nunca fusiona. Rama de trabajo: la que indique la sesión.
@@ -108,6 +111,6 @@ Antes de vitest/E2E en un contenedor nuevo: `npm install` (el hook no siempre tr
 
 ## Verificación (proporcional, para gastar poco)
 - **Cada bloque:** typecheck, lint, los tests de lo tocado y la suite E2E del bloque. Commit + push. Actualizar `docs/estado.md`.
-- **Cierre de versión:** todo lo anterior + `e2e.sh all` + `test-migration.sh` + Semgrep + licencias, CHANGELOG, guía,
+- **Cierre de versión:** todo lo anterior + `e2e.sh all` + `test-migration.sh` + `close-migration.mjs` (si hubo migración) + Semgrep + licencias, CHANGELOG, guía,
   manual «De vX a vY», PR. La CI hace el resto: consultarla solo si avisa de un fallo y con salidas cortas.
 - No leas ficheros enteros si basta un `grep -n` o un rango de líneas; no vuelques logs completos (usa `tail`).
