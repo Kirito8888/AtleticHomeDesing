@@ -108,7 +108,11 @@ const back = page.waitForEvent("framenavigated", { timeout: 10000 }).catch(() =>
 await retry.tap().catch(() => undefined);
 await back;
 await page.waitForLoadState("load");
-await page.waitForFunction(() => !document.body.innerText.includes("Reintentar"), null, { timeout: 15000 }).catch(() => errors.push("al volver la red «Reintentar» no recupera la página"));
+await page.waitForFunction(() => !document.body.innerText.includes("Reintentar"), null, { timeout: 15000 }).catch(async () => {
+  // Diagnóstico (AT14): ¿sigue en /offline, es la pantalla de error de la ruta (también dice «Reintentar») o es otra cosa?
+  const text = (await page.evaluate(() => document.body.innerText).catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
+  errors.push(`al volver la red «Reintentar» no recupera la página (url ${new URL(page.url()).pathname} · texto: ${text})`);
+});
 
 // 5 · v3.0 S (V3-S06): TTL de 24 h y purga ante 401 en las copias privadas del SW
 const privateCopies = () =>
