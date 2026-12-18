@@ -1,0 +1,103 @@
+{
+  "_": "AT14 · Migraciones cerradas (ya no se editan). Al cerrar una versión con migración, añade la suya; lo vigila src/test/migrations-closed.test.ts. Ver docs/arquitectura.md § Migraciones.",
+  "migrations": {
+    "20261005074118_init": {
+      "sql": "0e01a49e84530bcc681791bae819856c466d98e28713385b95263195321ed526"
+    },
+    "20261006064609_v1_1_security_privacy": {
+      "sql": "3192510a71302cfc27773127e16a1bf3fe30eea5446e6f3c03ec2aa7fe1f1804"
+    },
+    "20261006082206_v1_2_features": {
+      "sql": "285f1c368606c2a11da6a50d9458ac50909c23dbbe141c426cc907c2b484aa52"
+    },
+    "20261006102000_v1_3_plan_import": {
+      "sql": "941cdb5991de414f8e8cacf7667eebae01dec2b50e072a5cb6d07c52a2ef5892"
+    },
+    "20261007080000_v1_4_features": {
+      "sql": "e74d5817194daa0a788fcef6f8af9bc89d3f3dad2812f53efcff9279a3f97aec"
+    },
+    "20261008080000_v1_5_features": {
+      "sql": "844a01c77ea1481133bba57280e1a42351a76f7bd87a932dfd7de87320661f1a"
+    },
+    "20261009090000_v1_5_backup_log": {
+      "sql": "a6189bd1408e2917247a74ccf22a2117a797b793e880b5e1bf279413f4fbdf0e"
+    },
+    "20261010080000_v1_6_features": {
+      "sql": "a357d0356635dd51ce3f91961751611e4b527e4a9de2bda1597513e209e90683"
+    },
+    "20261020080000_v1_7_features": {
+      "sql": "49387a22dfecbaa48e469fe99e030733e92ad22a8c743e44c16dcbb1b435fb72"
+    },
+    "20261101080000_v1_8_features": {
+      "sql": "ca7855c5ca81c75ad2bd90ff25d825411b6b5a918fa5a68089840b4ca5f83eaf"
+    },
+    "20261115080000_v1_9_features": {
+      "sql": "c94b94d19b4b93bbb23bf2550fdfb15a9cfca2a19c434efab04913cca79387a8"
+    },
+    "20261201080000_v1_10_features": {
+      "sql": "939316bd6f334523a5b1c4d392595dc4b300ae3b1fedf542cb49ceb6ba0fffad"
+    },
+    "20270101080000_v2_0_features": {
+      "sql": "257a732747d2a5dddd3bff752c22f32e81a8e66b99f8450095c736b4a50fb56e",
+      "data": "d95c7258674d1482d0113d26c538a29cbf4dcff59bd919596e121145aa00b10d"
+    },
+    "20270201080000_v2_1_features": {
+      "sql": "962808d5a10c3b5f5c4d0a28d136864bffb33af4402ea4219b340b3774fc7354"
+    },
+    "20270301080000_v2_2_features": {
+      "sql": "b0e420984fb4084d9cccae8a5a1d200f0ae03142c52e132d1c6bf0270bdafe19"
+    },
+    "20270401080000_v2_4_features": {
+      "sql": "4099328d873555eed00dd85592c6956c61a20b08b7b02fa5351998d32387535a"
+    },
+    "20270501080000_v2_5_features": {
+      "sql": "cae47f1f970ce3a41fe07100f7e23b26d248acd76659498c31e99b16e1d17edd"
+    },
+    "20270601080000_v2_6_features": {
+      "sql": "7351950b5df2301bbea80d8ab2a151e1fbd02ac481fb63ada48bb8ac4180864b",
+      "data": "7fee8103e74086f134e990cd57f85bfb1d900522e9ade90f49e6f26376255a94"
+    },
+    "20270602080000_v2_6_study_pack": {
+      "sql": "3b4d2ff2fe78b695a0c40c2c6f203819e686fc85cd3e2a979050f4da6c8677d8"
+    },
+    "20270701080000_v2_9_features": {
+      "sql": "ae5c956d3232ccae0ea0ba25186c954a25e293c519161ec08264634d981be032"
+    },
+    "20270801080000_v3_1_features": {
+      "sql": "34326637e8ae0c406960c56fae24fe187f38794486c6939297081e072dc17449"
+    },
+    "20270901080000_v3_2_features": {
+      "sql": "6a1ec88da9132b362208909fada809c8d0e033e9fdf484ef6a9c82e0a9a22251"
+    },
+    "20271001080000_v3_3_features": {
+      "sql": "a164becf0cd9ddb5fe30730900cf0b50dfaefbbc800b9c8b13a2cff80c7ba27f"
+    },
+    "20271101080000_v3_4_features": {
+      "sql": "eaf4f80ff3418e1d74a4a350a3747bd88f6e8d9550b8d184e3ec96492f760b72"
+    },
+    "20271115080000_v3_4_nc10a": {
+      "sql": "d3e1d6804fe002505b03172912b70f1b39c9a147df74c175263ab724db99d95b"
+    },
+    "20271201080000_v3_5_features": {
+      "sql": "737371b241fb827b87a718fc2407007d063640a5b273653abc77515b6f2fe836"
+    },
+    "20280101080000_v3_6_features": {
+      "sql": "20f7990e5fd4202e91d9ab5f781964ec30b4b084f342329cf3204aea94ac1eaf",
+      "data": "707dd7b4407eaa6d7791d84ce257bd0d8da58672be4b9126c0f8e59e4b4fa13f"
+    },
+    "20280102080000_v3_6_1_repair": {
+      "sql": "1d633f5931692789a99c83cdf9206a123f1994199b6d072c59356a3112dab85a"
+    },
+    "20280103080000_v3_6_2_repair": {
+      "sql": "c495488a143e4c87a2ab161bfef121ea718af1dd61472458297a5351948832bf"
+    },
+    "20280201080000_v3_7_features": {
+      "sql": "f280a3f0ea63a3c75e85d2d3ad4da4a1703b55d1068daed19a1bc2d5848027d6",
+      "data": "0362cfc4e0fbaaaac790037f1f5d5462ba60441ec9d604ec899ca6341df8e210"
+    },
+    "20280301080000_v3_8_features": {
+      "sql": "3d16a1ae11b4d06292086ec87856cf19bbee5f8912eda5c6487737ccdd1bc96d",
+      "data": "6d12405dad2d57e54ec568489be2dd0a5fcfa96a10a2e17864481affdc4f7b3e"
+    }
+  }
+}

@@ -1,5 +1,6 @@
-// v2.5 · Estudio B17: manual práctico en PDF. Ruta autenticada, propiedad del apunte, PDF real con IA simulada.
-import { existsSync } from "node:fs";
+// v2.5 · Estudio B17: manual práctico en PDF. Ruta autenticada, propiedad del apunte, IA simulada.
+// AT14: sin navegador. La impresión se sustituye por una falsa que pasa por las mismas pasadas (`buildManualPasses`);
+// el PDF real con Chromium se prueba en `e2e:v25o`.
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -17,8 +18,18 @@ vi.mock("@/lib/ai/llm", async (orig) => ({
   },
 }));
 
+const printed: string[] = [];
+vi.mock("@/lib/study/pdf-render", async () => {
+  const { buildManualPasses } = await import("@/lib/study/pdf-print");
+  const enc = (s: string) => new TextEncoder().encode(s);
+  // «PDF» falso: la cabecera y el HTML; el paginador parte por los saltos de página del manual.
+  const render = async (html: string) => (printed.push(html), enc(`%PDF-fake\n${html}`));
+  const texts = async (pdf: Uint8Array) =>
+    new TextDecoder().decode(pdf).split(/(?=<div class="task-index">|<section class="sec"|<section class="idx-sec")/).map((p) => p.replace(/<style>[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, ""));
+  return { assertPdfCapacity: () => {}, buildManualPdf: (m: never) => buildManualPasses(m, render, texts) };
+});
+
 const HAS_DB = Boolean(process.env.DATABASE_URL);
-const HAS_CHROMIUM = Boolean(process.env.CHROMIUM_PATH) || existsSync("/opt/pw-browsers");
 const post = (body: unknown) => new NextRequest("http://localhost/api/study/manual", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 describe.skipIf(!HAS_DB)("manual práctico (BD real)", () => {
@@ -49,7 +60,8 @@ describe.skipIf(!HAS_DB)("manual práctico (BD real)", () => {
     expect(seenPrompt).toBe("");
   });
 
-  it.skipIf(!HAS_CHROMIUM)("devuelve un PDF descargable con el índice paginado", async () => {
+  it("devuelve un PDF descargable con el índice paginado", async () => {
+    printed.length = 0;
     const text = "Para abrir el puerto web en el servidor se edita la regla del cortafuegos con ufw allow 80 y se comprueba el estado.";
     const res = await r.POST(post({ source: { kind: "text", text } }), undefined as never);
     expect(res.status).toBe(200);
@@ -58,8 +70,10 @@ describe.skipIf(!HAS_DB)("manual práctico (BD real)", () => {
     expect(seenPrompt).toContain("ufw allow 80");
     const buf = Buffer.from(await res.arrayBuffer());
     expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
-    const { getDocumentProxy } = await import("unpdf");
-    const doc = await getDocumentProxy(new Uint8Array(buf));
-    expect(doc.numPages).toBeGreaterThanOrEqual(4);
-  }, 90_000);
+    // 1.ª pasada con el marcador; la última, con la página real (portada 1 · índice 2 · sección A 3)
+    expect(printed.length).toBeGreaterThanOrEqual(2);
+    expect(printed[0]).toMatch(/\[A1\][^[]*?>000</);
+    expect(printed.at(-1)).toMatch(/\[A1\][^[]*?>3</);
+    expect(printed.at(-1)).toContain("Abrir el puerto web");
+  });
 });
