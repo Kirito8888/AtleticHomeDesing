@@ -56,7 +56,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
   });
 
   it("NC14: las notas privadas solo las toca su servicio, su API y la página de la profesional; ninguna exportación las lee", () => {
-    const ALLOWED = [/^src\/lib\/nutrition\/pro-notes-service/, /^src\/app\/api\/coach\/athletes\/\[id\]\/notes\//, /^src\/app\/\(app\)\/coach\/athletes\/\[id\]\/nutricion\//, /^src\/components\/nutrition\/pro-notes\.tsx$/, /^src\/lib\/nutrition\/allergies\.int\.test\.ts$/, /^src\/generated\//, /^src\/lib\/privacy\//, /^src\/lib\/account\/(service|restore)\.ts$/];
+    const ALLOWED = [/^src\/lib\/nutrition\/pro-notes-service/, /^src\/app\/api\/coach\/athletes\/\[id\]\/notes\//, /^src\/app\/\(app\)\/coach\/athletes\/\[id\]\/nutricion\//, /^src\/components\/nutrition\/pro-notes\.tsx$/, /^src\/lib\/nutrition\/allergies\.int\.test\.ts$/, /^src\/generated\//, /^src\/lib\/privacy\//, /^src\/lib\/account\/(service|restore)\.ts$/, /^src\/lib\/security\/rotate\.ts$/ /* v3.10.1: solo vuelve a cifrar, no devuelve el contenido */];
     const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /proClientNote|pro-notes-service/.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);
     for (const f of ["src/lib/account/service.ts", "src/lib/account/restore.ts"]) expect(readFileSync(f, "utf8")).not.toMatch(/proClientNote|pro-notes-service/);
@@ -86,6 +86,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
       /^src\/components\/recovery\/morning-/,
       // «Mis reglas»: nombres de las zonas propias como opciones de las reglas (solo la dueña)
       /^src\/app\/\(app\)\/settings\/reglas\//,
+      /^src\/lib\/security\/rotate\.ts$/, // v3.10.1: rotación de claves (solo vuelve a cifrar, no devuelve el contenido)
     ];
     const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /recovery\/morning|morningCheck|bodyZone|morningSymptom/.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);
@@ -159,6 +160,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
       /^src\/app\/api\/training\/sessions\/\[id\]\/(close|pain)\//,
       /^src\/app\/\(app\)\/training\/\[id\]\/dolor\//,
       /^src\/components\/training\/pain-/,
+      /^src\/lib\/security\/rotate\.ts$/, // v3.10.1: rotación de claves (solo vuelve a cifrar, no devuelve el contenido)
     ];
     const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /recovery\/session-pain|\.sessionPain\b/.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);

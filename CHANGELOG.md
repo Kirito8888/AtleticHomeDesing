@@ -2,6 +2,14 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.10.1 — Rotación de claves completa (18/12/2026)
+
+Parche de seguridad. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`; en `schema.prisma` solo cambia un comentario).
+
+- **«Volver a cifrar» ahora recorre todas las tablas cifradas.** Antes se saltaba nueve: marcadores y valores de biometría (NC9), alergias y notas de la profesional (NC14), zonas, síntomas y control de la mañana (AT5), dolor de sesión (AT6) y los tokens de Strava. Tras rotar la clave y quitar `DATA_ENCRYPTION_KEY_PREVIOUS`, esos datos habrían quedado ilegibles. **Si ya rotaste la clave con una versión anterior y aún tienes la `_PREVIOUS` puesta:** actualiza, vuelve a pulsar «Volver a cifrar» y solo entonces quítala.
+- Un test (`src/lib/security/rotate-coverage.test.ts`) falla si una columna cifrada del esquema (comentario `// cifrado` o nombre `*Sealed`) no está en `rotate.ts`, así que una tabla nueva no puede volver a quedarse fuera.
+- `docs/seguridad-incidentes.md`: no quitar las `*_PREVIOUS` si alguna línea dice «sin poder abrir».
+
 ## v3.10.0 — Seguimiento del atleta IV: rendimiento y deuda (18/12/2026)
 
 Agrupa los bloques AT12, AT13, AT13b y AT14. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`; guía en `docs/migracion-v3-9-a-v3-10.md`). Sin funciones nuevas para la usuaria: lo que cambia es velocidad, seguridad de sesión y mantenimiento.

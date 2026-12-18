@@ -39,8 +39,9 @@ Señales que da la propia app:
 - **Claves de cifrado** (`DATA_ENCRYPTION_KEY`, `TOTP_ENCRYPTION_KEY`): **rótalas**, nunca las sustituyas sin más, o perderás los datos cifrados.
   1. Mueve la actual a `*_PREVIOUS` y pon una nueva.
   2. `dc up -d web`.
-  3. Estado del servidor → «Volver a cifrar».
-  4. Quita las `*_PREVIOUS`.
+  3. Estado del servidor → «Volver a cifrar». **Hace falta v3.10.1 o posterior:** antes, el control de la mañana, el dolor de sesión, la biometría, las alergias, las notas de la profesional y los tokens de Strava se quedaban con la clave vieja.
+  4. Comprueba que **ninguna línea** del resultado dice «sin poder abrir» con un número mayor que 0. Si alguna lo dice, **no** sigas: con las `*_PREVIOUS` quitadas esas filas ya no se podrían leer.
+  5. Quita las `*_PREVIOUS`.
 - **Revisa** usuarios (`npm run user -- list`), llaves de acceso, vínculos de entrenador y contactos de «Entreno sola».
 - **Actualiza** el sistema (`sudo apt update && sudo apt upgrade`), Docker y Atlenza (`./scripts/update.sh`).
 
