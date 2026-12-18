@@ -18,6 +18,7 @@ describe.skipIf(!HAS_DB)("seguridad v1.7 (BD real)", () => {
   });
   afterAll(async () => {
     process.env = saved;
+    await prisma.sessionPain.deleteMany({ where: { userId } });
     await prisma.user.deleteMany({ where: { id: userId } });
   });
 
@@ -46,6 +47,48 @@ describe.skipIf(!HAS_DB)("seguridad v1.7 (BD real)", () => {
     expect(dk2.openJson<{ avgLength: number }>(after.data).avgLength).toBe(29);
     const log = await prisma.healthLog.findFirstOrThrow({ where: { userId } });
     expect(dk2.openJson<{ kind: string }>(log.data).kind).toBe("LAB");
+  });
+
+  it("rotación v3.10.1: biometría, alergias, notas, control de la mañana, dolor de sesión y Strava pasan a la clave nueva", async () => {
+    const { seal } = await import("./secret-box");
+    const old = (v: unknown) => seal(JSON.stringify(v), KEY_A);
+    const day = new Date("2026-10-02");
+    const def = await prisma.biomarkerDef.create({ data: { userId, data: old({ name: "sintético" }) } });
+    await prisma.biomarkerEntry.create({ data: { userId, defId: def.id, date: day, data: old({ value: 1 }) } });
+    await prisma.allergyProfile.create({ data: { userId, data: old({ items: [] }) } });
+    await prisma.proClientNote.create({ data: { authorId: userId, clientId: userId, data: old({ text: "nota" }) } });
+    await prisma.bodyZone.create({ data: { userId, data: old({ name: "zona" }) } });
+    await prisma.morningSymptom.create({ data: { userId, data: old({ name: "síntoma" }) } });
+    await prisma.morningCheck.create({ data: { userId, date: day, data: old({ zones: {} }) } });
+    await prisma.sessionPain.create({ data: { userId, sessionId: "sesion-sintetica", moment: "DURING", date: day, data: old({ zones: {} }) } });
+    await prisma.stravaLink.create({ data: { userId, athleteId: `rot-${userId}`, tokenSealed: old({ access: "a" }) } });
+
+    process.env.DATA_ENCRYPTION_KEY = KEY_B;
+    process.env.DATA_ENCRYPTION_KEY_PREVIOUS = KEY_A;
+    vi.resetModules();
+    const { reencryptAll } = await import("./rotate");
+    const r = await reencryptAll();
+    for (const t of ["biometría (marcadores)", "biometría (valores)", "alergias", "notas de la profesional", "zonas del control", "síntomas del control", "control de la mañana", "dolor de sesión", "Strava (tokens)"]) {
+      expect(r[t]?.rotated, t).toBeGreaterThanOrEqual(1);
+    }
+
+    delete process.env.DATA_ENCRYPTION_KEY_PREVIOUS;
+    vi.resetModules();
+    const { openJson } = await import("./data-key");
+    const where = { userId };
+    const sealed = [
+      ...(await prisma.biomarkerDef.findMany({ where })).map((x) => x.data),
+      ...(await prisma.biomarkerEntry.findMany({ where })).map((x) => x.data),
+      ...(await prisma.allergyProfile.findMany({ where })).map((x) => x.data),
+      ...(await prisma.proClientNote.findMany({ where: { authorId: userId } })).map((x) => x.data),
+      ...(await prisma.bodyZone.findMany({ where })).map((x) => x.data),
+      ...(await prisma.morningSymptom.findMany({ where })).map((x) => x.data),
+      ...(await prisma.morningCheck.findMany({ where })).map((x) => x.data),
+      ...(await prisma.sessionPain.findMany({ where })).map((x) => x.data),
+      ...(await prisma.stravaLink.findMany({ where })).map((x) => x.tokenSealed),
+    ];
+    expect(sealed).toHaveLength(9);
+    for (const d of sealed) expect(() => openJson(d)).not.toThrow();
   });
 
   it("la cadena de auditoría detecta un evento modificado en la BD", async () => {

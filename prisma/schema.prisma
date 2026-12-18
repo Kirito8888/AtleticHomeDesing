@@ -2447,7 +2447,7 @@ model SafetyTrip {
   dueAt     DateTime
   endedAt   DateTime?
   alertedAt DateTime?
-  data      String?
+  data      String? // cifrado: { note, lat, lon } (null sin clave de cifrado)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
