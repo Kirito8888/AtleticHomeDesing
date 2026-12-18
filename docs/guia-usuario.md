@@ -214,6 +214,13 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.10
+
+Sin funciones nuevas: es una versión de velocidad y mantenimiento.
+- **«Hoy» y las páginas de Entreno, Recuperación y Nutrición** hacen menos consultas y descargan menos código. En el móvil puede notarse algo más ágil; en las mediciones del entorno de pruebas la diferencia de tiempo no se distingue del ruido.
+- **«Reintentar»** en una página que falló (por ejemplo, al volver la red) ahora la vuelve a pedir de verdad.
+- **Cerrar todas las sesiones** sigue echando a todos los dispositivos. Lo único distinto: al volver a entrar, vas a «Hoy» en vez de a la página donde estabas.
+
 ## Novedades de la v3.9
 
 - **Plan en JSON:** además de PDF y Word, puedes subir el plan como fichero JSON (`atlenza-plan` v1, formato en `docs/formato-plan-json.md`) por la misma pantalla de importar. Verás la vista previa con los días que cambian y los kg que suben o bajan con tu RM actual antes de aceptar; un fichero con errores no se importa y cada error dice en qué campo está. Lo ya hecho nunca se toca.

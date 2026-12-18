@@ -2,6 +2,32 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.10.0 — Seguimiento del atleta IV: rendimiento y deuda (18/12/2026)
+
+Agrupa los bloques AT12, AT13, AT13b y AT14. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`; guía en `docs/migracion-v3-9-a-v3-10.md`). Sin funciones nuevas para la usuaria: lo que cambia es velocidad, seguridad de sesión y mantenimiento.
+
+**Rendimiento (medido con `scripts/dev/perf.sh`, informe `docs/rendimiento-v3-10.md`)**
+- **Medir (AT12):** TTFB, FCP, carga, JS por ruta y sentencias SQL de «Hoy», `/training`, `/recovery` y `/nutrition` a 390 px, dos pasadas.
+- **«Hoy» (AT13):** 123 → 96–99 sentencias SQL al pintar en el servidor (memo por petición de las lecturas repetidas).
+- **JS de cliente (AT13):** `zod` fuera de las cuatro páginas (−32–35 KB por la red cada una).
+- **Prefetch sin lecturas de `User` (AT13b):** el proxy solo comprueba firma y caducidad; la revocación (cerrar todas las sesiones, suspensión, cuenta borrada) se comprueba en el layout, las páginas y la API. Lecturas de `User` por visita 35/46/29/15 → 5/2/2/2; consultas de la visita a `/training` 85–88 → 41.
+- **Sin mejora de tiempo medible en el contenedor** (en el ruido); en el servidor real y en móvil es [Suponiendo].
+
+**Arreglos**
+- «Reintentar» tras un fallo de página vuelve a pedirla al servidor (antes solo repintaba).
+- Coste conocido de AT13b: tras cerrar todas las sesiones o una suspensión, el inicio de sesión ya no te devuelve a la página donde estabas.
+
+**Mantenimiento (AT14)**
+- `e2e.sh` con grupos por versión (`v3.7`, `v3.8`, `v3.9`, `v3.10`); un test impide que una suite nueva se quede fuera de `all`.
+- Convención de migraciones escrita (`docs/arquitectura.md` § Migraciones) y vigilada: las cerradas llevan su sha256 en `prisma/closed-migrations.json` y no pueden cambiar.
+- PDF probado sin navegador (`lib/study/pdf-print.ts`): `npx vitest run` ya no necesita Chromium; el render real sigue en E2E.
+- `npm audit` a 0 (producción y desarrollo): `typescript-eslint` 8.71 → 8.76 (solo desarrollo). Política en `docs/arquitectura.md` § Cadena de suministro.
+
+**Otros**
+- `TERMS_VERSION` sin cambios (`2026-12-14`): no cambia el tratamiento de datos.
+- `e2e.sh all` incluye `e2e:sesion`.
+- **Pendiente:** el texto legal sigue provisional.
+
 ## v3.9.0 — Seguimiento del atleta III: plan, exportación y competiciones (17/12/2026)
 
 Agrupa los bloques AT9, AT10 y AT11. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`; guía en `docs/migracion-v3-8-a-v3-9.md`).

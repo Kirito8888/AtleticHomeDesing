@@ -463,7 +463,7 @@ check_ops() {
   # Disco
   local pct dir
   for dir in . "$(docker info -f '{{.DockerRootDir}}' 2>/dev/null)"; do
-    [ -n "$dir" ] && [ -d "$dir" ] || continue
+    if [ -z "$dir" ] || [ ! -d "$dir" ]; then continue; fi
     pct="$(df -P "$dir" 2>/dev/null | awk 'NR==2 {gsub("%","",$5); print $5}')"
     [ -n "$pct" ] || continue
     if [ "$pct" -ge 90 ]; then fallo "Disco al ${pct}% ($dir)." "sin espacio la BD y las copias fallan." "bash scripts/ops/prune-after-update.sh" "docker system df"
