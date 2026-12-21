@@ -91,6 +91,36 @@ describe.skipIf(!HAS_DB)("seguridad v1.7 (BD real)", () => {
     for (const d of sealed) expect(() => openJson(d)).not.toThrow();
   });
 
+  it("rotación v3.10.2: un justificante que solo está en la papelera (sin fila en Receipt) pasa a la clave nueva", async () => {
+    const { mkdtemp, mkdir, readFile, rm, writeFile } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = await mkdtemp(join(tmpdir(), "rot-trash-"));
+    process.env.UPLOAD_DIR = dir;
+    try {
+      const { sealBytes } = await import("./secret-box");
+      const rel = "receipts/papelera-sintetico.pdf";
+      await mkdir(join(dir, userId, "receipts"), { recursive: true });
+      await writeFile(join(dir, userId, rel), sealBytes(Buffer.from("%PDF-sintetico"), KEY_A));
+      await prisma.trashItem.create({ data: { userId, kind: "TRANSACTION", label: "sintético", data: {}, files: [rel] } });
+
+      process.env.DATA_ENCRYPTION_KEY = KEY_B;
+      process.env.DATA_ENCRYPTION_KEY_PREVIOUS = KEY_A;
+      vi.resetModules();
+      const { reencryptAll } = await import("./rotate");
+      const r = await reencryptAll();
+      expect(r["justificantes en la papelera"]?.rotated).toBeGreaterThanOrEqual(1);
+
+      const { openBytes } = await import("./secret-box");
+      const blob = await readFile(join(dir, userId, rel));
+      expect(openBytes(blob, [KEY_B]).toString()).toBe("%PDF-sintetico");
+      expect(() => openBytes(blob, [KEY_A])).toThrow();
+    } finally {
+      delete process.env.DATA_ENCRYPTION_KEY_PREVIOUS;
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("la cadena de auditoría detecta un evento modificado en la BD", async () => {
     process.env.AUTH_SECRET = "secreto-de-prueba-auditoria";
     vi.resetModules();

@@ -1,8 +1,9 @@
 // v3.0 R (V3-S08): aislamiento sistemático entre cuentas en las rutas con id o `athleteId`.
 // Hermano de `scope-isolation.int.test.ts` (mismo mock de `requireUser`).
 //
-// 1) Inventario vigilado: toda ruta de /api con segmento dinámico está en UNA lista (probada aquí, probada en otro fichero,
-//    excluida con motivo o PENDIENTE). Una ruta nueva sin clasificar falla; quitar de PENDIENTE solo se hace probándola aquí.
+// 1) Inventario vigilado: toda ruta de /api con segmento dinámico está en UNA lista (probada aquí, probada en otro fichero
+//    —las rutas propias de `OWNED_ROUTES` en `route-isolation-owned.int.test.ts`— o excluida con motivo). PENDIENTE está vacía
+//    desde v3.10.2: una ruta nueva sin clasificar falla y se prueba antes de entrar.
 // 2) Matriz negativa: la usuaria B llama con el id de un recurso de A a cada método exportado → 403/404 y el recurso de A no cambia.
 // 3) Actores: entrenadora sin vínculo, con vínculo revocado o pendiente, ADMIN global sin vínculo y staff de otro club → 403/404.
 import { readdirSync } from "node:fs";
@@ -10,6 +11,7 @@ import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { OWNED_ROUTES } from "@/test/isolation-owned-routes";
 import { testStamp } from "@/test/stamp";
 
 let current: { id: string; role: "ATHLETE" | "COACH" | "ADMIN" } = { id: "", role: "ATHLETE" };
@@ -65,13 +67,8 @@ const TESTED_ELSEWHERE = [
 ];
 /** Sin vínculo con una cuenta (token, lista cerrada, solo ADMIN o gestionada por Auth.js). */
 const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/health\//, /^export\//];
-/** PENDIENTES: filas propias del tipo `where: { id, userId }`; siguen sin caso en la matriz. Se reducen, no crecen. */
-const PENDING = [
-  /^coach\/links\//, /^ai\/(documents|study\/threads)\//, /^habits\/\[id\]\/toggle$/, /^finance\/(budgets|category-rules|deadlines|price-changes|subscriptions)\//, /^health\/reports\//,
-  /^nutrition\//, /^planning\/(manual\/\[code\]|plan\/\[code\])/, /^recovery\/(appointments|injuries\/\[id\]\/protocol|supplements|wellbeing)/,
-  /^reports\//, /^routine\//, /^study\/(assignments|classes|exam-plan|grades|sessions|modules\/\[id\]\/(exam-format|plan|topics))/,
-  /^training\/(equipment|minimums|prehab|rm|templates|tests|sessions\/\[id\]\/(move|reschedule))/,
-];
+/** PENDIENTES: rutas con id aún sin prueba negativa. Vacía desde v3.10.2 y no vuelve a crecer: una ruta nueva se prueba antes de entrar. */
+const PENDING: RegExp[] = [];
 
 function dynamicRoutes(dir = join(process.cwd(), "src/app/api"), rel = ""): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -82,14 +79,20 @@ function dynamicRoutes(dir = join(process.cwd(), "src/app/api"), rel = ""): stri
 
 describe("inventario de rutas con id", () => {
   it("toda ruta dinámica está clasificada (probada, excluida o pendiente)", () => {
+    const owned: readonly string[] = OWNED_ROUTES;
     const unclassified = dynamicRoutes().filter(
-      (r) => !TESTED_HERE.includes(r) && ![...TESTED_ELSEWHERE, ...EXCLUDED, ...PENDING].some((re) => re.test(r)),
+      (r) => !TESTED_HERE.includes(r) && !owned.includes(r) && ![...TESTED_ELSEWHERE, ...EXCLUDED, ...PENDING].some((re) => re.test(r)),
     );
     expect(unclassified, "Ruta nueva con id sin clasificar en route-isolation.int.test.ts").toEqual([]);
   });
   it("las rutas probadas aquí existen", () => {
     const all = dynamicRoutes();
     for (const r of TESTED_HERE) expect(all, r).toContain(r);
+  });
+  it("las rutas de la batería de rutas propias (v3.10.2) existen y no quedan pendientes", () => {
+    const all = dynamicRoutes();
+    for (const r of OWNED_ROUTES) expect(all, r).toContain(r);
+    expect(PENDING).toEqual([]);
   });
 });
 

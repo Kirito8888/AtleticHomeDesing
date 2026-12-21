@@ -13,7 +13,9 @@ case "\$1" in
   inspect) echo true ;;
   exec)
     last="\${*: -1}"
+    case " \$* " in *" pg_restore -l "*) cat >/dev/null; printf '1; 1259 1 TABLE public _prisma_migrations lifeos\\n2; 1259 2 TABLE public User lifeos\\n'; exit 0 ;; esac
     case "\$last" in
+      *pg_restore*) cat >/dev/null ;;
       *psql*) cat >> "\${FAKE_PSQL_IN:-/dev/null}"; [ -z "\${FAKE_PSQL_FAIL:-}" ] || exit 1; printf '%s' "\${FAKE_PSQL_OUT:-}" ;;
       *pg_dump*) printf -- '--\n-- PostgreSQL database dump\n--\nCREATE TABLE public._prisma_migrations (id text);\nCREATE TABLE public."User" (id text);\n-- PostgreSQL database dump complete\n' ;;
       *POSTGRES_DB\"\ *|*printf*) printf lifeos ;;
@@ -51,6 +53,33 @@ bash "$HERE/verify-backup.sh" --restore-test >>"$OUTALL" 2>&1 && ok "verify --re
 bash "$HERE/verify-backup.sh" --dry-run >>"$OUTALL" 2>&1 && ok "verify --dry-run"
 printf 'X' >> "$NEW"
 if bash "$HERE/verify-backup.sh" "$NEW" >>"$OUTALL" 2>&1; then bad "verify aceptó una copia corrupta"; else ok "verify rechaza copia corrupta"; fi
+
+# ── v3.10.2 · formato del servicio de compose: db-*.dump.age (pg_dump -Fc + age), sin .sha256, con un age SIMULADO ──
+cat > "$T/bin/age" <<'STUB'
+#!/usr/bin/env bash
+# age simulado: «descifra» si el fichero empieza por FAKEAGE y la identidad dice OK
+[ "$1" = -d ] || exit 2
+id="$3"; f="$4"
+grep -qx OK "$id" || exit 1
+[ "$(head -n 1 "$f")" = FAKEAGE ] || exit 1
+tail -n +2 "$f"
+STUB
+chmod +x "$T/bin/age"
+CD="$T/compose-backups"; mkdir -p "$CD"
+printf 'FAKEAGE\nPGDMP-sintetico\n' > "$CD/db-2026-12-20_0330.dump.age"; touch -d '1 day ago' "$CD/db-2026-12-20_0330.dump.age"
+printf 'FAKEAGE\nPGDMP-sintetico\n' > "$CD/db-2026-12-21_0330.dump.age"
+printf 'OK\n' > "$T/id.txt"; printf 'MALA\n' > "$T/id-mala.txt"
+if BACKUP_DIR="$CD" bash "$HERE/verify-backup.sh" >>"$OUTALL" 2>&1; then bad "verify .dump.age sin clave privada"; else ok "verify .dump.age sin BACKUP_AGE_IDENTITY → falla y lo explica"; fi
+BACKUP_DIR="$CD" BACKUP_AGE_IDENTITY="$T/id.txt" bash "$HERE/verify-backup.sh" >"$T/vc.txt" 2>&1 && grep -q 'db-2026-12-21_0330.dump.age' "$T/vc.txt" && ok "verify .dump.age: la más reciente, descifra y lee el catálogo"
+BACKUP_DIR="$CD" BACKUP_AGE_IDENTITY="$T/id.txt" bash "$HERE/verify-backup.sh" --restore-test >>"$OUTALL" 2>&1 && ok "verify .dump.age --restore-test (docker simulado)"
+if BACKUP_DIR="$CD" BACKUP_AGE_IDENTITY="$T/id-mala.txt" bash "$HERE/verify-backup.sh" >>"$OUTALL" 2>&1; then bad "verify .dump.age aceptó otra clave"; else ok "verify .dump.age rechaza otra clave"; fi
+printf 'FAKEAGE\nNO-ES-UN-VOLCADO\n' > "$CD/db-2026-12-22_0330.dump.age"
+if BACKUP_DIR="$CD" BACKUP_AGE_IDENTITY="$T/id.txt" bash "$HERE/verify-backup.sh" >>"$OUTALL" 2>&1; then bad "verify .dump.age aceptó algo que no es pg_dump -Fc"; else ok "verify .dump.age rechaza lo que no es pg_dump -Fc"; fi
+rm "$CD/db-2026-12-22_0330.dump.age"
+# sin BACKUP_DIR: lo lee de ENV_FILE (ruta relativa a la raíz del repo, con comillas)
+printf 'BACKUP_DIR="%s"\n' "$CD" > "$T/env.prod"
+( unset BACKUP_DIR; ENV_FILE="$T/env.prod" BACKUP_AGE_IDENTITY="$T/id.txt" bash "$HERE/verify-backup.sh" ) >"$T/ve.txt" 2>&1 && grep -q "$CD/db-2026-12-21" "$T/ve.txt" && ok "verify sin BACKUP_DIR usa el de .env.production"
+( unset BACKUP_DIR; ENV_FILE="$T/env.prod" bash "$HERE/verify-backup.sh" --dry-run ) >"$T/vd.txt" 2>&1 && grep -q 'formato: custom' "$T/vd.txt" && ok "verify --dry-run indica el formato"
 
 mkdir -p "$T/srv/app/node_modules/x" "$T/srv/app"
 printf 'A=1\n' > "$T/srv/app/.env.production"; printf 'B=2\n' > "$T/srv/app/.env.local"; printf 'C=3\n' > "$T/srv/app/.env.example"

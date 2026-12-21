@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 export const PATCH = route(async (req, ctx: RouteContext<"/api/finance/deadlines/[id]">) => {
   const user = await requireUser();
   const { id } = await ctx.params;
-  const { dueOn, ...rest } = await parsePatchBody(req, deadlineSchema);
+  const { dueOn, ...rest } = await parsePatchBody(req, deadlineSchema.partial());
   const { count } = await prisma.deadline.updateMany({ where: { id, userId: user.id }, data: { ...rest, ...(dueOn ? { dueOn: dateOnly(dueOn) } : {}) } });
   if (!count) throw new ApiError(404, "Plazo no encontrado");
   return { ok: true };
