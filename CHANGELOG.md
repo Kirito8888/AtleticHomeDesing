@@ -2,6 +2,15 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.10.2 — Aislamiento probado, papelera en la rotación y verificación de copias (21/12/2026)
+
+Parche de seguridad y operación. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`).
+
+- **Aislamiento entre cuentas probado en las 51 rutas con id que quedaban pendientes** (nutrición, recuperación, vínculos con la entrenadora, informes de salud, finanzas, estudio, entreno y planificación). Otra atleta y una entrenadora sin vínculo reciben 403/404 en todos los métodos, con y sin `?athleteId=`, sin ningún dato ajeno en la respuesta; lo de la dueña no cambia ni se copia a otra cuenta. No había ninguna fuga. La lista de rutas pendientes queda vacía y una ruta nueva con id tiene que probarse antes de entrar.
+- **Finanzas: marcar un plazo como hecho volvía a fallar (400).** La casilla manda solo `{ done }` y el servidor exigía el formulario entero. Arreglado; lo encontró la batería nueva.
+- **«Volver a cifrar» incluye los justificantes de movimientos que están en la papelera.** Antes, un justificante restaurado tras rotar la clave y quitar `DATA_ENCRYPTION_KEY_PREVIOUS` no se podía abrir.
+- **`verify-backup.sh` entiende las copias del servicio `backup` de compose** (`db-*.dump.age`, `pg_dump -Fc` cifrado con age): las descifra con `BACKUP_AGE_IDENTITY`, comprueba el catálogo y, con `--restore-test`, las restaura en una BD temporal. Sin `BACKUP_DIR`, lo lee de `.env.production` (y si no, busca en `./backups` y en `/var/backups/lifeos`). Antes daba «no hay copias» aunque las copias existían. Guía en `docs/servidor-backups.md`.
+
 ## v3.10.1 — Rotación de claves completa (18/12/2026)
 
 Parche de seguridad. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`; en `schema.prisma` solo cambia un comentario).

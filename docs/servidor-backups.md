@@ -45,9 +45,16 @@ CRON_TZ=UTC
 bash scripts/ops/backup-lifeos.sh
 ls -lh /var/backups/lifeos/
 bash scripts/ops/check-backups.sh                 # ¿están funcionando las copias? (solo lee)
-bash scripts/ops/verify-backup.sh                 # la más reciente: sha256, gzip y contenido
+bash scripts/ops/verify-backup.sh                 # la más reciente: sha256, gzip y contenido (o descifrado y catálogo si es db-*.dump.age)
 bash scripts/ops/verify-backup.sh --restore-test  # además la restaura en una BD temporal que se borra sola
 ```
+
+## Copias del servicio `backup` de compose (`db-*.dump.age`)
+Si las copias las hace el servicio `backup` de compose (no el cron), están en `BACKUP_DIR` de `.env.production` (por defecto `<RUTA_DEL_DESPLIEGUE>/backups`), en formato `pg_dump -Fc` cifrado con age y sin `.sha256` (age no descifra un fichero alterado). Sin `BACKUP_DIR`, `verify-backup.sh` lo lee de `.env.production` y si no, busca en `./backups` y en `/var/backups/lifeos`, y coge la copia más reciente de cualquiera de los dos formatos. Los ficheros son de root: hace falta `sudo`.
+```sh
+sudo BACKUP_AGE_IDENTITY=<RUTA_CLAVE_PRIVADA> bash scripts/ops/verify-backup.sh --restore-test
+```
+Para descifrar hace falta la **clave privada** age; la pública (`BACKUP_AGE_RECIPIENT`) solo cifra. Guárdala fuera del servidor (gestor de contraseñas y un USB): tráela solo para la comprobación y bórrala después (`shred -u <RUTA_CLAVE_PRIVADA>`). Sin `BACKUP_REMOTE`, todas las copias viven en el mismo disco que la BD.
 
 ## Restauración ante desastre
 Una copia que nunca se ha restaurado no es una copia. Ensáyalo con `--restore-test` antes de necesitarlo.
