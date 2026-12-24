@@ -16,6 +16,7 @@ Parche. **Sin migración** (la última sigue siendo `20280301080000_v3_8_feature
   | Fuerza sin FC (MET 5) | 280 | 248 |
 
   **Qué vas a notar:** en días con sesiones sin kcal de reloj (también las planificadas), el gasto y el objetivo del día bajan un poco. Un factor de calibración aceptado antes se calculó con las cifras antiguas: la siguiente propuesta puede ser algo más alta. La disponibilidad energética no cambia.
+- **Dependencias con aviso alto** (publicado con el PR abierto; `npm audit` de producción rompía la CI): `es-toolkit` 1.52.0 → 1.54.0 (la usa `recharts`) y `mysql2` 3.24.5 → 3.27.0 (override; la trae `prisma`, Atlenza usa PostgreSQL). Sin saltos de versión mayor.
 
 ## v3.10.2 — Aislamiento probado, papelera en la rotación y verificación de copias (21/12/2026)
 
