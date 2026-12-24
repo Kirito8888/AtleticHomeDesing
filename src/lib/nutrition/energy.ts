@@ -85,32 +85,36 @@ export function keytelKcalPerMin(hr: number, weightKg: number, age: number, sex:
 }
 
 /**
- * kcal **netas** de una sesión (lo que añade al gasto del día, sin contar otra vez el basal de esas horas).
+ * kcal **netas** de una sesión (lo que añade al gasto del día, sin contar otra vez lo que el día ya cuenta).
  * Prioridad: kcal del reloj/anotadas (se toman como activas) > Keytel con FC > MET. Sin duración: 0 y aviso.
+ *
+ * Los tres caminos dan primero kcal **activas** (por encima del reposo: el reloj ya las da así; Keytel resta el basal y MET resta
+ * 1 MET) y a todos se les descuenta lo mismo: `(factor − 1) × basal/1440 × min`, la actividad diaria sin entreno que el factor
+ * del día ya cuenta en esos minutos (NE3 · sin doble conteo). Con factor 1 (disponibilidad energética) no se descuenta nada.
  */
 export function sessionNetKcal(s: SessionEnergyInput, p: { weightKg: number | null; age: number | null; sex: SexKey | null; bmrKcal: number | null; neatFactor?: number }): SessionEnergy {
   const base = { id: s.id, title: s.title, planned: s.status === "PLANNED" };
-  if (s.kcal != null && s.kcal > 0 && s.status === "COMPLETED") {
-    // NE3 · sin doble conteo: el factor de actividad del día ya cuenta esos minutos como actividad ligera; se resta su parte
-    const f = p.neatFactor ?? 1;
-    if (f <= 1) return { ...base, kcal: Math.round(s.kcal), source: s.kcalFrom, warning: null };
-    if (!s.durationSec || s.durationSec <= 0 || p.bmrKcal == null) {
-      return { ...base, kcal: Math.round(s.kcal), source: s.kcalFrom, warning: "Sin duración: no se descuenta la actividad diaria de esos minutos." };
+  const min = s.durationSec && s.durationSec > 0 ? s.durationSec / 60 : null;
+  const net = (active: number, source: SessionEnergy["source"]): SessionEnergy => {
+    const extra = (p.neatFactor ?? 1) - 1;
+    let neatPart = 0;
+    let warning: string | null = null;
+    if (extra > 0) {
+      if (min == null || p.bmrKcal == null) warning = `Sin ${min == null ? "duración" : "basal"}: no se descuenta la actividad diaria de esos minutos.`;
+      else neatPart = extra * (p.bmrKcal / 1440) * min;
     }
-    const neatPart = (f - 1) * (p.bmrKcal / 1440) * (s.durationSec / 60);
-    return { ...base, kcal: Math.max(0, Math.round(s.kcal - neatPart)), source: s.kcalFrom, warning: null };
-  }
-  if (!s.durationSec || s.durationSec <= 0) return { ...base, kcal: 0, source: "none", warning: "Sin duración: no se puede estimar." };
-  const min = s.durationSec / 60;
+    return { ...base, kcal: Math.max(0, Math.round(active - neatPart)), source, warning };
+  };
+  if (s.kcal != null && s.kcal > 0 && s.status === "COMPLETED") return net(s.kcal, s.kcalFrom);
+  if (min == null) return { ...base, kcal: 0, source: "none", warning: "Sin duración: no se puede estimar." };
   const w = p.weightKg;
   if (w == null) return { ...base, kcal: 0, source: "none", warning: "Falta tu peso para estimar la sesión." };
   if (s.status === "COMPLETED" && s.hrAvg != null && s.hrAvg >= 90 && s.hrAvg <= 190 && p.age != null && p.sex != null) {
     const gross = keytelKcalPerMin(s.hrAvg, w, p.age, p.sex) * min;
-    const rest = ((p.bmrKcal ?? 1 * w * 24) / 1440) * min;
-    return { ...base, kcal: Math.max(0, Math.round(gross - rest)), source: "hr", warning: null };
+    const rest = ((p.bmrKcal ?? w * 24) / 1440) * min;
+    return net(gross - rest, "hr");
   }
-  const met = sessionMet(s);
-  return { ...base, kcal: Math.round((met - 1) * w * (min / 60)), source: "met", warning: null };
+  return net((sessionMet(s) - 1) * w * (min / 60), "met");
 }
 
 /** Las hechas sustituyen a las planificadas del mismo día; sin hechas cuentan las planificadas. */
