@@ -5,6 +5,8 @@ import type { z } from "zod";
 
 import { ApiError } from "@/lib/api";
 import { dateOnly, toIsoDay } from "@/lib/dates";
+import { type AllergenCheck, warningText } from "@/lib/nutrition/allergens";
+import { checkFoodIds, checkRecipes, groupWarning, profileTagsOf } from "@/lib/nutrition/allergy-service";
 import { eatenAtFromTime } from "@/lib/nutrition/entry-time";
 import { applyMealTemplate } from "@/lib/nutrition/meal-templates";
 import { logRecipe, recipeKcal } from "@/lib/nutrition/recipe-log";
@@ -16,15 +18,31 @@ const MAX_RULES = 30;
 
 const include = {
   foodProduct: { select: { name: true, brand: true, kcalPer100g: true } },
-  mealTemplate: { select: { name: true, items: { select: { kcal: true } } } },
-  recipe: { select: { name: true } },
+  mealTemplate: { select: { name: true, items: { select: { kcal: true, foodProductId: true } } } },
+  recipe: { select: { id: true, name: true, items: true } },
 } as const;
 type Row = Prisma.RecurringItemGetPayload<{ include: typeof include }>;
 
 const ruleOf = (r: Row): RecurringRule => ({ repeat: r.repeat, weekdays: r.weekdays, everyN: r.everyN, startDate: toIsoDay(r.startDate), endDate: r.endDate ? toIsoDay(r.endDate) : null });
 const nameOf = (r: Row) => r.foodProduct?.name ?? r.mealTemplate?.name ?? r.recipe?.name ?? "Elemento";
 
-async function view(userId: string, r: Row) {
+/** v3.10.3 · NC14: aviso de alérgenos de cada regla con la lista de la dueña (id de regla → texto). Se calcula al leer. */
+async function warningsOf(userId: string, rows: Row[]) {
+  const out = new Map<string, string | null>();
+  const tags = await profileTagsOf(userId);
+  if (!tags.length) return out;
+  const foodIds = rows.flatMap((r) => [r.foodProductId, ...(r.mealTemplate?.items.map((i) => i.foodProductId) ?? [])]).filter((x): x is string => Boolean(x));
+  const [byFood, byRecipe] = await Promise.all([checkFoodIds(tags, foodIds), checkRecipes(tags, rows.flatMap((r) => (r.recipe ? [r.recipe] : [])))]);
+  const text = (c: AllergenCheck | undefined) => (c ? warningText(c) : null);
+  for (const r of rows) {
+    if (r.kind === "FOOD") out.set(r.id, r.foodProductId ? text(byFood.get(r.foodProductId)) : null);
+    else if (r.kind === "MEAL") out.set(r.id, groupWarning(tags, r.mealTemplate?.items.map((i) => i.foodProductId) ?? [], byFood));
+    else out.set(r.id, r.recipe ? text(byRecipe.get(r.recipe.id)) : null);
+  }
+  return out;
+}
+
+async function view(userId: string, r: Row, warning: string | null = null) {
   let kcal: number | null = null;
   if (r.kind === "FOOD" && r.foodProduct && r.quantityG) kcal = Math.round(((r.foodProduct.kcalPer100g ?? 0) * r.quantityG) / 100);
   else if (r.kind === "MEAL" && r.mealTemplate) kcal = Math.round(r.mealTemplate.items.reduce((a, i) => a + i.kcal, 0));
@@ -32,13 +50,14 @@ async function view(userId: string, r: Row) {
   return {
     id: r.id, kind: r.kind, name: nameOf(r), mealType: r.mealType, time: r.time, quantityG: r.quantityG, servings: r.servings,
     repeat: r.repeat, weekdays: r.weekdays, everyN: r.everyN, startDate: toIsoDay(r.startDate), endDate: r.endDate ? toIsoDay(r.endDate) : null,
-    active: r.active, description: describeRule(ruleOf(r)), kcal,
+    active: r.active, description: describeRule(ruleOf(r)), kcal, warning,
   };
 }
 
 export async function listRecurring(userId: string) {
   const rows = await prisma.recurringItem.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, include });
-  return Promise.all(rows.map((r) => view(userId, r)));
+  const warnings = await warningsOf(userId, rows);
+  return Promise.all(rows.map((r) => view(userId, r, warnings.get(r.id) ?? null)));
 }
 
 export async function createRecurring(userId: string, input: RecurringCreate) {
@@ -61,7 +80,7 @@ export async function createRecurring(userId: string, input: RecurringCreate) {
     },
     include,
   });
-  return view(userId, row);
+  return view(userId, row, (await warningsOf(userId, [row])).get(row.id) ?? null);
 }
 
 export async function patchRecurring(userId: string, id: string, p: z.infer<typeof recurringPatchSchema>) {
@@ -73,7 +92,7 @@ export async function patchRecurring(userId: string, id: string, p: z.infer<type
     data: { ...(p.active !== undefined ? { active: p.active } : {}), ...(p.endDate !== undefined ? { endDate: p.endDate ? dateOnly(p.endDate) : null } : {}), ...(p.time !== undefined ? { time: p.time } : {}), ...(p.mealType ? { mealType: p.mealType } : {}) },
     include,
   });
-  return view(userId, row);
+  return view(userId, row, (await warningsOf(userId, [row])).get(row.id) ?? null);
 }
 
 export async function deleteRecurring(userId: string, id: string) {
@@ -88,7 +107,9 @@ export async function draftsFor(userId: string, day: string) {
   if (!due.length) return [];
   const done = await prisma.recurringOccurrence.findMany({ where: { userId, date: dateOnly(day), itemId: { in: due.map((r) => r.id) } }, select: { itemId: true } });
   const skip = new Set(done.map((d) => d.itemId));
-  return Promise.all(due.filter((r) => !skip.has(r.id)).map((r) => view(userId, r)));
+  const pending = due.filter((r) => !skip.has(r.id));
+  const warnings = await warningsOf(userId, pending);
+  return Promise.all(pending.map((r) => view(userId, r, warnings.get(r.id) ?? null)));
 }
 export type RecurringDraft = Awaited<ReturnType<typeof draftsFor>>[number];
 

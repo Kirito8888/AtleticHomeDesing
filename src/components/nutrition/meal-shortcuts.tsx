@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ListPlus, Repeat, Star, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { AllergenNote } from "@/components/nutrition/allergen-note";
 import { useZoneRefresh } from "@/components/zone-refresh";
 import { MEAL_LABEL } from "@/components/nutrition/meals";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 type Meal = keyof typeof MEAL_LABEL;
 
 /** Plantilla de comida habitual tal como la da `listMealTemplates`. */
-export type MealTemplateSummary = { id: string; name: string; mealType: Meal | null; items: number; kcal: number; foods: string[] };
+export type MealTemplateSummary = { id: string; name: string; mealType: Meal | null; items: number; kcal: number; foods: string[]; warning?: string | null };
 
 function useRun() {
   const refresh = useZoneRefresh();
@@ -106,10 +107,19 @@ export function MenuManager({ date, favorites }: { date: string; favorites: Meal
                 type="button"
                 disabled={busy}
                 title={f.foods.join(", ")}
-                className="flex min-h-11 items-center gap-1.5 py-1.5 pr-1 pl-3"
-                onClick={() => run(() => api(`/api/nutrition/meal-templates/${f.id}/apply`, { body: { date } }), `«${f.name}» cargado`)}
+                className="flex min-h-11 items-center gap-1.5 py-1.5 pr-1 pl-3 text-left"
+                onClick={() =>
+                  run(async () => {
+                    await api(`/api/nutrition/meal-templates/${f.id}/apply`, { body: { date } });
+                    if (f.warning) toast.warning(`${f.name}: ${f.warning}`);
+                  }, `«${f.name}» cargado`)
+                }
               >
-                <Star className="size-3.5 fill-current text-amber-500" /> {f.name} · {f.kcal} kcal
+                <Star className="size-3.5 shrink-0 fill-current text-amber-500" />
+                <span>
+                  {f.name} · {f.kcal} kcal
+                  <AllergenNote text={f.warning} />
+                </span>
               </button>
               <button
                 type="button"
@@ -201,10 +211,10 @@ export function LoadTemplate({ date, mealType, templates }: { date: string; meal
                 disabled={busy}
                 className="grid w-full gap-0.5 rounded-md border p-3 text-left text-sm hover:bg-accent disabled:opacity-50"
                 onClick={async () => {
-                  const ok = await run(
-                    () => api(`/api/nutrition/meal-templates/${t.id}/apply`, { body: { date, mealType } }),
-                    `«${t.name}» cargado en ${label}`,
-                  );
+                  const ok = await run(async () => {
+                    await api(`/api/nutrition/meal-templates/${t.id}/apply`, { body: { date, mealType } });
+                    if (t.warning) toast.warning(`${t.name}: ${t.warning}`);
+                  }, `«${t.name}» cargado en ${label}`);
                   if (ok) setOpen(false);
                 }}
               >
@@ -215,6 +225,7 @@ export function LoadTemplate({ date, mealType, templates }: { date: string; meal
                   {t.mealType ? `${MEAL_LABEL[t.mealType]} · ` : ""}
                   {t.foods.join(", ")}
                 </span>
+                <AllergenNote text={t.warning} />
               </button>
             </li>
           ))}

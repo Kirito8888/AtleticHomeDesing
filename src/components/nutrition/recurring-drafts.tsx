@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { AllergenNote } from "@/components/nutrition/allergen-note";
 import { MEAL_LABEL } from "@/components/nutrition/meals";
 import { Button } from "@/components/ui/button";
 import { useZoneRefresh } from "@/components/zone-refresh";
@@ -22,6 +23,7 @@ export function RecurringDrafts({ date, drafts }: { date: string; drafts: Recurr
     try {
       const r = await sendOrQueue(`/api/nutrition/recurring/${d.id}/resolve`, { date, action }, `${action === "log" ? "Anotar" : "Omitir"}: ${d.name}`);
       toast.success(r === "queued" ? "Guardado sin conexión; se enviará al volver la red" : action === "log" ? "Anotado" : "Omitido por hoy");
+      if (action === "log" && d.warning) toast.warning(`${d.name}: ${d.warning}`);
       refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -42,6 +44,7 @@ export function RecurringDrafts({ date, drafts }: { date: string; drafts: Recurr
                   {MEAL_LABEL[d.mealType]}
                   {d.time ? ` · ${d.time}` : ""} · {d.description}
                 </div>
+                <AllergenNote text={d.warning} />
               </div>
               <span className="shrink-0 tabular-nums text-muted-foreground">{d.kcal != null ? `≈ ${d.kcal} kcal` : "sin datos"}</span>
             </div>

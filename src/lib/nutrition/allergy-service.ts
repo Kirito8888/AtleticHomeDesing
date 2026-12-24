@@ -119,6 +119,15 @@ export function checkRecipeItems(tags: string[], items: unknown, byFood: Map<str
   return combineChecks(list.map((it) => (it.foodId && byFood.get(it.foodId)) || { contains: [], traces: [], unknown: true }));
 }
 
+/**
+ * Aviso de un grupo de alimentos (comida favorita): unión de sus elementos; uno sin alimento enlazado (anotado a mano) o sin datos
+ * lo deja «sin datos». `foodIds` lleva un elemento por línea, `null` si no hay alimento. Sin lista de la usuaria, null.
+ */
+export function groupWarning(tags: string[], foodIds: (string | null)[], byFood: Map<string, AllergenCheck>): string | null {
+  if (!tags.length || !foodIds.length) return null;
+  return warningText(combineChecks(foodIds.map((id) => (id && byFood.get(id)) || { contains: [], traces: [], unknown: true })));
+}
+
 /** Avisos de varias recetas (id de receta → cruce). */
 export async function checkRecipes(tags: string[], recipes: { id: string; items: unknown }[]): Promise<Map<string, AllergenCheck>> {
   const out = new Map<string, AllergenCheck>();

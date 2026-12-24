@@ -157,7 +157,49 @@ need((await send(c, `/api/coach/links/${linkId}`, { scopes: ["LOAD", "SESSIONS",
 need((await p.request.get(B + `/api/coach/athletes/${cid}/allergies`)).status() === 403, "al reactivar Nutrición las alergias no deben reabrirse solas");
 log("quitar Nutrición retira las alergias y no se reabren solas");
 
-// 9) axe, 44 px y sin desbordes en claro, oscuro y .hc
+// 9) v3.10.3 · aviso en comidas favoritas, recurrentes (borrador y «Anotar») y foto del plato
+const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+psql(`insert into "FoodProduct"(id,"ownerId",name,source,"kcalPer100g","proteinPer100g","carbsPer100g","fatPer100g",allergens) values ('alerice${stamp}','${cid}','arroz blanco cocido','manual',130,3,28,0,'{"tags":["en:milk"],"traces":[],"known":true}')`);
+need((await send(c, "/api/nutrition/entries", { date: today, mealType: "DINNER", foodProductId: withMilk, quantityG: 100 })).ok(), "no se pudo anotar el lácteo");
+const tpl = await (await send(c, "/api/nutrition/meal-templates", { name: `Fav ${stamp}`, date: today, mealType: "DINNER" })).json();
+need(Boolean(tpl.id), "no se pudo guardar la comida favorita");
+const rule = { mealType: "BREAKFAST", repeat: "DAILY", weekdays: [], startDate: today };
+need((await send(c, "/api/nutrition/recurring", { ...rule, kind: "MEAL", mealTemplateId: tpl.id })).ok(), "no se pudo crear el recurrente de comida");
+need((await send(c, "/api/nutrition/recurring", { ...rule, kind: "FOOD", foodProductId: noData, quantityG: 50 })).ok(), "no se pudo crear el recurrente de alimento");
+
+await c.goto(B + "/nutrition", { waitUntil: "load" });
+await c.waitForTimeout(800);
+const drafts = c.getByTestId("recurring-draft");
+const dMeal = drafts.filter({ hasText: `Fav ${stamp}` });
+need((await dMeal.getByTestId("allergen-warning").innerText()).includes("Contiene: Leche"), "el borrador recurrente de comida no avisa");
+need((await drafts.filter({ hasText: `${YOG} misterio` }).getByTestId("allergen-warning").innerText()).includes("Sin datos de alérgenos"), "el borrador sin datos debe decirlo");
+await dMeal.getByRole("button", { name: "Anotar" }).click();
+await c.waitForTimeout(1500);
+need((await c.locator("[data-sonner-toast]", { hasText: "Contiene: Leche" }).count()) > 0, "«Anotar» no avisa");
+need(psql(`select count(*) from "Macros" where "userId"='${cid}' and date='${today}' and "mealType"='BREAKFAST'`) === "1", "«Anotar» debe anotar aunque avise");
+log("recurrentes: aviso en el borrador y al anotar, sin bloquear");
+
+await c.getByTestId("add-menu").click();
+await c.getByRole("dialog").getByRole("button", { name: "Menús guardados" }).click();
+await c.waitForTimeout(600);
+await c.getByRole("tab", { name: "Menús" }).click();
+need((await c.getByRole("dialog").getByTestId("allergen-warning").innerText()).includes("Contiene: Leche"), "la comida favorita no avisa");
+await c.keyboard.press("Escape");
+await c.waitForTimeout(400);
+log("comidas favoritas: aviso antes de cargarlas");
+
+await c.getByTestId("add-menu").click();
+await c.getByRole("dialog").getByRole("button", { name: "Foto del plato" }).click();
+await c.getByRole("dialog").locator('input[type="file"]').setInputFiles({ name: "plato.png", mimeType: "image/png", buffer: await c.screenshot({ clip: { x: 0, y: 0, width: 40, height: 40 } }) });
+const photo = c.getByRole("group", { name: "Alimentos de la foto" });
+await photo.waitFor({ timeout: 15_000 });
+const notes = await photo.getByTestId("allergen-warning").allInnerTexts();
+need(notes.length === 3 && notes[0].includes("Contiene: Leche") && notes[1].includes("Sin datos de alérgenos"), `avisos de la foto: ${JSON.stringify(notes)}`);
+need(await photo.getByRole("button", { name: /^Anotar/ }).isEnabled(), "el aviso de la foto bloquea (no debe)");
+await c.keyboard.press("Escape");
+log("foto del plato: aviso por ingrediente");
+
+// 10) axe, 44 px y sin desbordes en claro, oscuro y .hc
 const check = async (page: Page, pages: string[], tag: string) => {
   for (const path of pages) {
     await page.goto(B + path, { waitUntil: "load" });
@@ -169,7 +211,7 @@ const check = async (page: Page, pages: string[], tag: string) => {
   }
 };
 const proPages = [`/coach/athletes/${cid}/nutricion`];
-const cliPages = ["/nutrition/alergias", `/nutrition/plan?week=${iso(0)}`, "/nutrition/recipes"];
+const cliPages = ["/nutrition", "/nutrition/recurrentes", "/nutrition/alergias", `/nutrition/plan?week=${iso(0)}`, "/nutrition/recipes"];
 await check(c, cliPages, "claro");
 await check(p, proPages, "claro");
 await c.request.patch(B + "/api/settings/prefs", { data: { highContrast: true } });
