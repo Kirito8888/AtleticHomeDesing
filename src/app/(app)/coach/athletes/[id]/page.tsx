@@ -5,6 +5,7 @@ import { FichaDelivery } from "@/components/coach/ficha-delivery";
 import { FichaEdit } from "@/components/coach/ficha-edit";
 import { TaperCard } from "@/components/competition/taper-card";
 import { FichaCompetitions, FichaPlanLinks } from "@/components/coach/ficha-plans";
+import { PendingSessions } from "@/components/coach/ficha-tracking";
 import { FichaPrivacy } from "@/components/coach/ficha-privacy";
 import { PlanImportSheet } from "@/components/planning/plan-import-sheet";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { formatDate, SESSION_TYPE_LABEL } from "@/lib/format";
 import { pageFicha } from "@/lib/managed/page";
 import { listPlanShares } from "@/lib/managed/plan-share-service";
 import { planState } from "@/lib/managed/rules";
+import { PENDING_DAYS } from "@/lib/managed/tracking";
 import { taperProposal } from "@/lib/planning/taper-service";
 import { prisma } from "@/lib/prisma";
 
@@ -58,12 +60,13 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
     // un borrador no es un plan activo
     prisma.planDay.aggregate({ where: { userId: id, date: { not: null }, meso: { status: "ACTIVE" } }, _max: { date: true } }),
     prisma.trainingSession.findFirst({ where: { userId: id, status: "PLANNED", date: { gte: now } }, orderBy: { date: "asc" }, select: { date: true, title: true, type: true } }),
-    prisma.trainingSession.findMany({ where: { userId: id, date: { gte: addDays(now, -14), lte: addDays(now, 14) } }, orderBy: { date: "desc" }, take: 20, select: { id: true, date: true, title: true, type: true, status: true } }),
+    prisma.trainingSession.findMany({ where: { userId: id, date: { gte: addDays(now, -PENDING_DAYS), lte: addDays(now, 14) } }, orderBy: { date: "desc" }, take: 40, select: { id: true, date: true, title: true, type: true, status: true, sessionRpe: true, durationSec: true, notes: true } }),
     prisma.calendarEvent.findMany({ where: { userId: id, type: "COMPETITION", startAt: { gte: now } }, orderBy: { startAt: "asc" }, take: 10, select: { id: true, title: true, startAt: true } }),
     prisma.planDay.findMany({ where: { userId: id, eventId: { not: null } }, select: { eventId: true } }),
     prisma.planMeso.count({ where: { userId: id, status: "DRAFT" } }),
     listPlanShares(user, id),
   ]);
+  const pending = recent.filter((s) => s.status === "PLANNED" && s.date <= now);
   const fromPlan = new Set(planComps.map((x) => x.eventId));
   const taper = comps[0] ? await taperProposal(id, comps[0].id) : null;
   const hasPlan = (await prisma.planMeso.count({ where: { userId: id } })) > 0;
@@ -94,6 +97,16 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
           </Button>
         )}
       </section>
+      {/* v3.12 E6 · anotar lo hecho en 1–2 toques, sin salir de la ficha */}
+      {archived ? null : (
+        <PendingSessions
+          fichaId={id}
+          rows={pending.map((s) => ({ id: s.id, date: toIsoDay(s.date), title: s.title || SESSION_TYPE_LABEL[s.type], status: s.status, rpe: s.sessionRpe, durationMin: s.durationSec ? Math.round(s.durationSec / 60) : null, note: s.notes }))}
+        />
+      )}
+      <Link href={`/coach/athletes/${id}/seguimiento`} className="mb-3 flex min-h-11 items-center justify-between rounded-lg border px-3 text-sm font-medium hover:bg-accent" data-testid="ficha-tracking-link">
+        Seguimiento: carga, cumplimiento, marcas y tests <ArrowRight className="size-4 shrink-0" aria-hidden />
+      </Link>
       <Link href={`/coach/athletes/${id}/menus`} className="mb-3 flex min-h-11 items-center justify-between rounded-lg border px-3 text-sm font-medium hover:bg-accent" data-testid="ficha-menus-link">
         Menús de comidas <ArrowRight className="size-4" aria-hidden />
       </Link>

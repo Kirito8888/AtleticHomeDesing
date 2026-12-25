@@ -81,12 +81,13 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Ses. | 1–2 [Probable] |
 | Terminado = | La atleta abre su plan desde el móvil sin cuenta; al revocar, el enlace da 404 |
 
-#### E6 · Seguimiento por la entrenadora
+#### E6 · Seguimiento por la entrenadora — **HECHO (25/12/2026, v3.12)**
 | | |
 |---|---|
 | Tareas | 1) Marcar sesión hecha/no hecha con RPE, duración y nota desde la ficha en 1–2 toques. 2) Marcas y tests de rendimiento anotados por la entrenadora. 3) Cumplimiento (`compliance.ts`) y PMC por ficha. 4) Comparar fichas y cuentas en `compare.ts` |
 | BD | No [Probable] |
 | Ses. | 1–2 [Probable] |
+| Terminado = | Desde la ficha, a 390 px, una sesión queda «hecha» con su RPE en 2 toques o «no hecha» en 1; cumplimiento, PMC, marcas y tests de la ficha se ven y se corrigen; `/coach` compara cuentas y fichas; otra entrenadora recibe 404 |
 
 #### E8 · Panel de la entrenadora
 | | |

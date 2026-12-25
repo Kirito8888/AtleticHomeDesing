@@ -35,6 +35,11 @@ const LOAD: Record<(typeof OWNED_ROUTES)[number], () => Promise<unknown>> = {
   "coach/athletes/[id]/plan-links/[linkId]": () => import("@/app/api/coach/athletes/[id]/plan-links/[linkId]/route"),
   "coach/athletes/[id]/plan/pdf": () => import("@/app/api/coach/athletes/[id]/plan/pdf/route"),
   "coach/athletes/[id]/restriction": () => import("@/app/api/coach/athletes/[id]/restriction/route"),
+  "coach/athletes/[id]/sessions/[sessionId]": () => import("@/app/api/coach/athletes/[id]/sessions/[sessionId]/route"),
+  "coach/athletes/[id]/marks": () => import("@/app/api/coach/athletes/[id]/marks/route"),
+  "coach/athletes/[id]/marks/[markId]": () => import("@/app/api/coach/athletes/[id]/marks/[markId]/route"),
+  "coach/athletes/[id]/tests": () => import("@/app/api/coach/athletes/[id]/tests/route"),
+  "coach/athletes/[id]/tests/[testId]": () => import("@/app/api/coach/athletes/[id]/tests/[testId]/route"),
   "coach/links/[id]": () => import("@/app/api/coach/links/[id]/route"),
   "finance/budgets/[id]": () => import("@/app/api/finance/budgets/[id]/route"),
   "finance/category-rules/[id]": () => import("@/app/api/finance/category-rules/[id]/route"),
@@ -152,6 +157,9 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     // v3.11 · ficha sin cuenta de coachLinked (su dueña); ni otra atleta ni otra entrenadora la tocan
     R.ficha = snap("user", await prisma.user.create({ data: { email: `ficha-rio-${t}@fichas.invalid`, name: "RIO-FICHA", role: "ATHLETE", managedById: U.coachLinked, managedProfile: { create: { coachId: U.coachLinked, alias: "RIO-FICHA", category: "Sub-18", consentAt: day } } } }));
     R.planShare = snap("planShare", await prisma.planShare.create({ data: { userId: R.ficha, tokenHash: `rio-ps-${t}`, expiresAt: new Date(Date.now() + 864e5) } }));
+    R.fichaSession = snap("trainingSession", await prisma.trainingSession.create({ data: { userId: R.ficha, date: day, type: "STRENGTH", status: "PLANNED", title: "RIO-SESION-FICHA" } }));
+    R.fichaMark = snap("personalRecord", await prisma.personalRecord.create({ data: { userId: R.ficha, kind: "TRACK_TIME", trackDistanceM: 100, value: 12.5, achievedOn: day } }));
+    R.fichaTest = snap("testResult", await prisma.testResult.create({ data: { userId: R.ficha, testKey: "cmj", name: "RIO-TEST-FICHA", unit: "cm", higherIsBetter: true, value: 40, date: day } }));
     // finanzas
     R.account = snap("financialAccount", await prisma.financialAccount.create({ data: { userId: a, name: "RIO-CUENTA", type: "ASSET" } }));
     R.category = snap("financialCategory", await prisma.financialCategory.create({ data: { userId: a, name: "RIO-CATEGORIA", kind: "EXPENSE" } }));
@@ -214,6 +222,11 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     // `format=html`: misma puerta de propiedad, sin Chromium
     { route: "coach/athletes/[id]/plan/pdf", url: () => `/api/coach/athletes/${R.ficha}/plan/pdf?format=html`, params: id("ficha"), owner: ["coachLinked", "COACH"] },
     { route: "coach/athletes/[id]/restriction", url: () => `/api/coach/athletes/${R.ficha}/restriction`, params: id("ficha"), bodies: { PUT: { on: false } }, owner: ["coachLinked", "COACH"] },
+    { route: "coach/athletes/[id]/sessions/[sessionId]", url: () => `/api/coach/athletes/${R.ficha}/sessions/${R.fichaSession}`, params: () => ({ id: R.ficha, sessionId: R.fichaSession }), bodies: { PATCH: { status: "COMPLETED", rpe: 6 } }, owner: ["coachLinked", "COACH"] },
+    { route: "coach/athletes/[id]/marks", url: () => `/api/coach/athletes/${R.ficha}/marks`, params: id("ficha"), bodies: { POST: { kind: "TRACK_TIME", distanceM: 100, value: 12, date: "2026-10-05" } }, owner: ["coachLinked", "COACH"] },
+    { route: "coach/athletes/[id]/marks/[markId]", url: () => `/api/coach/athletes/${R.ficha}/marks/${R.fichaMark}`, params: () => ({ id: R.ficha, markId: R.fichaMark }), owner: ["coachLinked", "COACH"] },
+    { route: "coach/athletes/[id]/tests", url: () => `/api/coach/athletes/${R.ficha}/tests`, params: id("ficha"), bodies: { POST: { test: "cmj", value: 41, date: "2026-10-05" } }, owner: ["coachLinked", "COACH"] },
+    { route: "coach/athletes/[id]/tests/[testId]", url: () => `/api/coach/athletes/${R.ficha}/tests/${R.fichaTest}`, params: () => ({ id: R.ficha, testId: R.fichaTest }), owner: ["coachLinked", "COACH"] },
     { route: "coach/links/[id]", url: () => `/api/coach/links/${R.link}`, params: id("link"), bodies: { PATCH: { canPlan: false } } },
     { route: "finance/budgets/[id]", url: () => `/api/finance/budgets/${R.budget}?month=2026-11`, params: id("budget") },
     { route: "finance/category-rules/[id]", url: () => `/api/finance/category-rules/${R.rule}`, params: id("rule") },

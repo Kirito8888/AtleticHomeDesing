@@ -310,6 +310,63 @@ if ((await athPhone.goto(B + planUrl))?.status() !== 404) fail("el enlace revoca
 if ((await athPhone.request.get(B + icsUrl)).status() !== 404) fail("el .ics revocado sigue abriéndose");
 log("E5: PDF, impresión, enlace sin cuenta, .ics y revocar");
 
+// 5e. E6 · seguimiento: hecha + RPE en 2 toques desde la ficha, no hecha en 1, corregir, marcas, tests, carga y comparativa
+const sql = (q: string) => execFileSync("psql", [process.env.DATABASE_URL!.split("?")[0], "-qAt", "-c", q], { encoding: "utf8" }).trim();
+const dayIso = (o: number) => madridDay(o).toISOString().slice(0, 10);
+const addSession = (o: number, title: string) => post(`/api/training/sessions?athleteId=${fichaId}`, { date: dayIso(o), type: "MIXED", status: "PLANNED", durationSec: 3600, title });
+await addSession(-1, "Rodaje E2E");
+await addSession(-2, "Pesas E2E");
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("track-pending").waitFor();
+await check("ficha con sesiones por anotar");
+await coa.getByRole("button", { name: /^Hecha: Rodaje E2E/ }).click(); // toque 1
+await coa.getByTestId("track-rpe").waitFor();
+await check("RPE de la sesión");
+if (process.env.SHOTS_DIR) await coa.screenshot({ path: `${process.env.SHOTS_DIR}/ficha-rpe.png` });
+await coa.getByRole("button", { name: "RPE 6", exact: true }).click(); // toque 2
+await coa.getByTestId("track-rpe").waitFor({ state: "detached" });
+await coa.getByRole("button", { name: /^No hecha: Pesas E2E/ }).click();
+await coa.getByTestId("track-pending").waitFor({ state: "detached" });
+if (sql(`select string_agg(status || coalesce("sessionRpe"::text, '-'), ',' order by title) from "TrainingSession" where "userId" = '${fichaId}' and title in ('Pesas E2E', 'Rodaje E2E')`) !== "SKIPPED-,COMPLETED6") fail("la sesión no quedó hecha con RPE 6 y la otra no hecha");
+await Promise.all([coa.waitForURL(/\/seguimiento$/), coa.getByTestId("ficha-tracking-link").click()]);
+if (!/50 %/.test(await coa.getByTestId("track-compliance").innerText())) fail("el cumplimiento no es 50 %");
+if (!/Fitness/.test(await coa.getByTestId("track-load").innerText())) fail("sin PMC en la ficha");
+await coa.getByTestId("track-load").locator("summary").first().click();
+await coa.getByText("TSS diario").waitFor();
+if (/VFC|Sueño|Readiness/i.test(await coa.locator("main").innerText())) fail("el seguimiento de la ficha habla de recuperación");
+await coa.getByTestId("track-add-mark").locator("summary").click();
+await coa.getByLabel("Distancia (m)").fill("100");
+await coa.getByLabel("Tiempo", { exact: true }).fill("12,34");
+await coa.getByRole("button", { name: "Añadir marca" }).click();
+await coa.getByTestId("track-marks").getByText("12,34 s").first().waitFor();
+await coa.getByTestId("track-add-test").locator("summary").click();
+await coa.getByLabel(/^Resultado \(/).fill("4,2");
+await coa.getByRole("button", { name: "Añadir test" }).click();
+await coa.getByTestId("track-tests").getByText(/Último 4,2/).waitFor();
+const hist = coa.getByTestId("track-history").filter({ hasText: "Rodaje E2E" });
+await hist.locator("summary").click();
+await hist.getByLabel("Minutos").fill("45");
+await hist.getByRole("textbox", { name: "Nota" }).fill("Buen ritmo");
+await hist.getByRole("button", { name: "Guardar sesión" }).click();
+await hist.getByText(/45′/).waitFor();
+for (const scheme of ["light", "dark"] as const) {
+  await coa.emulateMedia({ colorScheme: scheme });
+  await check(`seguimiento (${scheme})`);
+}
+await coa.emulateMedia({ colorScheme: "light" });
+if (process.env.SHOTS_DIR) await coa.screenshot({ path: `${process.env.SHOTS_DIR}/ficha-seguimiento.png`, fullPage: true });
+await setLargeHc(coa, true);
+await go(coa, `/coach/athletes/${fichaId}/seguimiento`);
+await check("seguimiento (letra 130 + hc)");
+await setLargeHc(coa, false);
+if ((await (await oth.goto(B + `/coach/athletes/${fichaId}/seguimiento`))?.status()) !== 404) fail("otra entrenadora ve el seguimiento");
+const sid = sql(`select id from "TrainingSession" where "userId"='${fichaId}' and title='Rodaje E2E'`);
+if ((await status(oth, `/api/coach/athletes/${fichaId}/sessions/${sid}`, "PATCH", { status: "SKIPPED" })) !== 404) fail("otra entrenadora anota en la ficha");
+await go(coa, "/coach");
+if (!/Atleta Vallas[\s\S]*50 %/.test(await coa.getByTestId("fichas-compare").innerText())) fail("la comparativa no trae la ficha");
+await check("comparativa con fichas");
+log("E6: hecha + RPE en 2 toques, no hecha, corregir, marcas, tests, carga, cumplimiento y comparativa");
+
 // 6. Archivar: sale de la lista activa, aparece en «Archivadas» y no en «Planificar varios»
 await go(coa, `/coach/athletes/${fichaId}`);
 await coa.getByTestId("ficha-data").locator("summary").click();

@@ -11,6 +11,12 @@ export const OWNED_ROUTES = [
   "coach/athletes/[id]/plan-links/[linkId]",
   "coach/athletes/[id]/plan/pdf",
   "coach/athletes/[id]/restriction",
+  // v3.12 E6 · seguimiento de la ficha
+  "coach/athletes/[id]/sessions/[sessionId]",
+  "coach/athletes/[id]/marks",
+  "coach/athletes/[id]/marks/[markId]",
+  "coach/athletes/[id]/tests",
+  "coach/athletes/[id]/tests/[testId]",
   "coach/links/[id]",
   "finance/budgets/[id]",
   "finance/category-rules/[id]",
