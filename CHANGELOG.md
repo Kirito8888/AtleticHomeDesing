@@ -2,6 +2,28 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.11.0 — Suite de entrenadora: RGPD, plan y entrega de las fichas (25/12/2026)
+
+Bloques E11, E4 y E5 de `docs/roadmap-entrenadora.md`. **Con migración aditiva:** `20280401080000_v3_11_features` (solo la tabla `PlanShare`). Guía: `docs/migracion-v3-10-a-v3-11.md`. Sin dependencias ni variables nuevas; `TERMS_VERSION` sin cambios.
+
+**E11 · RGPD de las fichas sin cuenta**
+- Desde la ficha: descargar todo (JSON y CSV de sesiones y plan), limitar el tratamiento (art. 18) y borrar de verdad escribiendo el alias. El borrado no pasa por la papelera.
+- «Mis atletas» avisa de las fichas archivadas hace más de los meses que tú elijas. Sin plazo configurado no avisa; nunca borra sola.
+- **Arreglado:** una sesión de una ficha aceptaba molestias (dato de salud); los menús de una ficha ignoraban la limitación del tratamiento.
+- **Cambia:** una entrenadora con fichas (archivadas incluidas) no puede eliminar su cuenta hasta exportarlas o borrarlas. Antes fallaba con un error genérico.
+
+**E4 · Planificaciones por atleta**
+- PDF «día a día», Word o JSON directamente en la ficha, con aviso si el fichero puede llevar el nombre real (y un campo opcional para buscarlo, que no se guarda).
+- Crear un plan a mano, copiar una semana tipo o un plan tuyo, elegir versión, añadir competiciones y aplicar el afinamiento, todo en la ficha.
+- «Planificar varios» mezcla atletas con y sin cuenta. El borrador de una ficha lo activas tú; el de una atleta con cuenta sigue activándolo ella.
+- **Arreglado:** un borrador copiado a una ficha no se podía activar por ninguna vía, y contaba como «plan activo» en la lista.
+
+**E5 · Entrega a la atleta**
+- PDF y hoja para imprimir con el alias.
+- Enlace de solo lectura que se abre sin cuenta y calendario `.ics`: 30 días de partida y 90 como mucho, revocables, hasta 5 por ficha. Sin datos de salud ni borradores.
+
+**Operación:** `doctor.sh` comprueba que los enlaces públicos con un token inventado den 404 (los nuevos y los que ya había).
+
 ## v3.10.3 — Alérgenos donde faltaban y gasto de sesión coherente (24/12/2026)
 
 Parche. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`).

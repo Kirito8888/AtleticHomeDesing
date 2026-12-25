@@ -98,6 +98,9 @@
     "20280301080000_v3_8_features": {
       "sql": "3d16a1ae11b4d06292086ec87856cf19bbee5f8912eda5c6487737ccdd1bc96d",
       "data": "6d12405dad2d57e54ec568489be2dd0a5fcfa96a10a2e17864481affdc4f7b3e"
+    },
+    "20280401080000_v3_11_features": {
+      "sql": "1525d24f8eb7929b5a47450a1ca0bc4b85340657fa70462d668a3e2573cef29a"
     }
   }
 }
