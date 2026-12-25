@@ -207,8 +207,8 @@ export async function duplicateWeek(userId: string, code: string, from: number) 
 export const weekTemplateSchema = z.object({ name: z.string().trim().min(1).max(60), week: z.number().int().min(1).max(60) });
 type WeekTemplateDay = { weekday: number; title: string; durationMin: number | null; type: string; content: unknown };
 
-/** Guarda una semana de un plan propio como semana tipo (lunes = 0). */
-export async function saveWeekTemplate(userId: string, code: string, input: z.infer<typeof weekTemplateSchema>) {
+/** Guarda una semana de un plan propio como semana tipo (lunes = 0). `templateOwner`: quién se la queda (la entrenadora, si el plan es de una ficha). */
+export async function saveWeekTemplate(userId: string, code: string, input: z.infer<typeof weekTemplateSchema>, templateOwner = userId) {
   const meso = await prisma.planMeso.findUnique({ where: { userId_code: { userId, code } }, include: { days: true } });
   if (!meso || meso.source !== "MANUAL") throw new ApiError(404, "Plan no encontrado");
   const days: WeekTemplateDay[] = meso.days
@@ -216,8 +216,8 @@ export async function saveWeekTemplate(userId: string, code: string, input: z.in
     .map((d) => ({ weekday: (d.date!.getUTCDay() + 6) % 7, title: d.title, durationMin: d.durationMin, type: d.type, content: d.content }));
   if (!days.length) throw new ApiError(400, "Esa semana no tiene días");
   return prisma.weekTemplate.upsert({
-    where: { userId_name: { userId, name: input.name } },
-    create: { userId, name: input.name, days: json(days) },
+    where: { userId_name: { userId: templateOwner, name: input.name } },
+    create: { userId: templateOwner, name: input.name, days: json(days) },
     update: { days: json(days) },
     select: { id: true },
   });
@@ -226,11 +226,12 @@ export async function saveWeekTemplate(userId: string, code: string, input: z.in
 /**
  * Aplica una semana tipo a una semana de un plan propio: rellena o sustituye los días de
  * esa semana por día de la semana. Nunca toca planes importados ni con IA, ni días ya hechos.
+ * `templateOwner`: de quién es la semana tipo (la entrenadora, si el plan es de una ficha).
  */
-export async function applyWeekTemplate(userId: string, code: string, week: number, templateId: string) {
+export async function applyWeekTemplate(userId: string, code: string, week: number, templateId: string, templateOwner = userId) {
   const [meso, tpl] = await Promise.all([
     prisma.planMeso.findUnique({ where: { userId_code: { userId, code } }, include: { days: { select: { key: true, date: true, sessionId: true } } } }),
-    prisma.weekTemplate.findFirst({ where: { id: templateId, userId } }),
+    prisma.weekTemplate.findFirst({ where: { id: templateId, userId: templateOwner } }),
   ]);
   if (!meso || meso.source !== "MANUAL") throw new ApiError(404, "Plan no encontrado");
   if (!tpl) throw new ApiError(404, "Semana tipo no encontrada");

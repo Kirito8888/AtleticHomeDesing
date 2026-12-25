@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { isoDate } from "@/lib/date-schema";
+import { planTargetOf } from "@/lib/managed/plan-target";
 import { setPlanVariant } from "@/lib/planning/plan-import/service";
 
 const schema = z.object({
@@ -16,5 +17,5 @@ const schema = z.object({
 export const POST = route(async (req) => {
   const user = await requireUser();
   const body = await parseBody(req, schema);
-  return setPlanVariant(user.id, body.code, body.variant, body.anchorDate);
+  return setPlanVariant(await planTargetOf(user, req), body.code, body.variant, body.anchorDate);
 });

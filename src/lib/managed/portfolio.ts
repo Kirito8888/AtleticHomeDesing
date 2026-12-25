@@ -44,7 +44,7 @@ export async function portfolio(coach: { id: string; role: string }): Promise<Po
   const planIds = [...open.map((f) => f.userId), ...accounts.filter((l) => l.scopes.includes("PLANNING")).map((l) => l.athlete.id)];
   const sessIds = [...open.map((f) => f.userId), ...accounts.filter((l) => l.scopes.includes("SESSIONS")).map((l) => l.athlete.id)];
   const [plans, last] = await Promise.all([
-    planIds.length ? prisma.planDay.groupBy({ by: ["userId"], where: { userId: { in: planIds }, date: { not: null } }, _max: { date: true } }) : [],
+    planIds.length ? prisma.planDay.groupBy({ by: ["userId"], where: { userId: { in: planIds }, date: { not: null }, meso: { status: "ACTIVE" } }, _max: { date: true } }) : [],
     sessIds.length ? prisma.trainingSession.groupBy({ by: ["userId"], where: { userId: { in: sessIds }, status: "COMPLETED", ...notFromStrava }, _max: { date: true } }) : [],
   ]);
   const planEnd = new Map(plans.map((p) => [p.userId, p._max.date ? toIsoDay(p._max.date) : null]));

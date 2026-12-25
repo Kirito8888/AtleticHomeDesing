@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client-api";
 
 /** Afinamiento: recorta las series de los días previos al mostrarlos; el plan original no cambia y se puede quitar. */
-export function TaperCard({ eventId, pct, nDays, days, applied }: { eventId: string; pct: number; nDays: number; days: Array<{ id: string; title: string; date: string | null }>; applied: boolean }) {
+export function TaperCard({ eventId, pct, nDays, days, applied, athleteId }: { athleteId?: string; eventId: string; pct: number; nDays: number; days: Array<{ id: string; title: string; date: string | null }>; applied: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function set(apply: boolean) {
     setBusy(true);
     try {
-      const r = await api<{ days: number }>("/api/planning/taper", { body: { eventId, apply } });
+      const r = await api<{ days: number }>(athleteId ? `/api/planning/taper?athleteId=${encodeURIComponent(athleteId)}` : "/api/planning/taper", { body: { eventId, apply } });
       toast.success(apply ? `Afinamiento aplicado a ${r.days} días` : "Afinamiento quitado: vuelve el plan original");
       router.refresh();
     } catch (e) {

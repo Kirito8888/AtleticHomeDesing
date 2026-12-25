@@ -1,30 +1,25 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 
 import { FichaEdit } from "@/components/coach/ficha-edit";
+import { TaperCard } from "@/components/competition/taper-card";
+import { FichaCompetitions, FichaPlanLinks } from "@/components/coach/ficha-plans";
 import { FichaPrivacy } from "@/components/coach/ficha-privacy";
 import { PlanImportSheet } from "@/components/planning/plan-import-sheet";
 import { Button } from "@/components/ui/button";
-import { pageUser } from "@/lib/auth/page";
 import { addDays, toIsoDay, today } from "@/lib/dates";
 import { formatDate, SESSION_TYPE_LABEL } from "@/lib/format";
-import { ApiError } from "@/lib/api";
-import { ownedFicha } from "@/lib/managed/portfolio";
+import { pageFicha } from "@/lib/managed/page";
 import { planState } from "@/lib/managed/rules";
+import { taperProposal } from "@/lib/planning/taper-service";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = { title: "Ficha de atleta · Atlenza" };
 
 /** Ficha de una atleta sin cuenta: solo la ve su entrenadora (otra, 404). */
 export default async function FichaPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await pageUser();
-  if (user.role !== "COACH" && user.role !== "ADMIN") redirect("/");
   const { id } = await params;
-  const f = await ownedFicha(user, id).catch((e) => {
-    if (e instanceof ApiError) notFound();
-    throw e;
-  });
+  const { f, restricted, archived } = await pageFicha(id);
   const back = (
     <p className="mb-2 text-sm">
       <Link href="/coach/athletes" className="inline-flex min-h-11 items-center underline underline-offset-2">
@@ -32,7 +27,6 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
       </Link>
     </p>
   );
-  const restricted = Boolean(f.user.processingRestrictedAt);
   const privacy = (
     <details data-testid="ficha-privacy" open={restricted} className="mb-3 rounded-lg border px-3">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Privacidad: descargar, limitar o borrar</summary>
@@ -58,11 +52,17 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
     );
   const now = today();
   const todayIso = toIsoDay(now);
-  const [lastDay, next, recent] = await Promise.all([
-    prisma.planDay.aggregate({ where: { userId: id, date: { not: null } }, _max: { date: true } }),
+  const [lastDay, next, recent, comps, planComps, drafts] = await Promise.all([
+    // un borrador no es un plan activo
+    prisma.planDay.aggregate({ where: { userId: id, date: { not: null }, meso: { status: "ACTIVE" } }, _max: { date: true } }),
     prisma.trainingSession.findFirst({ where: { userId: id, status: "PLANNED", date: { gte: now } }, orderBy: { date: "asc" }, select: { date: true, title: true, type: true } }),
     prisma.trainingSession.findMany({ where: { userId: id, date: { gte: addDays(now, -14), lte: addDays(now, 14) } }, orderBy: { date: "desc" }, take: 20, select: { id: true, date: true, title: true, type: true, status: true } }),
+    prisma.calendarEvent.findMany({ where: { userId: id, type: "COMPETITION", startAt: { gte: now } }, orderBy: { startAt: "asc" }, take: 10, select: { id: true, title: true, startAt: true } }),
+    prisma.planDay.findMany({ where: { userId: id, eventId: { not: null } }, select: { eventId: true } }),
+    prisma.planMeso.count({ where: { userId: id, status: "DRAFT" } }),
   ]);
+  const fromPlan = new Set(planComps.map((x) => x.eventId));
+  const taper = comps[0] ? await taperProposal(id, comps[0].id) : null;
   const hasPlan = (await prisma.planMeso.count({ where: { userId: id } })) > 0;
   const end = lastDay._max.date ? toIsoDay(lastDay._max.date) : null;
   const ps = planState(end, todayIso);
@@ -81,12 +81,12 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
           <h2 className="text-lg font-semibold leading-tight">{planText}</h2>
           <p className="text-sm text-muted-foreground">{next ? `Próxima: ${formatDate(next.date)} · ${next.title}` : "Sin sesiones planificadas próximas"}</p>
         </div>
-        {f.archivedAt ? (
+        {archived ? (
           <p className="text-sm text-muted-foreground">Ficha archivada: reactívala en «Datos de la ficha» para planificar.</p>
         ) : (
           <Button asChild className="h-12 w-full sm:w-auto">
-            <Link href="/coach/multi">
-              Planificar <ArrowRight />
+            <Link href={drafts ? `/coach/athletes/${id}/plan` : `/coach/multi?athlete=${id}`}>
+              {drafts ? "Revisar el borrador" : "Planificar"} <ArrowRight />
             </Link>
           </Button>
         )}
@@ -99,16 +99,27 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
           Ver el plan completo <ArrowRight className="size-4" aria-hidden />
         </Link>
       ) : null}
-      {!f.archivedAt ? (
+      {!archived ? (
         <details data-testid="ficha-plan" className="mb-3 rounded-lg border px-3">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Plan (subir Word o PDF)</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Plan (subir, crear o copiar)</summary>
           <div className="grid gap-2 pb-3 text-sm">
-            <p className="text-muted-foreground">Sube el plan de esta atleta (Word de mesociclo, PDF «día a día» o zip). Verás una vista previa y nada se guarda hasta que confirmes.</p>
+            <p className="text-muted-foreground">Sube el plan de esta atleta (PDF «día a día», Word de mesociclo, JSON o zip). Verás una vista previa y nada se guarda hasta que confirmes.</p>
             <PlanImportSheet athleteId={id} label="Subir plan" />
-
+            <FichaPlanLinks athleteId={id} />
           </div>
         </details>
       ) : null}
+      <details data-testid="ficha-comps" className="mb-3 rounded-lg border px-3">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Competiciones{comps.length ? ` (${comps.length})` : ""}</summary>
+        <FichaCompetitions athleteId={id} readOnly={archived} events={comps.map((c) => ({ id: c.id, title: c.title, when: formatDate(c.startAt), fromPlan: fromPlan.has(c.id) }))}>
+          {taper && taper.days.length && !archived ? (
+            <section aria-label={`Afinamiento para ${comps[0].title}`} className="rounded-md border p-3 [&_button]:min-h-11">
+              <h3 className="mb-1 font-medium">Afinamiento para {comps[0].title}</h3>
+              <TaperCard eventId={comps[0].id} athleteId={id} pct={taper.pct} nDays={taper.nDays} days={taper.days} applied={taper.applied} />
+            </section>
+          ) : null}
+        </FichaCompetitions>
+      </details>
       <details data-testid="ficha-sessions" className="mb-3 rounded-lg border px-3">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Sesiones (±2 semanas)</summary>
         {recent.length ? (

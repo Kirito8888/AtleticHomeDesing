@@ -94,7 +94,7 @@ const m16 = meso(
   },
 );
 
-const upload = (...mesos: ParsedMeso[]): ParsedUpload => ({ mesos, skipped: [] });
+const upload = (...mesos: ParsedMeso[]): ParsedUpload => ({ mesos, skipped: [], labelled: [] });
 
 describe.skipIf(!HAS_DB)("plan importado (BD real)", () => {
   let prisma: typeof import("@/lib/prisma").prisma;

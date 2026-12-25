@@ -1,9 +1,10 @@
 import { unzipSync } from "fflate";
 
 import { parsePlanDocx } from "./docx";
-import { pdfLines } from "./extract";
+import { lineText, pdfLines } from "./extract";
 import { looksLikeJson, parsePlanJsonBytes } from "./json";
 import { parsePlanPdf } from "./parse";
+import { hasNameLabel } from "./real-name";
 import type { ParsedMeso } from "./types";
 
 export class PlanImportError extends Error {}
@@ -20,7 +21,9 @@ export const PLAN_LIMITS = {
 
 export type UploadFile = { name: string; bytes: Uint8Array };
 /** `errors`: plan JSON no válido, un error por campo con su ruta (`semanas[1].dias[0].fecha: …`). */
-export type ParsedUpload = { mesos: ParsedMeso[]; skipped: Array<{ name: string; reason: string; errors?: string[] }> };
+export type ParsedUpload = { mesos: ParsedMeso[]; skipped: Array<{ name: string; reason: string; errors?: string[] }>;
+  /** Ficheros con una línea «Nombre:»/«Atleta:» en su texto (solo se usa para avisar en una ficha sin cuenta). */
+  labelled: string[] };
 
 const isZip = (b: Uint8Array) => b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
 const isPdf = (b: Uint8Array) => new TextDecoder("latin1").decode(b.subarray(0, 1024)).includes("%PDF-");
@@ -69,6 +72,7 @@ export async function parsePlanUpload(files: UploadFile[]): Promise<ParsedUpload
   const pdfs: UploadFile[] = [];
   const skipped: ParsedUpload["skipped"] = [];
   const mesos: ParsedMeso[] = [];
+  const labelled: string[] = [];
   const addMeso = (name: string, parsed: ParsedMeso | null, what: string) => {
     if (!parsed) skipped.push({ name, reason: what });
     else if (!parsed.days.length) skipped.push({ name, reason: "No se encontró ningún día." });
@@ -96,7 +100,9 @@ export async function parsePlanUpload(files: UploadFile[]): Promise<ParsedUpload
   for (const f of pdfs) {
     let parsed: ParsedMeso | null = null;
     try {
-      parsed = parsePlanPdf(await pdfLines(f.bytes, PLAN_LIMITS.pdfPages));
+      const lines = await pdfLines(f.bytes, PLAN_LIMITS.pdfPages);
+      if (lines.some((l) => hasNameLabel(lineText(l)))) labelled.push(f.name);
+      parsed = parsePlanPdf(lines);
     } catch {
       skipped.push({ name: f.name, reason: "No se pudo leer el PDF." });
       continue;
@@ -107,5 +113,5 @@ export async function parsePlanUpload(files: UploadFile[]): Promise<ParsedUpload
     else mesos.push(parsed);
   }
   mesos.sort((a, b) => a.start.localeCompare(b.start));
-  return { mesos, skipped };
+  return { mesos, skipped, labelled };
 }

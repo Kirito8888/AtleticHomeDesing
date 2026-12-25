@@ -19,13 +19,15 @@ const cells = (y: number, values: Array<string | null>): FixtureText[] =>
 
 const MESO_HEADER = "M5 · Bloque de prueba · 26/10 – 22/11/2026";
 
-export function mesoPdf(): Uint8Array {
+/** `athlete`: añade una línea «Atleta: …» en la introducción (v3.11 E4: aviso del nombre real en una ficha). */
+export function mesoPdf(athlete?: string): Uint8Array {
   const p1: FixtureText[] = [
     ...head(MESO_HEADER),
     { x: 63, y: 773, size: 18, text: "M5 · Bloque de prueba (fuerza) · 26/10 –" },
     { x: 63, y: 751, size: 18, text: "22/11/2026" },
     { x: 63, y: 683, size: 13, text: "Qué busco en este mesociclo" },
     { x: 71, y: 661, size: 9, text: "Subir la fuerza máxima sin perder velocidad." },
+    ...(athlete ? [{ x: 71, y: 640, size: 9, text: `Atleta: ${athlete}` }] : []),
     { x: 63, y: 462, size: 13, text: "SEMANA 1 · 26/10 – 01/11 · Entrada" },
     { x: 71, y: 440, size: 9, text: "Microciclo S1. Primera semana del bloque." },
     { x: 70, y: 400, size: 10, text: "M5 · S1 · LUNES 26/10 · Snatch ligero + JABALINA ·" },

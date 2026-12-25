@@ -64,7 +64,7 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Ses. | 1 [Probable] (menos trabajo gracias al alias) |
 | Terminado = | Cualquier ficha se exporta y se borra entera desde la UI; ninguna ruta de salud acepta una ficha |
 
-#### E4 · Planificaciones por atleta
+#### E4 · Planificaciones por atleta — **HECHO (25/12/2026, v3.11)**
 | | |
 |---|---|
 | Tareas | 1) Importar el PDF del plan **en la ficha** (`plan-import/service.ts` con atleta destino explícita; [Suponiendo] hoy toma la usuaria de la sesión). 2) Crear plan manual y copiar plantilla/semana tipo a la ficha (reutiliza `manual-plan.ts`). 3) `multi-plan.ts` acepta listas mixtas cuenta + ficha; en fichas la entrenadora es quien confirma el borrador (sigue «borrador → aceptar»). 4) Cambio de versión del plan, afinamiento y competiciones en la ficha; E2E |

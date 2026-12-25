@@ -12,6 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/client-api";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 
+/** v3.11 E4 · los mismos componentes sirven para el plan de una ficha sin cuenta: `athleteId` va en la URL y el servidor comprueba de quién es. */
+const forAthlete = (url: string, athleteId?: string) => (athleteId ? `${url}?athleteId=${encodeURIComponent(athleteId)}` : url);
+
 const TYPES = [
   { value: "STRENGTH", label: "Fuerza" },
   { value: "TECHNICAL", label: "Técnica" },
@@ -22,7 +25,7 @@ type Kind = (typeof TYPES)[number]["value"];
 const DAYS = ["L", "M", "X", "J", "V", "S", "D"].map((label, value) => ({ value, label }));
 
 /** Crear un plan propio (sin PDF ni IA): nombre, inicio, semanas y días. */
-export function ManualPlanForm({ today }: { today: string }) {
+export function ManualPlanForm({ today, athleteId }: { today: string; athleteId?: string }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [start, setStart] = useState(today);
@@ -33,9 +36,9 @@ export function ManualPlanForm({ today }: { today: string }) {
   async function create() {
     setBusy(true);
     try {
-      const r = await api<{ code: string }>("/api/planning/manual", { body: { name, start, weeks, weekdays, type } });
+      const r = await api<{ code: string }>(forAthlete("/api/planning/manual", athleteId), { body: { name, start, weeks, weekdays, type } });
       toast.success("Plan creado: rellena cada día");
-      router.push(`/planning/meso/${r.code}`);
+      router.push(athleteId ? `/coach/athletes/${athleteId}/plan` : `/planning/meso/${r.code}`);
     } catch (e) {
       toast.error((e as Error).message);
       setBusy(false);
@@ -75,8 +78,11 @@ export function ManualDayEditor({
   exercises,
   showNotes = true,
   allWeeks = false,
+  athleteId,
 }: {
   dayId: string;
+  /** Ficha sin cuenta dueña del plan (v3.11 E4). */
+  athleteId?: string;
   backHref: string;
   initial: { title: string; durationMin: number | null; type: Kind; notes: string; rows: Row[] };
   exercises: string[];
@@ -95,7 +101,7 @@ export function ManualDayEditor({
   async function review() {
     setBusy(true);
     try {
-      setPreview(await api(`/api/planning/manual/day/${dayId}/all-weeks`, { method: "POST", body: { ...body(), dryRun: true } }));
+      setPreview(await api(forAthlete(`/api/planning/manual/day/${dayId}/all-weeks`, athleteId), { method: "POST", body: { ...body(), dryRun: true } }));
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -105,7 +111,7 @@ export function ManualDayEditor({
     if (!preview) return;
     setBusy(true);
     try {
-      await api(`/api/planning/manual/day/${dayId}/all-weeks`, { method: "POST", body: { ...body(), dryRun: false, fingerprint: preview.fingerprint } });
+      await api(forAthlete(`/api/planning/manual/day/${dayId}/all-weeks`, athleteId), { method: "POST", body: { ...body(), dryRun: false, fingerprint: preview.fingerprint } });
       toast.success("Día guardado y cambios aplicados a todas las semanas");
       router.push(backHref);
       router.refresh();
@@ -118,7 +124,7 @@ export function ManualDayEditor({
   async function save() {
     setBusy(true);
     try {
-      await api(`/api/planning/manual/day/${dayId}`, { method: "PUT", body: { ...v, rows: v.rows.filter((r) => r.exercise.trim()) } });
+      await api(forAthlete(`/api/planning/manual/day/${dayId}`, athleteId), { method: "PUT", body: { ...v, rows: v.rows.filter((r) => r.exercise.trim()) } });
       toast.success("Día guardado");
       router.push(backHref);
       router.refresh();
@@ -216,15 +222,16 @@ export function ManualDayEditor({
 }
 
 /** Copiar una semana en la siguiente. */
-export function DuplicateWeek({ code, weeks }: { code: string; weeks: number[] }) {
+export function DuplicateWeek({ code, weeks, athleteId }: { code: string; weeks: number[]; athleteId?: string }) {
   const router = useRouter();
+  const fid = (x: string) => (athleteId ? `${x}-${code}` : x); // en una ficha hay varios planes en la misma página
   const [from, setFrom] = useState(weeks[0]);
   const [busy, setBusy] = useState(false);
   if (weeks.length < 2) return null;
   return (
     <div className="flex flex-wrap items-end gap-2 text-sm">
-      <Field label="Copiar la semana" htmlFor="dup-from">
-        <Select id="dup-from" value={from} onChange={(e) => setFrom(Number(e.target.value))}>
+      <Field label="Copiar la semana" htmlFor={fid("dup-from")}>
+        <Select id={fid("dup-from")} value={from} onChange={(e) => setFrom(Number(e.target.value))}>
           {weeks.slice(0, -1).map((w) => (
             <option key={w} value={w}>
               S{w} → S{w + 1}
@@ -241,7 +248,7 @@ export function DuplicateWeek({ code, weeks }: { code: string; weeks: number[] }
           if (!(await confirmDialog({ title: `¿Copiar la semana ${from} en la ${from + 1}?`, description: `Se sustituyen los días de la semana ${from + 1} por una copia de la ${from}.`, confirmLabel: "Copiar" }))) return;
           setBusy(true);
           try {
-            const r = await api<{ copied: number }>(`/api/planning/manual/${code}/duplicate`, { body: { from } });
+            const r = await api<{ copied: number }>(forAthlete(`/api/planning/manual/${code}/duplicate`, athleteId), { body: { from } });
             toast.success(`${r.copied} días copiados`);
             router.refresh();
           } catch (e) {
@@ -258,8 +265,9 @@ export function DuplicateWeek({ code, weeks }: { code: string; weeks: number[] }
 }
 
 /** v1.6 · Semanas tipo: guardar una semana del plan propio y aplicarla a otra. */
-export function WeekTemplates({ code, weeks, templates }: { code: string; weeks: number[]; templates: Array<{ id: string; name: string }> }) {
+export function WeekTemplates({ code, weeks, templates, athleteId }: { code: string; weeks: number[]; templates: Array<{ id: string; name: string }>; athleteId?: string }) {
   const router = useRouter();
+  const fid = (x: string) => (athleteId ? `${x}-${code}` : x);
   const [week, setWeek] = useState(weeks[0]);
   const [name, setName] = useState("");
   const [tpl, setTpl] = useState(templates[0]?.id ?? "");
@@ -280,8 +288,8 @@ export function WeekTemplates({ code, weeks, templates }: { code: string; weeks:
   return (
     <div className="grid gap-3 border-t pt-3 text-sm">
       <div className="flex flex-wrap items-end gap-2">
-        <Field label="Guardar la semana" htmlFor="wt-week">
-          <Select id="wt-week" value={week} onChange={(e) => setWeek(Number(e.target.value))}>
+        <Field label="Guardar la semana" htmlFor={fid("wt-week")}>
+          <Select id={fid("wt-week")} value={week} onChange={(e) => setWeek(Number(e.target.value))}>
             {weeks.map((w) => (
               <option key={w} value={w}>
                 S{w}
@@ -289,23 +297,23 @@ export function WeekTemplates({ code, weeks, templates }: { code: string; weeks:
             ))}
           </Select>
         </Field>
-        <Field label="como semana tipo" htmlFor="wt-name">
-          <Input id="wt-name" value={name} maxLength={60} placeholder="Semana de carga" onChange={(e) => setName(e.target.value)} />
+        <Field label="como semana tipo" htmlFor={fid("wt-name")}>
+          <Input id={fid("wt-name")} value={name} maxLength={60} placeholder="Semana de carga" onChange={(e) => setName(e.target.value)} />
         </Field>
         <Button
           type="button"
           variant="outline"
           size="sm"
           disabled={busy || !name.trim()}
-          onClick={() => run(async () => (await api(`/api/planning/manual/${code}/week-template`, { body: { name, week } }), setName(""), "Semana tipo guardada"))}
+          onClick={() => run(async () => (await api(forAthlete(`/api/planning/manual/${code}/week-template`, athleteId), { body: { name, week } }), setName(""), "Semana tipo guardada"))}
         >
           Guardar
         </Button>
       </div>
       {templates.length ? (
         <div className="flex flex-wrap items-end gap-2">
-          <Field label="Aplicar la semana tipo" htmlFor="wt-tpl">
-            <Select id="wt-tpl" value={tpl} onChange={(e) => setTpl(e.target.value)}>
+          <Field label="Aplicar la semana tipo" htmlFor={fid("wt-tpl")}>
+            <Select id={fid("wt-tpl")} value={tpl} onChange={(e) => setTpl(e.target.value)}>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -313,8 +321,8 @@ export function WeekTemplates({ code, weeks, templates }: { code: string; weeks:
               ))}
             </Select>
           </Field>
-          <Field label="a la semana" htmlFor="wt-target">
-            <Select id="wt-target" value={target} onChange={(e) => setTarget(Number(e.target.value))}>
+          <Field label="a la semana" htmlFor={fid("wt-target")}>
+            <Select id={fid("wt-target")} value={target} onChange={(e) => setTarget(Number(e.target.value))}>
               {weeks.map((w) => (
                 <option key={w} value={w}>
                   S{w}
@@ -329,7 +337,7 @@ export function WeekTemplates({ code, weeks, templates }: { code: string; weeks:
             disabled={busy || !tpl}
             onClick={async () => {
               if (!(await confirmDialog({ title: `¿Sustituir los días de la semana ${target}?`, description: "Se mantienen los ya hechos.", confirmLabel: "Sustituir" }))) return;
-              void run(async () => `${(await api<{ applied: number }>(`/api/planning/manual/${code}/week-template`, { method: "PUT", body: { week: target, templateId: tpl } })).applied} días aplicados`);
+              void run(async () => `${(await api<{ applied: number }>(forAthlete(`/api/planning/manual/${code}/week-template`, athleteId), { method: "PUT", body: { week: target, templateId: tpl } })).applied} días aplicados`);
             }}
           >
             Aplicar

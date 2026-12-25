@@ -8,6 +8,7 @@ import { mkdirSync } from "node:fs";
 import { strToU8, zipSync } from "fflate";
 import { chromium, type Page } from "playwright-core";
 
+import { mesoPdf } from "../src/test/plan-fixtures";
 import { a11y, filledActions, hScroll, setLargeHc, smallTargets, WCAG22 } from "./a11y.mjs";
 
 mkdirSync(process.env.SHOTS_DIR ?? "e2e/screenshots", { recursive: true });
@@ -189,6 +190,82 @@ const impStatus = await oth.evaluate(async (id) => {
 }, fichaId);
 if (impStatus !== 403) fail(`otra entrenadora importó en la ficha (${impStatus})`);
 log("Word importado en la ficha: vista previa, plan completo y sin el nombre de la cabecera");
+
+// 5c. E4 · PDF en la ficha con aviso del nombre real; semana tipo copiada como borrador y activada por la entrenadora; plan a mano
+const check = async (what: string) => {
+  if (await hScroll(coa)) fail(`${what}: scroll horizontal`);
+  const bad = await smallTargets(coa, "main", { includeInline: true });
+  if (bad.length) fail(`${what}: objetivos < 44 px: ${bad.join(", ")}`);
+  if ((await filledActions(coa)) > 1) fail(`${what}: más de una acción rellena`);
+  for (const v of await a11y(coa, what, WCAG22)) fail(v);
+};
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-plan").locator("summary").click();
+await coa.getByTestId("ficha-import").click();
+await coa.setInputFiles("#plan-file", { name: "M5.pdf", mimeType: "application/pdf", buffer: Buffer.from(mesoPdf("Persona Ficticia")) });
+await coa.getByTestId("plan-name-warnings").waitFor(); // solo la línea «Atleta:»
+await coa.getByLabel("Nombre real de la atleta (opcional)").fill("Persona Ficticia");
+await coa.getByRole("button", { name: "Buscar en el plan" }).click();
+await coa.getByTestId("plan-name-warnings").locator("li").nth(1).waitFor();
+if ((await coa.getByTestId("plan-name-warnings").locator("li").count()) !== 2) fail("faltan avisos del nombre real en el PDF");
+for (const v of await a11y(coa, "importar PDF en la ficha (hoja abierta)", WCAG22)) fail(v);
+await coa.setInputFiles("#plan-file", { name: "M5.pdf", mimeType: "application/pdf", buffer: Buffer.from(mesoPdf()) });
+await coa.getByTestId("plan-name-warnings").waitFor({ state: "detached" });
+await coa.getByRole("button", { name: /Importar \d+ días/ }).click();
+await coa.getByText(/Plan importado/).waitFor();
+await go(coa, `/coach/athletes/${fichaId}/plan`);
+if (!/M5 · /.test(await coa.locator("main").innerText())) fail("el PDF no entró en la ficha");
+log("E4: PDF en la ficha con aviso del nombre real");
+
+const post = (url: string, body: unknown) => coa.evaluate(async ([u, b]) => { const r = await fetch(u as string, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); return { status: r.status, body: await r.json() }; }, [url, body] as const);
+const iso = nextMonday.toISOString().slice(0, 10);
+const mine = await post("/api/planning/manual", { name: "Plantilla E2E", start: iso, weeks: 1, weekdays: [0, 3], type: "STRENGTH" });
+await post(`/api/planning/manual/${mine.body.code}/week-template`, { name: "Semana E2E", week: 1 });
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-plan").locator("summary").click();
+await check("ficha con la sección «Plan» abierta");
+await Promise.all([coa.waitForURL(/\/coach\/multi\?athlete=/), coa.getByTestId("ficha-copy").click()]);
+if (!(await coa.getByRole("checkbox", { name: /Atleta Vallas/ }).isChecked())) fail("«Copiar» no llega con la ficha marcada");
+await coa.getByLabel("Desde el día").fill(new Date(nextMonday.getTime() + 28 * 864e5).toISOString().slice(0, 10));
+await coa.getByRole("button", { name: /Previsualizar/ }).click();
+await coa.getByRole("checkbox", { name: /Confirmo crear un borrador/ }).check();
+await coa.getByRole("button", { name: /Asignar a 1/ }).click();
+await coa.getByTestId("multi-result").waitFor();
+await Promise.all([coa.waitForURL(new RegExp(`/coach/athletes/${fichaId}/plan$`)), coa.getByRole("link", { name: "Plan de Atleta Vallas" }).click()]);
+await coa.getByTestId("ficha-activate").waitFor();
+await check("plan de la ficha con un borrador");
+await coa.getByTestId("ficha-activate").click();
+await coa.getByText(/Plan activado: 2 sesiones/).waitFor();
+await coa.getByTestId("ficha-activate").waitFor({ state: "detached" });
+log("E4: semana tipo copiada como borrador y activada en la ficha");
+
+await go(coa, `/coach/athletes/${fichaId}/plan/new`);
+await coa.getByLabel("Nombre del plan").fill("A mano E2E");
+await coa.getByLabel("Empieza").fill(new Date(nextMonday.getTime() + 56 * 864e5).toISOString().slice(0, 10));
+await Promise.all([coa.waitForURL(new RegExp(`/coach/athletes/${fichaId}/plan$`)), coa.getByRole("button", { name: "Crear plan" }).click()]);
+const manualMeso = coa.getByTestId("plan-meso").filter({ hasText: "A mano E2E" });
+await manualMeso.waitFor();
+await manualMeso.getByTestId("plan-week").first().evaluate((d) => ((d as HTMLDetailsElement).open = true)); // la semana en curso ya sale abierta
+await Promise.all([coa.waitForURL(/\/plan\/day\//), manualMeso.getByRole("link", { name: /^Editar / }).first().click()]);
+const dayUrl = new URL(coa.url()).pathname;
+await coa.getByRole("button", { name: "+ Ejercicio" }).click();
+await coa.getByLabel("Ejercicio 1", { exact: true }).fill("Sentadilla E2E");
+await coa.getByLabel("Series 1", { exact: true }).fill("3 × 5");
+await Promise.all([coa.waitForURL(new RegExp(`/coach/athletes/${fichaId}/plan$`)), coa.getByRole("button", { name: "Guardar día" }).click()]);
+if (!(await coa.locator("main").innerHTML()).includes("Sentadilla E2E")) fail("el día editado no sale en el plan de la ficha");
+for (const u of [`/coach/athletes/${fichaId}/plan/new`, dayUrl]) if ((await (await oth.goto(B + u))?.status()) !== 404) fail(`otra entrenadora abre ${u}`);
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-comps").locator("summary").click();
+await coa.getByLabel("Competición", { exact: true }).fill("Control E2E");
+await coa.getByLabel("Fecha", { exact: true }).fill(new Date(nextMonday.getTime() + 34 * 864e5).toISOString().slice(0, 10));
+await coa.getByRole("button", { name: "Añadir", exact: true }).click();
+await coa.getByTestId("ficha-comps").getByText(/Control E2E/).first().waitFor();
+await coa.getByRole("button", { name: "Aplicar el afinamiento" }).waitFor();
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-comps").locator("summary").click();
+for (const v of await a11y(coa, "competiciones de la ficha", WCAG22)) fail(v);
+if ((await smallTargets(coa, "main", { includeInline: true })).length) fail("competiciones de la ficha: objetivos < 44 px");
+log("E4: plan a mano, edición de un día y competición con afinamiento");
 
 // 6. Archivar: sale de la lista activa, aparece en «Archivadas» y no en «Planificar varios»
 await go(coa, `/coach/athletes/${fichaId}`);
