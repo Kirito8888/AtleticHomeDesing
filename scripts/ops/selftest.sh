@@ -246,7 +246,7 @@ case ";${FAKE_HTTP_MAP:-};" in *";$path="*) code="${FAKE_HTTP_MAP#*"$path="}"; c
 case ";${FAKE_HTTP_MAP:-};" in
   *";$path="*) ;;
   *) case "$path" in
-       /api/health) code=200 ;; /api/training/apple-fitness|/api/recovery/apple-health|/api/settings/apple-fitness/test|/api/training/apple-fitness/import|/api/recovery/import/days|/api/settings/rules/import) code=405 ;; /api/*) code=401 ;; /login|/register|/offline|/legal/*) code=200 ;;
+       /api/health) code=200 ;; /api/training/apple-fitness|/api/recovery/apple-health|/api/settings/apple-fitness/test|/api/training/apple-fitness/import|/api/recovery/import/days|/api/settings/rules/import) code=405 ;; /api/shared/*|/api/report/*|/api/calendar/ics/*) code=404 ;; /api/*) code=401 ;; /login|/register|/offline|/legal/*) code=200 ;;
      esac ;;
 esac
 { printf 'HTTP/1.1 %s X\r\n' "$code"; [ "$code" = 307 ] && printf 'location: /login\r\n'; [ "$path" = /login ] && printf 'content-security-policy: x\r\n'; true; } > "$hdr"
@@ -279,6 +279,9 @@ if FAKE_HTTP_MAP='/api/recovery/apple-health=500' "${DX[@]}" --web >"$T/d6b.txt"
 FAKE_HTTP_MAP='/api/training/apple-fitness=404' "${DX[@]}" --web >"$T/d6c.txt" 2>&1 || true; grep -q 'se esperaba 405' "$T/d6c.txt" && ok "doctor --web: ruta solo-POST movida (404) → aviso"
 FAKE_HTTP_MAP='/api/clubs/0/events/0/ics=404' "${DX[@]}" --web >"$T/d6d.txt" 2>&1 || true; grep -q '/api/clubs/0/events/0/ics → 404 sin sesión' "$T/d6d.txt" && ok "doctor --web: ruta de eventos del club movida (404) → aviso"
 grep -q 'API solo-POST' "$T/d3.txt" && ok "doctor --web: sana comprueba las rutas solo-POST"
+grep -q 'Enlaces públicos con token: uno inventado → 404' "$T/d3.txt" && ok "doctor --web: sana comprueba los enlaces públicos con token"
+if FAKE_HTTP_MAP='/api/shared/plan/no-existe=200' "${DX[@]}" --web >"$T/d6e.txt" 2>&1; then bad "doctor no vio un enlace público abierto con un token inventado"; else grep -q 'sin comprobar el token' "$T/d6e.txt" && ok "doctor --web: token inventado con 200 → ERROR"; fi
+FAKE_HTTP_MAP='/api/shared/plan/no-existe/ics=401' "${DX[@]}" --web >"$T/d6f.txt" 2>&1 || true; grep -q 'se esperaba 404' "$T/d6f.txt" && ok "doctor --web: enlace público que pide sesión → aviso"
 FAKE_HTTP_MAP='/api/health=000' "${DX[@]}" --web >"$T/d7.txt" 2>&1 || true; grep -q 'no responde' "$T/d7.txt" && ok "doctor --web: sin respuesta → ERROR y no sigue"
 # --all con docker simulado: termina, solo lee (queue-failed sin acciones) y no filtra secretos
 export FAKE_PSQL_IN="$T/doctor-in.txt"; : > "$FAKE_PSQL_IN"

@@ -50,6 +50,8 @@ const login = async (p: Page, email: string, pw: string) => {
 const status = (p: Page, url: string, method = "GET", body?: unknown) =>
   p.evaluate(async ([u, m, b]) => (await fetch(u as string, { method: m as string, headers: { "content-type": "application/json" }, body: b ? JSON.stringify(b) : undefined })).status, [url, method, body] as const);
 
+const text = (p: Page, url: string) => p.evaluate(async (u) => { const r = await fetch(u); return { status: r.status, body: await r.text() }; }, url);
+
 const run = Date.now();
 const mail = (k: string) => `${k}-${run}@e2e.test`;
 const pw = { coa: newUser(mail("coa"), "Entrenadora", "COACH"), oth: newUser(mail("oth"), "Otra entrenadora", "COACH"), ath: newUser(mail("ath"), "Atleta", "ATHLETE") };
@@ -267,6 +269,47 @@ for (const v of await a11y(coa, "competiciones de la ficha", WCAG22)) fail(v);
 if ((await smallTargets(coa, "main", { includeInline: true })).length) fail("competiciones de la ficha: objetivos < 44 px");
 log("E4: plan a mano, edición de un día y competición con afinamiento");
 
+// 5d. E5 · entrega: PDF, impresión, enlace público sin cuenta (página y .ics), revocar
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-delivery").locator("summary").click();
+await check("entregar a la atleta");
+const pdfRes = await coa.evaluate(async (u) => { const r = await fetch(u); const b = new Uint8Array(await r.arrayBuffer()); return { status: r.status, magic: String.fromCharCode(...b.slice(0, 5)), size: b.length }; }, (await coa.getByTestId("ficha-pdf").getAttribute("href"))!);
+if (pdfRes.status !== 200 || pdfRes.magic !== "%PDF-" || pdfRes.size < 5000) fail(`PDF del plan: ${JSON.stringify(pdfRes)}`);
+const printUrl = (await coa.getByTestId("ficha-print").getAttribute("href"))!;
+if (!(await text(coa, printUrl)).body.includes("Plan de Atleta Vallas")) fail("la hoja de impresión no lleva el alias");
+for (const u of [printUrl, (await coa.getByTestId("ficha-pdf").getAttribute("href"))!, `/api/coach/athletes/${fichaId}/plan-links`]) if ((await status(oth, u)) !== 404) fail(`otra entrenadora no recibe 404 en ${u}`);
+if ((await status(coa, `/api/coach/athletes/${fichaId}/plan-links`, "POST", { days: 91 })) !== 400) fail("se admite un enlace de más de 90 días");
+if ((await coa.getByLabel("Caduca en (días)").inputValue()) !== "30") fail("el enlace no propone 30 días");
+await coa.getByRole("button", { name: "Crear enlace" }).click();
+await coa.getByTestId("plan-link-created").waitFor();
+await coa.getByTestId("plan-links").waitFor();
+await check("enlace creado");
+const planUrl = new URL(await coa.getByTestId("plan-link-url").inputValue()).pathname;
+const icsUrl = new URL(await coa.getByTestId("plan-link-ics").inputValue()).pathname;
+const athPhone = await newPage(); // móvil de la atleta: contexto nuevo, sin sesión
+const opened = await athPhone.goto(B + planUrl);
+if (opened?.status() !== 200) fail(`el enlace público da ${opened?.status()}`);
+const pub = await athPhone.locator("body").innerText();
+if (!/Plan de Atleta Vallas/.test(pub) || !/Día A/.test(pub)) fail("el enlace público no enseña el plan");
+if (/Persona|Sub-18|A mano E2E/.test(await athPhone.content())) fail("el enlace público enseña el nombre, la categoría o un borrador");
+if (await hScroll(athPhone)) fail("enlace público: scroll horizontal");
+const badPub = await smallTargets(athPhone, "main", { includeInline: true });
+if (badPub.length) fail(`enlace público: objetivos < 44 px: ${badPub.join(", ")}`);
+for (const scheme of ["light", "dark"] as const) {
+  await athPhone.emulateMedia({ colorScheme: scheme });
+  for (const v of await a11y(athPhone, `enlace público (${scheme})`, WCAG22)) fail(v);
+}
+if (process.env.SHOTS_DIR) await athPhone.screenshot({ path: `${process.env.SHOTS_DIR}/plan-publico.png`, fullPage: true });
+const cal = await athPhone.request.get(B + icsUrl);
+if (cal.status() !== 200 || !/BEGIN:VEVENT/.test(await cal.text())) fail("el .ics del enlace no trae el plan");
+if ((await cal.text()).includes("Vallas")) fail("el .ics lleva el alias");
+if ((await athPhone.request.get(`${B}/api/coach/athletes/${fichaId}/plan-links`)).status() !== 401) fail("los enlaces se listan sin sesión");
+await coa.getByRole("button", { name: /^Revocar el enlace/ }).click();
+await coa.getByTestId("plan-links").waitFor({ state: "detached" });
+if ((await athPhone.goto(B + planUrl))?.status() !== 404) fail("el enlace revocado sigue abriéndose");
+if ((await athPhone.request.get(B + icsUrl)).status() !== 404) fail("el .ics revocado sigue abriéndose");
+log("E5: PDF, impresión, enlace sin cuenta, .ics y revocar");
+
 // 6. Archivar: sale de la lista activa, aparece en «Archivadas» y no en «Planificar varios»
 await go(coa, `/coach/athletes/${fichaId}`);
 await coa.getByTestId("ficha-data").locator("summary").click();
@@ -285,7 +328,6 @@ const openPrivacy = async () => {
   const d = coa.getByTestId("ficha-privacy");
   if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator("summary").click();
 };
-const text = (p: Page, url: string) => p.evaluate(async (u) => { const r = await fetch(u); return { status: r.status, body: await r.text() }; }, url);
 await go(coa, `/coach/athletes/${fichaId}`);
 await openPrivacy();
 for (const [id, need] of [["ficha-export-json", "Prensa E2E de piernas"], ["ficha-export-training", "Día A"], ["ficha-export-plan", "Remo E2E en máquina"]] as const) {

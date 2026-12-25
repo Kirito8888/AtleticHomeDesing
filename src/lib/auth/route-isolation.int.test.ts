@@ -66,7 +66,7 @@ const TESTED_ELSEWHERE = [
   /^recovery\/(body|progress-photos)\/\[id\]/,
 ];
 /** Sin vínculo con una cuenta (token, lista cerrada, solo ADMIN o gestionada por Auth.js). */
-const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/health\//, /^export\//];
+const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/(health|plan)\//, /^export\//];
 /** PENDIENTES: rutas con id aún sin prueba negativa. Vacía desde v3.10.2 y no vuelve a crecer: una ruta nueva se prueba antes de entrar. */
 const PENDING: RegExp[] = [];
 

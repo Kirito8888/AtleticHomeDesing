@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { shapeExport } from "@/lib/account/export-modules";
 import { AUTHORSHIP_NOTICE } from "@/lib/legal/notice";
+import { renderFichaPlanHtml } from "@/lib/managed/plan-html";
 import { buildIcs } from "@/lib/planning/ics";
 import { renderNutritionReportHtml } from "@/lib/nutrition/report-pdf";
 import { renderReport } from "@/lib/report/render";
@@ -36,6 +37,13 @@ describe("pie de autoría en las exportaciones", () => {
     const ics = unfold(buildIcs("Plan", [{ uid: "1", title: "Sesión", start: new Date("2026-10-01T08:00:00Z"), end: null, allDay: false } as never]));
     expect(ics).toContain(`X-WR-CALDESC:${AUTHORSHIP_NOTICE}`);
     expect(ics).not.toMatch(INSTALLATION);
+  });
+  it("plan de una ficha (E5): enlace público, impresión y PDF con el mismo pie y sin datos de la instalación", () => {
+    const plan = { alias: "A", today: "2030-01-07", mesos: [], competitions: [] };
+    for (const html of [renderFichaPlanHtml(plan, { print: true }), renderFichaPlanHtml(plan, { print: false, icsHref: "t/ics", expires: "2030-02-01" })]) {
+      expect(html).toContain(AUTHORSHIP_NOTICE);
+      expect(html).not.toMatch(INSTALLATION);
+    }
   });
   it("informe semanal compartido", () => {
     const html = renderReport({ athlete: "A", from: "2026-10-05", to: "2026-10-11", expiresAt: "2026-10-14", weeks: [], sessions: [], marks: [], controls: [], injuries: null });

@@ -62,6 +62,8 @@ export const LIMITS = {
   /** Enlaces públicos con token (.ics, informe para la entrenadora), por IP. */
   calendarFeed: { limit: 60, windowMs: 60 * 60_000 },
   sharedReport: { limit: 60, windowMs: 60 * 60_000 },
+  /** v3.11 E5 · Plan de una ficha por enlace público (página y .ics), por IP: varias atletas pueden salir por la misma. */
+  planShare: { limit: 120, windowMs: 60 * 60_000 },
   /** v3.1 · Envío de entrenos del Atajo de iOS (token Bearer): por IP antes de mirar el token y por usuaria después. */
   appleFitness: { limit: 120, windowMs: 60 * 60_000 },
   /** v3.1 B · Envío diario de métricas de Apple Salud (mismo token Bearer). */

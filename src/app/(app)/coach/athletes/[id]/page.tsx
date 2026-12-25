@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { FichaDelivery } from "@/components/coach/ficha-delivery";
 import { FichaEdit } from "@/components/coach/ficha-edit";
 import { TaperCard } from "@/components/competition/taper-card";
 import { FichaCompetitions, FichaPlanLinks } from "@/components/coach/ficha-plans";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { addDays, toIsoDay, today } from "@/lib/dates";
 import { formatDate, SESSION_TYPE_LABEL } from "@/lib/format";
 import { pageFicha } from "@/lib/managed/page";
+import { listPlanShares } from "@/lib/managed/plan-share-service";
 import { planState } from "@/lib/managed/rules";
 import { taperProposal } from "@/lib/planning/taper-service";
 import { prisma } from "@/lib/prisma";
@@ -19,7 +21,7 @@ export const metadata = { title: "Ficha de atleta · Atlenza" };
 /** Ficha de una atleta sin cuenta: solo la ve su entrenadora (otra, 404). */
 export default async function FichaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { f, restricted, archived } = await pageFicha(id);
+  const { user, f, restricted, archived } = await pageFicha(id);
   const back = (
     <p className="mb-2 text-sm">
       <Link href="/coach/athletes" className="inline-flex min-h-11 items-center underline underline-offset-2">
@@ -52,7 +54,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
     );
   const now = today();
   const todayIso = toIsoDay(now);
-  const [lastDay, next, recent, comps, planComps, drafts] = await Promise.all([
+  const [lastDay, next, recent, comps, planComps, drafts, links] = await Promise.all([
     // un borrador no es un plan activo
     prisma.planDay.aggregate({ where: { userId: id, date: { not: null }, meso: { status: "ACTIVE" } }, _max: { date: true } }),
     prisma.trainingSession.findFirst({ where: { userId: id, status: "PLANNED", date: { gte: now } }, orderBy: { date: "asc" }, select: { date: true, title: true, type: true } }),
@@ -60,6 +62,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
     prisma.calendarEvent.findMany({ where: { userId: id, type: "COMPETITION", startAt: { gte: now } }, orderBy: { startAt: "asc" }, take: 10, select: { id: true, title: true, startAt: true } }),
     prisma.planDay.findMany({ where: { userId: id, eventId: { not: null } }, select: { eventId: true } }),
     prisma.planMeso.count({ where: { userId: id, status: "DRAFT" } }),
+    listPlanShares(user, id),
   ]);
   const fromPlan = new Set(planComps.map((x) => x.eventId));
   const taper = comps[0] ? await taperProposal(id, comps[0].id) : null;
@@ -107,6 +110,12 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
             <PlanImportSheet athleteId={id} label="Subir plan" />
             <FichaPlanLinks athleteId={id} />
           </div>
+        </details>
+      ) : null}
+      {hasPlan || links.length ? (
+        <details data-testid="ficha-delivery" className="mb-3 rounded-lg border px-3">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Entregar a la atleta{links.length ? ` (${links.length} ${links.length === 1 ? "enlace" : "enlaces"})` : ""}</summary>
+          <FichaDelivery id={id} archived={archived} links={links.map((l) => ({ id: l.id, createdAt: l.createdAt.toISOString(), expiresAt: l.expiresAt.toISOString() }))} />
         </details>
       ) : null}
       <details data-testid="ficha-comps" className="mb-3 rounded-lg border px-3">

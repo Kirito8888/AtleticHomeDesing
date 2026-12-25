@@ -72,7 +72,7 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Ses. | 2 [Probable] |
 | Terminado = | Subir el PDF de una atleta sin cuenta, revisarlo como borrador y activarlo en su ficha |
 
-#### E5 · Entrega a la atleta
+#### E5 · Entrega a la atleta — **HECHO (25/12/2026, v3.11)**
 | | |
 |---|---|
 | Tareas | 1) PDF/impresión del plan con el nombre de la ficha (`/print/plan`). 2) Enlace público de **solo lectura** del plan: token de 32 bytes con hash, caducidad, revocable, límite por IP (patrón `SharedReport`/`CalendarFeed`). 3) `.ics` por ficha **sin** datos de salud. 4) `doctor.sh` (`PUBLIC_ROUTES`, `PRIVATE_API`, `POST_ONLY_API`) y `selftest.sh` |
