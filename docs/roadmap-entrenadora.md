@@ -56,7 +56,7 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Ses. | 1–2 [Probable] |
 | Terminado = | Dar de alta una ficha en ≤ 1 minuto a 390 px y verla junto a las atletas con cuenta |
 
-#### E11 · RGPD de las fichas (va **antes** de meter datos reales)
+#### E11 · RGPD de las fichas (va **antes** de meter datos reales) — **HECHO (25/12/2026, v3.11)**
 | | |
 |---|---|
 | Tareas | 1) Exportar una ficha (JSON + CSV) para atender el art. 15/20 en nombre de la atleta. 2) Borrar una ficha de verdad (cascada) con confirmación escrita; limitación del tratamiento (art. 18) bloquea planificar, igual que con cuentas. 3) Retención: aviso en el panel a los N meses de archivada (N en prefs, no en el código). 4) Las rutas de salud (recuperación, lesiones, ciclo, ISAK, salud de la mujer) responden 403 sobre una ficha (test). Al importar el PDF del plan en una ficha (E4), aviso si el texto contiene el nombre real; `docs/rgpd` con una nota breve del tratamiento |

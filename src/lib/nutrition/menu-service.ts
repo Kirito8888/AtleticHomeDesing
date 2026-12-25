@@ -49,10 +49,12 @@ type Access = { clientId: string; managed: boolean; archived: boolean };
 /** Quién es la clienta para esta profesional. Ficha ajena o inexistente → 404. */
 export async function resolveMenuClient(user: CurrentUser, clientId: string, mode: "read" | "write"): Promise<Access> {
   if ((user.role !== "COACH" && user.role !== "ADMIN") || !clientId || clientId === user.id) throw new ApiError(404, "No encontrado");
-  const c = await prisma.user.findUnique({ where: { id: clientId }, select: { id: true, managedById: true, managedProfile: { select: { archivedAt: true } } } });
+  const c = await prisma.user.findUnique({ where: { id: clientId }, select: { id: true, managedById: true, processingRestrictedAt: true, managedProfile: { select: { archivedAt: true } } } });
   if (!c) throw new ApiError(404, "No encontrado");
   if (c.managedById) {
     if (c.managedById !== user.id) throw new ApiError(404, "No encontrado");
+    // v3.11 E11 · art. 18: con el tratamiento limitado no se leen ni se escriben menús (la ficha solo se conserva)
+    if (c.processingRestrictedAt) throw new ApiError(403, "El tratamiento de esta ficha está limitado");
     const archived = Boolean(c.managedProfile?.archivedAt);
     if (archived && mode === "write") throw new ApiError(403, "La ficha está archivada");
     return { clientId, managed: true, archived };

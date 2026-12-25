@@ -73,3 +73,21 @@ export const managedUpdateSchema = z
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: "Nada que cambiar" });
 export type ManagedUpdate = z.infer<typeof managedUpdateSchema>;
+
+/** E11 · Art. 17: para borrar hay que escribir el alias tal cual (sin espacios sobrantes). Evita el borrado por un toque. */
+export const deleteConfirmOk = (alias: string, typed: string) => typed.trim() === alias.trim() && typed.trim() !== "";
+
+/**
+ * E11 · Retención: ¿lleva la ficha archivada `months` meses o más? `months` sale de las preferencias de la entrenadora
+ * (`fichaRetentionMonths`); **sin configurar (`null`) no se evalúa**: el plazo nunca vive en el código. Solo avisa, no borra.
+ */
+export function retentionDue(archivedAt: Date | null, months: number | null, now: Date): boolean {
+  if (!archivedAt || !months) return false;
+  const due = new Date(archivedAt);
+  const day = due.getUTCDate();
+  due.setUTCDate(1);
+  due.setUTCMonth(due.getUTCMonth() + months);
+  // 31 de enero + 1 mes = último día de febrero, no 3 de marzo
+  due.setUTCDate(Math.min(day, new Date(Date.UTC(due.getUTCFullYear(), due.getUTCMonth() + 1, 0)).getUTCDate()));
+  return now >= due;
+}

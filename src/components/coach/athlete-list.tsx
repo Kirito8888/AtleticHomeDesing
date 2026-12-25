@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/format";
 import type { PortfolioRow } from "@/lib/managed/portfolio";
 
 const planText = (r: PortfolioRow) => {
+  if (r.restricted) return "Tratamiento limitado";
   if (r.plan === null) return null;
   if (r.plan === "none") return "Sin plan activo";
   if (r.plan === "ending") return r.planDays === 0 ? "⚠ El plan acaba hoy" : `⚠ El plan acaba en ${r.planDays} ${r.planDays === 1 ? "día" : "días"}`;

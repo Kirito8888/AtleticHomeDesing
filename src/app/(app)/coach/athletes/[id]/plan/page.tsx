@@ -23,6 +23,7 @@ export default async function FichaPlanPage({ params }: { params: Promise<{ id: 
     if (e instanceof ApiError) notFound();
     throw e;
   });
+  if (f.user.processingRestrictedAt) redirect(`/coach/athletes/${id}`); // art. 18
   const mesos = await prisma.planMeso.findMany({ where: { userId: id }, orderBy: { startDate: "asc" }, select: { id: true, code: true, name: true, startDate: true, endDate: true, intro: true, annexes: true } });
   const days = await prisma.planDay.findMany({ where: { userId: id, mesoId: { in: mesos.map((m) => m.id) } }, orderBy: [{ date: "asc" }, { key: "asc" }] });
   const todayIso = toIsoDay(today());

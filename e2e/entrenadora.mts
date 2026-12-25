@@ -203,6 +203,59 @@ await go(coa, "/coach/multi");
 if (/Atleta Vallas/.test(await coa.locator("main").innerText())) fail("la archivada sigue asignable en «Planificar varios»");
 log("archivar y reactivar");
 
+// 7. E11 · RGPD de la ficha: descargar, limitar (art. 18), retención con plazo propio y borrar con el alias escrito
+const openPrivacy = async () => {
+  const d = coa.getByTestId("ficha-privacy");
+  if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator("summary").click();
+};
+const text = (p: Page, url: string) => p.evaluate(async (u) => { const r = await fetch(u); return { status: r.status, body: await r.text() }; }, url);
+await go(coa, `/coach/athletes/${fichaId}`);
+await openPrivacy();
+for (const [id, need] of [["ficha-export-json", "Prensa E2E de piernas"], ["ficha-export-training", "Día A"], ["ficha-export-plan", "Remo E2E en máquina"]] as const) {
+  const r = await text(coa, (await coa.getByTestId(id).getAttribute("href"))!);
+  if (r.status !== 200 || !r.body.includes(need)) fail(`${id}: ${r.status}, falta «${need}»`);
+  if (/Persona E2E/.test(r.body)) fail(`${id}: lleva el nombre de la cabecera del Word`);
+  if ((await text(oth, (await coa.getByTestId(id).getAttribute("href"))!)).status !== 404) fail(`${id}: otra entrenadora no recibe 404`);
+}
+for (const v of await a11y(coa, "privacidad de la ficha", WCAG22)) fail(v);
+const badPriv = await smallTargets(coa, "main", { includeInline: true });
+if (badPriv.length) fail(`privacidad de la ficha: objetivos < 44 px: ${badPriv.join(", ")}`);
+await coa.getByTestId("ficha-restrict").click();
+await coa.getByTestId("ficha-restricted").waitFor();
+if (await coa.getByTestId("ficha-now").count()) fail("ficha limitada: sigue enseñando «Ahora»");
+await go(coa, `/coach/athletes/${fichaId}/plan`);
+if (/Prensa E2E/.test(await coa.locator("main").innerText())) fail("ficha limitada: el plan sigue visible");
+if ((await status(coa, `/api/training/sessions?athleteId=${fichaId}`, "POST", { date: "2030-01-07", type: "STRENGTH", status: "PLANNED" })) !== 403) fail("ficha limitada: se puede planificar");
+if ((await status(coa, `/api/recovery?athleteId=${fichaId}`)) !== 403) fail("una ruta de salud acepta la ficha");
+await go(coa, `/coach/athletes/${fichaId}`);
+for (const v of await a11y(coa, "ficha limitada", WCAG22)) fail(v);
+await coa.getByTestId("ficha-restrict").click();
+await coa.getByTestId("ficha-restricted").waitFor({ state: "detached" });
+log("E11: exportar JSON/CSV y limitar el tratamiento");
+
+// retención: sin plazo no hay aviso; con plazo, avisa y no borra
+execFileSync("psql", [process.env.DATABASE_URL!.split("?")[0], "-qc", `update "ManagedAthlete" set "archivedAt" = now() - interval '70 days' where "userId" = '${fichaId}'`]);
+await go(coa, "/coach/athletes");
+if (await coa.getByTestId("retention-due").count()) fail("avisa de retención sin plazo configurado");
+await coa.getByTestId("retention-config").locator("summary").click();
+await coa.getByLabel("Avisarme a los (meses)").fill("2");
+await coa.getByRole("button", { name: "Guardar plazo" }).click();
+await coa.getByTestId("retention-due").getByText("Atleta Vallas").waitFor();
+for (const v of await a11y(coa, "aviso de retención", WCAG22)) fail(v);
+if (await hScroll(coa)) fail("aviso de retención: scroll horizontal");
+log("E11: aviso de retención con el plazo de la entrenadora");
+
+// borrar: botón apagado hasta escribir el alias exacto; después no queda nada
+await go(coa, `/coach/athletes/${fichaId}`);
+await openPrivacy();
+if (!(await coa.getByTestId("ficha-delete").isDisabled())) fail("«Borrar para siempre» activo sin confirmar");
+await coa.getByTestId("ficha-delete-confirm").fill("atleta vallas");
+if (!(await coa.getByTestId("ficha-delete").isDisabled())) fail("«Borrar para siempre» acepta un alias que no es el exacto");
+await coa.getByTestId("ficha-delete-confirm").fill("Atleta Vallas");
+await Promise.all([coa.waitForURL(/\/coach\/athletes$/), coa.getByTestId("ficha-delete").click()]);
+if ((await (await coa.goto(B + `/coach/athletes/${fichaId}`))?.status()) !== 404) fail("la ficha borrada sigue abriéndose");
+log("E11: borrar con confirmación escrita");
+
 await browser.close();
 if (errors.length) {
   console.error("✘ errores:\n" + errors.join("\n"));

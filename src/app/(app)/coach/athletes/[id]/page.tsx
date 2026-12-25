@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 
 import { FichaEdit } from "@/components/coach/ficha-edit";
+import { FichaPrivacy } from "@/components/coach/ficha-privacy";
 import { PlanImportSheet } from "@/components/planning/plan-import-sheet";
 import { Button } from "@/components/ui/button";
 import { pageUser } from "@/lib/auth/page";
@@ -24,6 +25,37 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
     if (e instanceof ApiError) notFound();
     throw e;
   });
+  const back = (
+    <p className="mb-2 text-sm">
+      <Link href="/coach/athletes" className="inline-flex min-h-11 items-center underline underline-offset-2">
+        ← Mis atletas
+      </Link>
+    </p>
+  );
+  const restricted = Boolean(f.user.processingRestrictedAt);
+  const privacy = (
+    <details data-testid="ficha-privacy" open={restricted} className="mb-3 rounded-lg border px-3">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Privacidad: descargar, limitar o borrar</summary>
+      <div className="pb-3">
+        <FichaPrivacy id={id} alias={f.alias} restricted={restricted} />
+      </div>
+    </details>
+  );
+  // Art. 18: con el tratamiento limitado la ficha solo se conserva (no se consulta ni se enseña su plan)
+  if (restricted)
+    return (
+      <>
+        {back}
+        <header className="mb-4">
+          <h1 className="text-2xl font-bold tracking-tight">{f.alias}</h1>
+          <p className="text-sm text-muted-foreground">sin cuenta · tratamiento limitado</p>
+        </header>
+        <p role="status" data-testid="ficha-restricted" className="mb-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          El tratamiento de esta ficha está limitado (art. 18): los datos se conservan, pero no se puede planificar ni ver su plan hasta levantar la limitación.
+        </p>
+        {privacy}
+      </>
+    );
   const now = today();
   const todayIso = toIsoDay(now);
   const [lastDay, next, recent] = await Promise.all([
@@ -38,11 +70,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
   const meta = [f.discipline, f.category ?? (f.birthYear ? String(f.birthYear) : null), f.group ? `Grupo ${f.group}` : null].filter(Boolean).join(" · ");
   return (
     <>
-      <p className="mb-2 text-sm">
-        <Link href="/coach/athletes" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Mis atletas
-        </Link>
-      </p>
+      {back}
       <header className="mb-4">
         <h1 className="text-2xl font-bold tracking-tight">{f.alias}</h1>
         <p className="text-sm text-muted-foreground">sin cuenta{meta ? ` · ${meta}` : ""}{f.archivedAt ? " · archivada" : ""}</p>
@@ -102,6 +130,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
           <FichaEdit f={{ id, alias: f.alias, category: f.category, discipline: f.discipline, group: f.group, notes: f.notes, archived: Boolean(f.archivedAt) }} />
         </div>
       </details>
+      {privacy}
     </>
   );
 }

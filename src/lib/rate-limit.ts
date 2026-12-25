@@ -55,6 +55,8 @@ export const LIMITS = {
   /** v1.10 · Lectura de tickets y etiquetas con OCR (CPU del servidor). */
   ocr: { limit: 30, windowMs: 60 * 60_000 },
   export: { limit: 5, windowMs: 60 * 60_000 },
+  /** v3.11 E11 · Exportar fichas (art. 15/20 en nombre de la atleta): cada ficha son hasta tres descargas. */
+  fichaExport: { limit: 60, windowMs: 60 * 60_000 },
   import: { limit: 30, windowMs: 60 * 60_000 },
   planImport: { limit: 20, windowMs: 60 * 60_000 },
   /** Enlaces públicos con token (.ics, informe para la entrenadora), por IP. */
