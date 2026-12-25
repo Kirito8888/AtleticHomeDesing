@@ -5,6 +5,7 @@
 > **11/12/2026 · Reordenación propuesta:** si la usuaria aprueba la Puerta 0.1 de [`docs/roadmap-atleta.md`](roadmap-atleta.md) (v3.7–v3.10), **E4–E10 pasan detrás de v3.7–v3.9** (congelados hasta cerrar v3.9). **E11 no se congela: sigue siendo obligatorio antes de cargar fichas reales.**
 > **17/12/2026 · Fin del congelado (Puerta 0.1):** v3.9 cerrada (propuesta 3.9.0). **E4 (resto)–E10 vuelven a la cola**, después de v3.10 (AT12–AT14) salvo que la usuaria decida otro orden [Suponiendo]. **E11 sigue siendo obligatorio antes de cargar fichas reales.** Finanzas, Estudio, Clubes y Nutrición profesional también se descongelan. Ojo [Probable]: E4 debe reutilizar el formato `atlenza-plan` de AT9 y la exportación de AT10 en la ficha, no crear otro camino de importación.
 > **25/12/2026 · v3.11 (propuesta 3.11.0): E11, E4 (resto) y E5 HECHOS.** Con esto queda completo el «mínimo útil». Decisiones de la usuaria: baja de una entrenadora con fichas = bloquear y explicar; nombre real en el PDF = línea etiquetada + campo opcional que no se guarda; enlace del plan = 30 días de partida y 90 como mucho. Migración `20280401080000_v3_11_features` (cerrada). **Quedan E6 → E8 → E9 → E10 → E7.** E9 y E7 irán en la migración de su versión.
+> **25/12/2026 · v3.12 (propuesta 3.12.0): E6, E8 y E9 HECHOS.** Migración `20280501080000_v3_12_features` (solo `ManagedFee`). Decisión de la usuaria: al borrar una ficha se borran sus cuotas. **Quedan E10 → E7.**
 > Versión: **v3.3 cerrada como 3.3.0 (01/12/2026)** con E1, E2, E3 y E4 parcial (importar Word en la ficha); migración `20271001080000_v3_3_features`, ya cerrada (no se edita). **Pasan a versiones siguientes (v3.4 en adelante, después de la Tanda 1 de Nutrición completa [Suponiendo: confirmar el orden]):** resto de E4 (PDF en la ficha, plan manual y plantilla, `multi-plan` mixto, versiones y competiciones), E5–E11. **E11 sigue antes de cargar datos reales.** E5 y E9 ya no amplían la migración de v3.3: usarán la de la versión en la que entren. **Orden decidido (24/11/2026): primero se termina el tramo movible I–Q de `docs/roadmap-v3-0.md` y después los bloques E.**
 > **Confianza:** [Seguro] comprobado en el repo · [Probable] inferencia sólida · [Suponiendo] hueco sin prueba. **Esfuerzo** en sesiones de Claude Code (un bloque = una sesión, ≤ 4 tareas).
 > Bloques con prefijo **E** (Entrenadora) para no chocar con las letras de v3.0 (C–T) ni con v3.1 A–C (Apple).
@@ -89,19 +90,21 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Ses. | 1–2 [Probable] |
 | Terminado = | Desde la ficha, a 390 px, una sesión queda «hecha» con su RPE en 2 toques o «no hecha» en 1; cumplimiento, PMC, marcas y tests de la ficha se ven y se corrigen; `/coach` compara cuentas y fichas; otra entrenadora recibe 404 |
 
-#### E8 · Panel de la entrenadora
+#### E8 · Panel de la entrenadora — **HECHO (25/12/2026, v3.12)**
 | | |
 |---|---|
 | Tareas | 1) Planes que terminan en ≤ 7 días y atletas sin plan activo. 2) Competiciones próximas de todas (calendario conjunto). 3) Fichas sin registro en X días (X en prefs). 4) Entrada desde «Hoy» para el rol COACH, sin cargar consultas de más (medir como `docs/ttfb-v2-4.md`) |
 | BD | No [Probable] |
 | Ses. | 1 [Probable] |
+| Terminado = | «Mis atletas» enseña planes que acaban, atletas sin plan, competiciones de todas y fichas sin registro (solo con plazo en prefs); la entrada desde «Hoy» no añade consultas ni a la atleta ni a la entrenadora |
 
-#### E9 · Cuotas de las fichas
+#### E9 · Cuotas de las fichas — **HECHO (25/12/2026, v3.12)**
 | | |
 |---|---|
 | Tareas | 1) Apunte de cuota por ficha (concepto, importe, vencimiento, pagada/pendiente), sin cobro. 2) Resumen mensual pendiente/cobrado. 3) Enlace opcional a Finanzas como ingreso (borrador → aceptar). 4) Tests |
 | BD | **Sí** [Suponiendo]: `OrgFee` cuelga de `OrgMember`; hace falta tabla propia o un «grupo» privado de la entrenadora. Se decide al diseñar E1 |
 | Ses. | 1 [Probable] |
+| Terminado = | Una cuota se apunta, se marca pagada y entra en el resumen del mes; el ingreso solo llega a Finanzas al aceptar el borrador, una vez y sin el alias; otra entrenadora recibe 404 |
 
 #### E10 · Reclamar la ficha (la atleta se registra)
 | | |
