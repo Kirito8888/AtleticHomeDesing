@@ -367,6 +367,42 @@ if (!/Atleta Vallas[\s\S]*50 %/.test(await coa.getByTestId("fichas-compare").inn
 await check("comparativa con fichas");
 log("E6: hecha + RPE en 2 toques, no hecha, corregir, marcas, tests, carga, cumplimiento y comparativa");
 
+// 5f. E8 · panel: plan que acaba, sin plan, competición conjunta, aviso sin registro con plazo propio y entrada desde «Hoy»
+const f2 = (await post("/api/coach/athletes", { alias: "Atleta Dos", category: "Sub-20", consent: true })).body;
+const f2Id: string = f2.userId ?? f2.id ?? sql(`select "userId" from "ManagedAthlete" where alias='Atleta Dos' order by "createdAt" desc limit 1`);
+await post(`/api/planning/events?athleteId=${f2Id}`, { type: "COMPETITION", title: "Control E2E", startAt: new Date(nextMonday.getTime() + 34 * 864e5).toISOString().slice(0, 10) });
+await go(coa, "/");
+await coa.getByTestId("today-coach").waitFor();
+if ((await smallTargets(coa, "main", { includeInline: true })).length) fail("«Hoy» de la entrenadora: objetivos < 44 px");
+if ((await filledActions(coa)) > 1) fail("«Hoy» de la entrenadora: más de una acción rellena");
+await Promise.all([coa.waitForURL(/\/coach\/athletes$/), coa.getByTestId("today-coach").click()]);
+await coa.getByTestId("coach-panel").waitFor();
+if (!/Atleta Dos/.test(await coa.getByTestId("panel-noplan").innerText()) || /Atleta Vallas/.test(await coa.getByTestId("panel-noplan").innerText())) fail("«Sin plan activo» no acierta");
+if (!/Control E2E[\s\S]*Atleta Dos, Atleta Vallas/.test(await coa.getByTestId("panel-competitions").innerText())) fail("la competición conjunta no reúne a las dos");
+if (await coa.getByTestId("panel-silent").count()) fail("avisa sin registro sin plazo configurado");
+sql(`update "ManagedAthlete" set "createdAt" = now() - interval '20 days' where "userId" = '${f2Id}'`);
+await coa.getByTestId("nolog-config").locator("summary").click();
+await coa.getByLabel("Avisarme tras (días) sin anotar nada").fill("10");
+await coa.getByRole("button", { name: "Guardar días" }).click();
+await coa.getByTestId("panel-silent").getByText("Atleta Dos").waitFor();
+if (/Atleta Vallas/.test(await coa.getByTestId("panel-silent").innerText())) fail("avisa de una ficha con registro de ayer");
+for (const scheme of ["light", "dark"] as const) {
+  await coa.emulateMedia({ colorScheme: scheme });
+  await check(`panel (${scheme})`);
+}
+await coa.emulateMedia({ colorScheme: "light" });
+await setLargeHc(coa, true);
+await go(coa, "/coach/athletes");
+await check("panel (letra 130 + hc)");
+await setLargeHc(coa, false);
+await go(coa, "/coach/athletes");
+if (process.env.SHOTS_DIR) await coa.screenshot({ path: `${process.env.SHOTS_DIR}/panel.png`, fullPage: true });
+await go(oth, "/coach/athletes");
+if (/Control E2E|Atleta Dos/.test(await oth.locator("main").innerText())) fail("otra entrenadora ve el panel ajeno");
+await go(ath, "/");
+if (await ath.getByTestId("today-coach").count()) fail("una atleta ve la entrada de entrenadora en «Hoy»");
+log("E8: panel, calendario conjunto, aviso sin registro y entrada desde «Hoy»");
+
 // 6. Archivar: sale de la lista activa, aparece en «Archivadas» y no en «Planificar varios»
 await go(coa, `/coach/athletes/${fichaId}`);
 await coa.getByTestId("ficha-data").locator("summary").click();

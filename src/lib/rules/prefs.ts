@@ -78,6 +78,11 @@ export const prefsSchema = z.object({
    */
   fichaRetentionMonths: z.number().int().min(1).max(120).nullable().default(null),
   /**
+   * v3.12 E8 · días sin anotar nada en una ficha sin cuenta antes de avisar a su entrenadora en el panel.
+   * Sin valor por defecto: `null` = no se evalúa.
+   */
+  fichaNoLogDays: z.number().int().min(1).max(365).nullable().default(null),
+  /**
    * v3.8 AT7a · topes de las fotos de progreso del domingo (Puerta 0.5): tamaño máximo por foto (MB) y número por
    * domingo. `null` = valores de partida del producto; el servidor recorta al techo fijo del producto (antropometría del domingo).
    * No son datos de salud ni umbrales personales; las fotos van cifradas en `ProgressPhoto`.
