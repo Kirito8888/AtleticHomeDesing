@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { FichaDelivery } from "@/components/coach/ficha-delivery";
+import { FeeForm, FeeList } from "@/components/coach/ficha-fees";
 import { FichaEdit } from "@/components/coach/ficha-edit";
 import { TaperCard } from "@/components/competition/taper-card";
 import { FichaCompetitions, FichaPlanLinks } from "@/components/coach/ficha-plans";
@@ -11,6 +12,8 @@ import { PlanImportSheet } from "@/components/planning/plan-import-sheet";
 import { Button } from "@/components/ui/button";
 import { addDays, toIsoDay, today } from "@/lib/dates";
 import { formatDate, SESSION_TYPE_LABEL } from "@/lib/format";
+import { incomeDescription } from "@/lib/managed/fees";
+import { listFichaFees } from "@/lib/managed/fees-service";
 import { pageFicha } from "@/lib/managed/page";
 import { listPlanShares } from "@/lib/managed/plan-share-service";
 import { planState } from "@/lib/managed/rules";
@@ -56,7 +59,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
     );
   const now = today();
   const todayIso = toIsoDay(now);
-  const [lastDay, next, recent, comps, planComps, drafts, links] = await Promise.all([
+  const [lastDay, next, recent, comps, planComps, drafts, links, fees] = await Promise.all([
     // un borrador no es un plan activo
     prisma.planDay.aggregate({ where: { userId: id, date: { not: null }, meso: { status: "ACTIVE" } }, _max: { date: true } }),
     prisma.trainingSession.findFirst({ where: { userId: id, status: "PLANNED", date: { gte: now } }, orderBy: { date: "asc" }, select: { date: true, title: true, type: true } }),
@@ -65,8 +68,10 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
     prisma.planDay.findMany({ where: { userId: id, eventId: { not: null } }, select: { eventId: true } }),
     prisma.planMeso.count({ where: { userId: id, status: "DRAFT" } }),
     listPlanShares(user, id),
+    listFichaFees(user, id),
   ]);
   const pending = recent.filter((s) => s.status === "PLANNED" && s.date <= now);
+  const owed = fees.filter((x) => x.status === "PENDING").length;
   const fromPlan = new Set(planComps.map((x) => x.eventId));
   const taper = comps[0] ? await taperProposal(id, comps[0].id) : null;
   const hasPlan = (await prisma.planMeso.count({ where: { userId: id } })) > 0;
@@ -156,6 +161,14 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
         ) : (
           <p className="pb-3 text-sm text-muted-foreground">Aún no hay sesiones. Planifica con «Planificar» (semana tipo o plan) para llenarlas.</p>
         )}
+      </details>
+      <details data-testid="ficha-fees" className="mb-3 rounded-lg border px-3">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Cuotas{owed ? ` (${owed} ${owed === 1 ? "pendiente" : "pendientes"})` : ""}</summary>
+        <div className="grid gap-3 pb-3">
+          {fees.length ? <FeeList fees={fees.map((x) => ({ ...x, draft: incomeDescription(x.concept, f.alias) }))} today={todayIso} label="Cuotas de la ficha" /> : <p className="text-sm text-muted-foreground">Sin cuotas apuntadas.</p>}
+          {archived ? null : <FeeForm fichaId={id} today={todayIso} />}
+          <Link href="/coach/cuotas" className="inline-flex min-h-11 items-center text-sm underline underline-offset-2">Resumen del mes</Link>
+        </div>
       </details>
       <details data-testid="ficha-data" className="mb-3 rounded-lg border px-3">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Datos de la ficha</summary>

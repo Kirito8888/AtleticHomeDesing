@@ -40,6 +40,9 @@ const LOAD: Record<(typeof OWNED_ROUTES)[number], () => Promise<unknown>> = {
   "coach/athletes/[id]/marks/[markId]": () => import("@/app/api/coach/athletes/[id]/marks/[markId]/route"),
   "coach/athletes/[id]/tests": () => import("@/app/api/coach/athletes/[id]/tests/route"),
   "coach/athletes/[id]/tests/[testId]": () => import("@/app/api/coach/athletes/[id]/tests/[testId]/route"),
+  "coach/athletes/[id]/fees": () => import("@/app/api/coach/athletes/[id]/fees/route"),
+  "coach/athletes/[id]/fees/[feeId]": () => import("@/app/api/coach/athletes/[id]/fees/[feeId]/route"),
+  "coach/athletes/[id]/fees/[feeId]/income": () => import("@/app/api/coach/athletes/[id]/fees/[feeId]/income/route"),
   "coach/links/[id]": () => import("@/app/api/coach/links/[id]/route"),
   "finance/budgets/[id]": () => import("@/app/api/finance/budgets/[id]/route"),
   "finance/category-rules/[id]": () => import("@/app/api/finance/category-rules/[id]/route"),
@@ -160,6 +163,7 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     R.fichaSession = snap("trainingSession", await prisma.trainingSession.create({ data: { userId: R.ficha, date: day, type: "STRENGTH", status: "PLANNED", title: "RIO-SESION-FICHA" } }));
     R.fichaMark = snap("personalRecord", await prisma.personalRecord.create({ data: { userId: R.ficha, kind: "TRACK_TIME", trackDistanceM: 100, value: 12.5, achievedOn: day } }));
     R.fichaTest = snap("testResult", await prisma.testResult.create({ data: { userId: R.ficha, testKey: "cmj", name: "RIO-TEST-FICHA", unit: "cm", higherIsBetter: true, value: 40, date: day } }));
+    R.fichaFee = snap("managedFee", await prisma.managedFee.create({ data: { coachId: U.coachLinked, userId: R.ficha, concept: "RIO-CUOTA", amountCents: 1000, dueDate: day, status: "PAID", paidAt: day } }));
     // finanzas
     R.account = snap("financialAccount", await prisma.financialAccount.create({ data: { userId: a, name: "RIO-CUENTA", type: "ASSET" } }));
     R.category = snap("financialCategory", await prisma.financialCategory.create({ data: { userId: a, name: "RIO-CATEGORIA", kind: "EXPENSE" } }));
@@ -227,6 +231,9 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     { route: "coach/athletes/[id]/marks/[markId]", url: () => `/api/coach/athletes/${R.ficha}/marks/${R.fichaMark}`, params: () => ({ id: R.ficha, markId: R.fichaMark }), owner: ["coachLinked", "COACH"] },
     { route: "coach/athletes/[id]/tests", url: () => `/api/coach/athletes/${R.ficha}/tests`, params: id("ficha"), bodies: { POST: { test: "cmj", value: 41, date: "2026-10-05" } }, owner: ["coachLinked", "COACH"] },
     { route: "coach/athletes/[id]/tests/[testId]", url: () => `/api/coach/athletes/${R.ficha}/tests/${R.fichaTest}`, params: () => ({ id: R.ficha, testId: R.fichaTest }), owner: ["coachLinked", "COACH"] },
+    { route: "coach/athletes/[id]/fees", url: () => `/api/coach/athletes/${R.ficha}/fees`, params: id("ficha"), bodies: { POST: { concept: "X", amount: "10", dueDate: "2026-10-05" } }, owner: ["coachLinked", "COACH"] },
+    { route: "coach/athletes/[id]/fees/[feeId]", url: () => `/api/coach/athletes/${R.ficha}/fees/${R.fichaFee}`, params: () => ({ id: R.ficha, feeId: R.fichaFee }), bodies: { PATCH: { status: "PAID", paidAt: "2026-10-05" } }, owner: ["coachLinked", "COACH"] },
+    { route: "coach/athletes/[id]/fees/[feeId]/income", url: () => `/api/coach/athletes/${R.ficha}/fees/${R.fichaFee}/income`, params: () => ({ id: R.ficha, feeId: R.fichaFee }), bodies: { POST: { accountId: "x", date: "2026-10-05", description: "Cuota" } }, owner: ["coachLinked", "COACH"] },
     { route: "coach/links/[id]", url: () => `/api/coach/links/${R.link}`, params: id("link"), bodies: { PATCH: { canPlan: false } } },
     { route: "finance/budgets/[id]", url: () => `/api/finance/budgets/${R.budget}?month=2026-11`, params: id("budget") },
     { route: "finance/category-rules/[id]", url: () => `/api/finance/category-rules/${R.rule}`, params: id("rule") },

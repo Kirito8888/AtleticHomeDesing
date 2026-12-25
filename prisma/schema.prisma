@@ -214,6 +214,9 @@ model User {
   managedUsers           User[]                 @relation("ManagedUsers")
   managedProfile         ManagedAthlete?        @relation("ManagedProfileUser")
   managedAthletesOwned   ManagedAthlete[]       @relation("ManagedProfileCoach")
+  // v3.12 E9 · cuotas de una ficha (`userId`) y las que apunta una entrenadora (`coachId`)
+  managedFees            ManagedFee[]           @relation("ManagedFeeUser")
+  managedFeesOwned       ManagedFee[]           @relation("ManagedFeeCoach")
 
   @@index([managedById])
 }
@@ -2114,6 +2117,28 @@ model PlanShare {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+/// v3.12 E9 · Cuota de una ficha sin cuenta: apunte manual de su entrenadora, sin cobro (como `OrgFee`). Se borra con la ficha.
+/// Si pasa a Finanzas no hay relación: el movimiento lleva `importHash = managed-fee:<id>` y nunca el alias ni el id de la ficha.
+model ManagedFee {
+  id          String    @id @default(cuid())
+  coachId     String
+  userId      String // la ficha
+  concept     String
+  amountCents Int
+  currency    String    @default("EUR")
+  dueDate     DateTime  @db.Date
+  status      FeeStatus @default(PENDING)
+  paidAt      DateTime? @db.Date
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  coach User @relation("ManagedFeeCoach", fields: [coachId], references: [id], onDelete: Cascade)
+  user  User @relation("ManagedFeeUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([coachId, status, dueDate])
+  @@index([userId])
 }
 
 /// Molestia o lesión. Dato de salud: no se envía a la IA; el coach solo la ve

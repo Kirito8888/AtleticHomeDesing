@@ -44,6 +44,8 @@ describe.skipIf(!HAS_DB)("E11 · RGPD de las fichas (BD real)", () => {
     await prisma.calendarEvent.create({ data: { userId: id, type: "COMPETITION", title: "E11-COMPE", startAt: day } });
     await prisma.trashItem.create({ data: { userId: id, kind: "SESSION", label: "E11-PAPELERA", data: {} } });
     await prisma.mealMenu.create({ data: { authorId: U.owner, clientId: id, name: "E11-MENU", days: 1, draft: {} } });
+    await prisma.managedFee.create({ data: { coachId: U.owner, userId: id, concept: "E11-CUOTA", amountCents: 1000, dueDate: day } });
+    await prisma.personalRecord.create({ data: { userId: id, kind: "TRACK_TIME", trackDistanceM: 100, value: 12.3, achievedOn: day } });
     await prisma.proClientNote.create({ data: { authorId: U.owner, clientId: id, data: "sellado" } });
     return id;
   };
@@ -78,7 +80,7 @@ describe.skipIf(!HAS_DB)("E11 · RGPD de las fichas (BD real)", () => {
     expect(j.notice).toBe(AUTHORSHIP_NOTICE);
     expect(j.ficha).toMatchObject({ alias: "E11 Exporta", category: "Sub-18", notes: "Nota de la ficha" });
     const text = JSON.stringify(j);
-    for (const need of ["E11-SESION", "E11-PLAN", "E11-DIA", "E11-COMPE", "E11-PAPELERA"]) expect(text).toContain(need);
+    for (const need of ["E11-SESION", "E11-PLAN", "E11-DIA", "E11-COMPE", "E11-PAPELERA", "E11-CUOTA"]) expect(text).toContain(need);
     expect(text).not.toContain("sellado"); // la nota privada de la profesional queda fuera de toda exportación (NC14)
     expect(text).not.toContain(U.owner);
     const tr = await csv.GET(req(`/api/export/training?fichaId=${id}`), ctx({ kind: "training" }));

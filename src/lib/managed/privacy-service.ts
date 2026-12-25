@@ -23,11 +23,12 @@ const staffOnly = (c: Coach) => {
 export async function exportFicha(coach: Coach, userId: string, ctx: AuditContext = {}) {
   staffOnly(coach);
   const f = await ownedFicha(coach, userId);
-  const [data, planLinks] = await Promise.all([exportAccount(userId), prisma.planShare.findMany({ where: { userId }, select: { createdAt: true, expiresAt: true } })]);
+  const [data, planLinks, fees] = await Promise.all([exportAccount(userId), prisma.planShare.findMany({ where: { userId }, select: { createdAt: true, expiresAt: true } }), prisma.managedFee.findMany({ where: { userId }, orderBy: { dueDate: "asc" }, select: { concept: true, amountCents: true, currency: true, dueDate: true, status: true, paidAt: true } })]);
   await recordEvent(coach.id, "DATA_EXPORTED", ctx, "JSON · ficha de una atleta sin cuenta");
   return {
     ...data,
     ficha: { alias: f.alias, birthYear: f.birthYear, category: f.category, discipline: f.discipline, group: f.group, notes: f.notes, consentAt: f.consentAt, archivedAt: f.archivedAt, createdAt: f.createdAt },
+    fees, // v3.12 E9
     planLinks, // solo fechas: el hash del token no sirve a nadie
   };
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AthleteList } from "@/components/coach/athlete-list";
@@ -23,8 +24,13 @@ export default async function AthletesPage() {
   return (
     <>
       <PageHeader title="Mis atletas" description="Las que llevas, con o sin cuenta. Toca una para ver su ficha." />
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap gap-2">
         <NewAthlete groups={groups} />
+        {rows.some((r) => r.kind === "ficha") ? (
+          <Link href="/coach/cuotas" prefetch={false} data-testid="fees-link" className="inline-flex min-h-11 items-center rounded-md border px-3 text-sm hover:bg-accent">
+            Cuotas
+          </Link>
+        ) : null}
       </div>
       {panel ? <CoachPanel panel={panel} /> : null}
       <AthleteList rows={rows} />

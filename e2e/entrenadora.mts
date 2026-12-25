@@ -403,6 +403,50 @@ await go(ath, "/");
 if (await ath.getByTestId("today-coach").count()) fail("una atleta ve la entrada de entrenadora en «Hoy»");
 log("E8: panel, calendario conjunto, aviso sin registro y entrada desde «Hoy»");
 
+// 5g. E9 · cuotas: apunte, pagada, borrador del ingreso → aceptar, resumen del mes
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-fees").locator("summary").click();
+await coa.getByLabel("Concepto").fill("Mensualidad Atleta Vallas");
+await coa.getByLabel("Importe (€)").fill("25,50");
+await coa.getByRole("button", { name: "Apuntar cuota" }).click();
+const feeRow = coa.getByTestId("fee-row").filter({ hasText: "Mensualidad" });
+await feeRow.waitFor();
+await feeRow.getByRole("button", { name: /^Pagada hoy/ }).click();
+await feeRow.getByText(/Pagada el/).waitFor();
+const coaId = sql(`select id from "User" where email = '${mail("coa")}'`);
+if (sql(`select count(*) from "FinancialTransaction" where "userId" = '${coaId}'`) !== "0") fail("marcar pagada escribe en Finanzas sin aceptar");
+await post("/api/finance/accounts", { name: "Banco E2E", type: "ASSET" });
+await feeRow.getByRole("button", { name: /^Pasar a Finanzas/ }).click();
+await coa.getByTestId("fee-draft").waitFor();
+if (/vallas/i.test(await coa.getByLabel("Descripción (sin el alias)").inputValue())) fail("el borrador del ingreso propone el alias");
+await check("borrador del ingreso");
+await coa.getByRole("button", { name: "Aceptar ingreso" }).click();
+await feeRow.getByText(/en Finanzas/).waitFor();
+if (sql(`select count(*) from "FinancialTransaction" where "userId" = '${coaId}' and kind = 'INCOME' and description not ilike '%vallas%'`) !== "1") fail("el ingreso no quedó en Finanzas, o lleva el alias");
+await coa.getByLabel("Concepto").fill("Mensualidad pendiente");
+await coa.getByLabel("Importe (€)").fill("1.250,00");
+await coa.getByRole("button", { name: "Apuntar cuota" }).click();
+await coa.getByTestId("fee-row").filter({ hasText: "pendiente" }).waitFor();
+await go(coa, "/coach/athletes");
+await Promise.all([coa.waitForURL(/\/coach\/cuotas/), coa.getByTestId("fees-link").click()]);
+if (!/25,50[\s\S]*1\.?250,00/.test(await coa.getByTestId("fees-summary").innerText())) fail(`resumen del mes: ${await coa.getByTestId("fees-summary").innerText()}`);
+for (const scheme of ["light", "dark"] as const) {
+  await coa.emulateMedia({ colorScheme: scheme });
+  await check(`cuotas (${scheme})`);
+}
+await coa.emulateMedia({ colorScheme: "light" });
+if (process.env.SHOTS_DIR) await coa.screenshot({ path: `${process.env.SHOTS_DIR}/cuotas.png`, fullPage: true });
+await setLargeHc(coa, true);
+await go(coa, "/coach/cuotas");
+await check("cuotas (letra 130 + hc)");
+await setLargeHc(coa, false);
+await go(oth, "/coach/cuotas");
+if (/Mensualidad|Vallas/.test(await oth.locator("main").innerText())) fail("otra entrenadora ve cuotas ajenas");
+if ((await status(oth, `/api/coach/athletes/${fichaId}/fees`)) !== 404) fail("otra entrenadora lee las cuotas de la ficha");
+await go(ath, "/coach/cuotas");
+if (new URL(ath.url()).pathname.startsWith("/coach")) fail("una atleta se queda en /coach/cuotas");
+log("E9: cuota, pagada, borrador → aceptar en Finanzas sin el alias y resumen del mes");
+
 // 6. Archivar: sale de la lista activa, aparece en «Archivadas» y no en «Planificar varios»
 await go(coa, `/coach/athletes/${fichaId}`);
 await coa.getByTestId("ficha-data").locator("summary").click();

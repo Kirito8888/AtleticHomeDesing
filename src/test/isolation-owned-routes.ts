@@ -17,6 +17,10 @@ export const OWNED_ROUTES = [
   "coach/athletes/[id]/marks/[markId]",
   "coach/athletes/[id]/tests",
   "coach/athletes/[id]/tests/[testId]",
+  // v3.12 E9 · cuotas de la ficha
+  "coach/athletes/[id]/fees",
+  "coach/athletes/[id]/fees/[feeId]",
+  "coach/athletes/[id]/fees/[feeId]/income",
   "coach/links/[id]",
   "finance/budgets/[id]",
   "finance/category-rules/[id]",
