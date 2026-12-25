@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth/session";
 import { auditContext, recordEvent } from "@/lib/security/audit";
 import { csvResponse, toCsv } from "@/lib/csv";
 import { today, toIsoDay } from "@/lib/dates";
+import { ownedFicha } from "@/lib/managed/portfolio";
+import type { PlanBlock } from "@/lib/planning/plan-import/types";
 import { prisma } from "@/lib/prisma";
 
 async function trainingCsv(userId: string) {
@@ -101,15 +103,39 @@ async function studyCsv(userId: string) {
   );
 }
 
-const EXPORTS = { training: trainingCsv, finance: financeCsv, recovery: recoveryCsv, nutrition: nutritionCsv, study: studyCsv } as const;
+/** v3.11 E11 · Plan día a día: una fila por ejercicio (o por día sin tabla). El texto libre va en su propia fila. */
+async function planCsv(userId: string) {
+  const days = await prisma.planDay.findMany({ where: { userId }, orderBy: [{ date: "asc" }, { key: "asc" }], include: { meso: { select: { code: true, name: true, status: true } } } });
+  return toCsv(
+    ["bloque", "nombre_bloque", "estado", "fecha", "semana", "version", "titulo", "duracion_min", "competicion", "ejercicio", "series", "carga", "rir", "descanso", "texto"],
+    days.flatMap((d) => {
+      const base = [d.meso.code, d.meso.name, d.meso.status === "DRAFT" ? "borrador" : "activo", d.date, d.week, d.variant, d.title, d.durationMin, d.competition];
+      const rows = (d.content as PlanBlock[]).flatMap((b) => (b.kind === "table" ? b.rows.map((r) => [...base, r.exercise, r.sets, r.load, r.rir, r.rest, r.how]) : [[...base, null, null, null, null, null, [b.kind === "text" ? b.title : null, b.text].filter(Boolean).join(": ")]]));
+      return rows.length ? rows : [[...base, null, null, null, null, null, null]];
+    }),
+  );
+}
 
-/** GET /api/export/training | /api/export/finance → CSV (Excel/LibreOffice). */
+const EXPORTS = { training: trainingCsv, plan: planCsv, finance: financeCsv, recovery: recoveryCsv, nutrition: nutritionCsv, study: studyCsv } as const;
+
+/** Lo que se puede exportar de una ficha sin cuenta (el resto de tipos son de la usuaria). */
+const FICHA_KINDS = ["training", "plan"];
+
+/**
+ * GET /api/export/training | plan | finance… → CSV (Excel/LibreOffice).
+ * v3.11 E11 · `?fichaId=` (solo `training` y `plan`): la ficha sin cuenta de esa entrenadora; de otra → 404.
+ */
 export const GET = route(async (req, ctx: RouteContext<"/api/export/[kind]">) => {
   const user = await requireUser();
   const { kind } = await ctx.params;
   if (!(kind in EXPORTS)) throw new ApiError(404, "Exportación desconocida");
-  await enforceRateLimit("export", user.id);
-  const body = await EXPORTS[kind as keyof typeof EXPORTS](user.id);
-  await recordEvent(user.id, "DATA_EXPORTED", auditContext(req.headers), `CSV ${kind}`);
-  return csvResponse(`lifeos-${kind === "training" ? "entrenos" : "finanzas"}-${toIsoDay(today())}.csv`, body);
+  const fichaId = req.nextUrl.searchParams.get("fichaId");
+  if (fichaId !== null) {
+    if (!FICHA_KINDS.includes(kind)) throw new ApiError(404, "Exportación desconocida");
+    await ownedFicha(user, fichaId);
+  }
+  await enforceRateLimit(fichaId ? "fichaExport" : "export", user.id);
+  const body = await EXPORTS[kind as keyof typeof EXPORTS](fichaId ?? user.id);
+  await recordEvent(user.id, "DATA_EXPORTED", auditContext(req.headers), `CSV ${kind}${fichaId ? " · ficha de una atleta sin cuenta" : ""}`);
+  return csvResponse(`${fichaId ? "atlenza-ficha" : "lifeos"}-${kind === "training" ? "entrenos" : kind === "plan" ? "plan" : "finanzas"}-${toIsoDay(today())}.csv`, body);
 });

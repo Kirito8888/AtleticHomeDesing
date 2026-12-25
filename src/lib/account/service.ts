@@ -386,6 +386,9 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
  */
 export async function deleteAccount(userId: string, password: string) {
   await verifyCurrentPassword(userId, password);
+  // v3.11 E11 · Una entrenadora con fichas sin cuenta no se borra: se perderían los datos de otras personas sin decidirlo una a una
+  const fichas = await prisma.managedAthlete.count({ where: { coachId: userId } });
+  if (fichas) throw new ApiError(409, `Llevas ${fichas === 1 ? "1 ficha" : `${fichas} fichas`} de atletas sin cuenta (archivadas incluidas). Expórtalas si las necesitas y bórralas en «Mis atletas» antes de eliminar tu cuenta.`, { code: "managed_athletes", count: fichas });
   await purgeUser(userId);
 }
 

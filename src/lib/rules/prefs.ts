@@ -73,6 +73,11 @@ export const prefsSchema = z.object({
    */
   painFollowUp: z.object({ hour: z.boolean(), nextDay: z.boolean() }).nullable().default(null),
   /**
+   * v3.11 E11 · meses que puede llevar archivada una ficha sin cuenta antes de avisar a su entrenadora (retención, RGPD).
+   * Sin valor por defecto: `null` = no se avisa. Solo avisa; nunca borra.
+   */
+  fichaRetentionMonths: z.number().int().min(1).max(120).nullable().default(null),
+  /**
    * v3.8 AT7a · topes de las fotos de progreso del domingo (Puerta 0.5): tamaño máximo por foto (MB) y número por
    * domingo. `null` = valores de partida del producto; el servidor recorta al techo fijo del producto (antropometría del domingo).
    * No son datos de salud ni umbrales personales; las fotos van cifradas en `ProgressPhoto`.

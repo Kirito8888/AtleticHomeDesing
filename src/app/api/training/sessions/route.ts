@@ -7,6 +7,7 @@ import { dateOnly } from "@/lib/dates";
 import { isoDate } from "@/lib/date-schema";
 import { prisma } from "@/lib/prisma";
 import { createSessionSchema } from "@/lib/training/schemas";
+import { assertNoFichaHealth } from "@/lib/managed/service";
 import { createTrainingSession } from "@/lib/training/service";
 import { notFromStrava } from "@/lib/strava/policy";
 
@@ -50,6 +51,7 @@ export const POST = route(async (req) => {
   const athleteId = req.nextUrl.searchParams.get("athleteId");
   const userId = await resolveAthleteId(user, athleteId, "SESSIONS", "write");
   const input = await parseBody(req, createSessionSchema);
+  await assertNoFichaHealth(userId, input);
   const session = await createTrainingSession(userId, userId === user.id ? null : user.id, input);
   return NextResponse.json(session, { status: 201 });
 });

@@ -8,6 +8,7 @@ import { mkdirSync } from "node:fs";
 import { strToU8, zipSync } from "fflate";
 import { chromium, type Page } from "playwright-core";
 
+import { mesoPdf } from "../src/test/plan-fixtures";
 import { a11y, filledActions, hScroll, setLargeHc, smallTargets, WCAG22 } from "./a11y.mjs";
 
 mkdirSync(process.env.SHOTS_DIR ?? "e2e/screenshots", { recursive: true });
@@ -48,6 +49,8 @@ const login = async (p: Page, email: string, pw: string) => {
 };
 const status = (p: Page, url: string, method = "GET", body?: unknown) =>
   p.evaluate(async ([u, m, b]) => (await fetch(u as string, { method: m as string, headers: { "content-type": "application/json" }, body: b ? JSON.stringify(b) : undefined })).status, [url, method, body] as const);
+
+const text = (p: Page, url: string) => p.evaluate(async (u) => { const r = await fetch(u); return { status: r.status, body: await r.text() }; }, url);
 
 const run = Date.now();
 const mail = (k: string) => `${k}-${run}@e2e.test`;
@@ -190,6 +193,123 @@ const impStatus = await oth.evaluate(async (id) => {
 if (impStatus !== 403) fail(`otra entrenadora importó en la ficha (${impStatus})`);
 log("Word importado en la ficha: vista previa, plan completo y sin el nombre de la cabecera");
 
+// 5c. E4 · PDF en la ficha con aviso del nombre real; semana tipo copiada como borrador y activada por la entrenadora; plan a mano
+const check = async (what: string) => {
+  if (await hScroll(coa)) fail(`${what}: scroll horizontal`);
+  const bad = await smallTargets(coa, "main", { includeInline: true });
+  if (bad.length) fail(`${what}: objetivos < 44 px: ${bad.join(", ")}`);
+  if ((await filledActions(coa)) > 1) fail(`${what}: más de una acción rellena`);
+  for (const v of await a11y(coa, what, WCAG22)) fail(v);
+};
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-plan").locator("summary").click();
+await coa.getByTestId("ficha-import").click();
+await coa.setInputFiles("#plan-file", { name: "M5.pdf", mimeType: "application/pdf", buffer: Buffer.from(mesoPdf("Persona Ficticia")) });
+await coa.getByTestId("plan-name-warnings").waitFor(); // solo la línea «Atleta:»
+await coa.getByLabel("Nombre real de la atleta (opcional)").fill("Persona Ficticia");
+await coa.getByRole("button", { name: "Buscar en el plan" }).click();
+await coa.getByTestId("plan-name-warnings").locator("li").nth(1).waitFor();
+if ((await coa.getByTestId("plan-name-warnings").locator("li").count()) !== 2) fail("faltan avisos del nombre real en el PDF");
+for (const v of await a11y(coa, "importar PDF en la ficha (hoja abierta)", WCAG22)) fail(v);
+await coa.setInputFiles("#plan-file", { name: "M5.pdf", mimeType: "application/pdf", buffer: Buffer.from(mesoPdf()) });
+await coa.getByTestId("plan-name-warnings").waitFor({ state: "detached" });
+await coa.getByRole("button", { name: /Importar \d+ días/ }).click();
+await coa.getByText(/Plan importado/).waitFor();
+await go(coa, `/coach/athletes/${fichaId}/plan`);
+if (!/M5 · /.test(await coa.locator("main").innerText())) fail("el PDF no entró en la ficha");
+log("E4: PDF en la ficha con aviso del nombre real");
+
+const post = (url: string, body: unknown) => coa.evaluate(async ([u, b]) => { const r = await fetch(u as string, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); return { status: r.status, body: await r.json() }; }, [url, body] as const);
+const iso = nextMonday.toISOString().slice(0, 10);
+const mine = await post("/api/planning/manual", { name: "Plantilla E2E", start: iso, weeks: 1, weekdays: [0, 3], type: "STRENGTH" });
+await post(`/api/planning/manual/${mine.body.code}/week-template`, { name: "Semana E2E", week: 1 });
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-plan").locator("summary").click();
+await check("ficha con la sección «Plan» abierta");
+await Promise.all([coa.waitForURL(/\/coach\/multi\?athlete=/), coa.getByTestId("ficha-copy").click()]);
+if (!(await coa.getByRole("checkbox", { name: /Atleta Vallas/ }).isChecked())) fail("«Copiar» no llega con la ficha marcada");
+await coa.getByLabel("Desde el día").fill(new Date(nextMonday.getTime() + 28 * 864e5).toISOString().slice(0, 10));
+await coa.getByRole("button", { name: /Previsualizar/ }).click();
+await coa.getByRole("checkbox", { name: /Confirmo crear un borrador/ }).check();
+await coa.getByRole("button", { name: /Asignar a 1/ }).click();
+await coa.getByTestId("multi-result").waitFor();
+await Promise.all([coa.waitForURL(new RegExp(`/coach/athletes/${fichaId}/plan$`)), coa.getByRole("link", { name: "Plan de Atleta Vallas" }).click()]);
+await coa.getByTestId("ficha-activate").waitFor();
+await check("plan de la ficha con un borrador");
+await coa.getByTestId("ficha-activate").click();
+await coa.getByText(/Plan activado: 2 sesiones/).waitFor();
+await coa.getByTestId("ficha-activate").waitFor({ state: "detached" });
+log("E4: semana tipo copiada como borrador y activada en la ficha");
+
+await go(coa, `/coach/athletes/${fichaId}/plan/new`);
+await coa.getByLabel("Nombre del plan").fill("A mano E2E");
+await coa.getByLabel("Empieza").fill(new Date(nextMonday.getTime() + 56 * 864e5).toISOString().slice(0, 10));
+await Promise.all([coa.waitForURL(new RegExp(`/coach/athletes/${fichaId}/plan$`)), coa.getByRole("button", { name: "Crear plan" }).click()]);
+const manualMeso = coa.getByTestId("plan-meso").filter({ hasText: "A mano E2E" });
+await manualMeso.waitFor();
+await manualMeso.getByTestId("plan-week").first().evaluate((d) => ((d as HTMLDetailsElement).open = true)); // la semana en curso ya sale abierta
+await Promise.all([coa.waitForURL(/\/plan\/day\//), manualMeso.getByRole("link", { name: /^Editar / }).first().click()]);
+const dayUrl = new URL(coa.url()).pathname;
+await coa.getByRole("button", { name: "+ Ejercicio" }).click();
+await coa.getByLabel("Ejercicio 1", { exact: true }).fill("Sentadilla E2E");
+await coa.getByLabel("Series 1", { exact: true }).fill("3 × 5");
+await Promise.all([coa.waitForURL(new RegExp(`/coach/athletes/${fichaId}/plan$`)), coa.getByRole("button", { name: "Guardar día" }).click()]);
+if (!(await coa.locator("main").innerHTML()).includes("Sentadilla E2E")) fail("el día editado no sale en el plan de la ficha");
+for (const u of [`/coach/athletes/${fichaId}/plan/new`, dayUrl]) if ((await (await oth.goto(B + u))?.status()) !== 404) fail(`otra entrenadora abre ${u}`);
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-comps").locator("summary").click();
+await coa.getByLabel("Competición", { exact: true }).fill("Control E2E");
+await coa.getByLabel("Fecha", { exact: true }).fill(new Date(nextMonday.getTime() + 34 * 864e5).toISOString().slice(0, 10));
+await coa.getByRole("button", { name: "Añadir", exact: true }).click();
+await coa.getByTestId("ficha-comps").getByText(/Control E2E/).first().waitFor();
+await coa.getByRole("button", { name: "Aplicar el afinamiento" }).waitFor();
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-comps").locator("summary").click();
+for (const v of await a11y(coa, "competiciones de la ficha", WCAG22)) fail(v);
+if ((await smallTargets(coa, "main", { includeInline: true })).length) fail("competiciones de la ficha: objetivos < 44 px");
+log("E4: plan a mano, edición de un día y competición con afinamiento");
+
+// 5d. E5 · entrega: PDF, impresión, enlace público sin cuenta (página y .ics), revocar
+await go(coa, `/coach/athletes/${fichaId}`);
+await coa.getByTestId("ficha-delivery").locator("summary").click();
+await check("entregar a la atleta");
+const pdfRes = await coa.evaluate(async (u) => { const r = await fetch(u); const b = new Uint8Array(await r.arrayBuffer()); return { status: r.status, magic: String.fromCharCode(...b.slice(0, 5)), size: b.length }; }, (await coa.getByTestId("ficha-pdf").getAttribute("href"))!);
+if (pdfRes.status !== 200 || pdfRes.magic !== "%PDF-" || pdfRes.size < 5000) fail(`PDF del plan: ${JSON.stringify(pdfRes)}`);
+const printUrl = (await coa.getByTestId("ficha-print").getAttribute("href"))!;
+if (!(await text(coa, printUrl)).body.includes("Plan de Atleta Vallas")) fail("la hoja de impresión no lleva el alias");
+for (const u of [printUrl, (await coa.getByTestId("ficha-pdf").getAttribute("href"))!, `/api/coach/athletes/${fichaId}/plan-links`]) if ((await status(oth, u)) !== 404) fail(`otra entrenadora no recibe 404 en ${u}`);
+if ((await status(coa, `/api/coach/athletes/${fichaId}/plan-links`, "POST", { days: 91 })) !== 400) fail("se admite un enlace de más de 90 días");
+if ((await coa.getByLabel("Caduca en (días)").inputValue()) !== "30") fail("el enlace no propone 30 días");
+await coa.getByRole("button", { name: "Crear enlace" }).click();
+await coa.getByTestId("plan-link-created").waitFor();
+await coa.getByTestId("plan-links").waitFor();
+await check("enlace creado");
+const planUrl = new URL(await coa.getByTestId("plan-link-url").inputValue()).pathname;
+const icsUrl = new URL(await coa.getByTestId("plan-link-ics").inputValue()).pathname;
+const athPhone = await newPage(); // móvil de la atleta: contexto nuevo, sin sesión
+const opened = await athPhone.goto(B + planUrl);
+if (opened?.status() !== 200) fail(`el enlace público da ${opened?.status()}`);
+const pub = await athPhone.locator("body").innerText();
+if (!/Plan de Atleta Vallas/.test(pub) || !/Día A/.test(pub)) fail("el enlace público no enseña el plan");
+if (/Persona|Sub-18|A mano E2E/.test(await athPhone.content())) fail("el enlace público enseña el nombre, la categoría o un borrador");
+if (await hScroll(athPhone)) fail("enlace público: scroll horizontal");
+const badPub = await smallTargets(athPhone, "main", { includeInline: true });
+if (badPub.length) fail(`enlace público: objetivos < 44 px: ${badPub.join(", ")}`);
+for (const scheme of ["light", "dark"] as const) {
+  await athPhone.emulateMedia({ colorScheme: scheme });
+  for (const v of await a11y(athPhone, `enlace público (${scheme})`, WCAG22)) fail(v);
+}
+if (process.env.SHOTS_DIR) await athPhone.screenshot({ path: `${process.env.SHOTS_DIR}/plan-publico.png`, fullPage: true });
+const cal = await athPhone.request.get(B + icsUrl);
+if (cal.status() !== 200 || !/BEGIN:VEVENT/.test(await cal.text())) fail("el .ics del enlace no trae el plan");
+if ((await cal.text()).includes("Vallas")) fail("el .ics lleva el alias");
+if ((await athPhone.request.get(`${B}/api/coach/athletes/${fichaId}/plan-links`)).status() !== 401) fail("los enlaces se listan sin sesión");
+await coa.getByRole("button", { name: /^Revocar el enlace/ }).click();
+await coa.getByTestId("plan-links").waitFor({ state: "detached" });
+if ((await athPhone.goto(B + planUrl))?.status() !== 404) fail("el enlace revocado sigue abriéndose");
+if ((await athPhone.request.get(B + icsUrl)).status() !== 404) fail("el .ics revocado sigue abriéndose");
+log("E5: PDF, impresión, enlace sin cuenta, .ics y revocar");
+
 // 6. Archivar: sale de la lista activa, aparece en «Archivadas» y no en «Planificar varios»
 await go(coa, `/coach/athletes/${fichaId}`);
 await coa.getByTestId("ficha-data").locator("summary").click();
@@ -202,6 +322,58 @@ if (!(await coa.getByTestId("athletes-archived").getByText("Atleta Vallas").isVi
 await go(coa, "/coach/multi");
 if (/Atleta Vallas/.test(await coa.locator("main").innerText())) fail("la archivada sigue asignable en «Planificar varios»");
 log("archivar y reactivar");
+
+// 7. E11 · RGPD de la ficha: descargar, limitar (art. 18), retención con plazo propio y borrar con el alias escrito
+const openPrivacy = async () => {
+  const d = coa.getByTestId("ficha-privacy");
+  if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator("summary").click();
+};
+await go(coa, `/coach/athletes/${fichaId}`);
+await openPrivacy();
+for (const [id, need] of [["ficha-export-json", "Prensa E2E de piernas"], ["ficha-export-training", "Día A"], ["ficha-export-plan", "Remo E2E en máquina"]] as const) {
+  const r = await text(coa, (await coa.getByTestId(id).getAttribute("href"))!);
+  if (r.status !== 200 || !r.body.includes(need)) fail(`${id}: ${r.status}, falta «${need}»`);
+  if (/Persona E2E/.test(r.body)) fail(`${id}: lleva el nombre de la cabecera del Word`);
+  if ((await text(oth, (await coa.getByTestId(id).getAttribute("href"))!)).status !== 404) fail(`${id}: otra entrenadora no recibe 404`);
+}
+for (const v of await a11y(coa, "privacidad de la ficha", WCAG22)) fail(v);
+const badPriv = await smallTargets(coa, "main", { includeInline: true });
+if (badPriv.length) fail(`privacidad de la ficha: objetivos < 44 px: ${badPriv.join(", ")}`);
+await coa.getByTestId("ficha-restrict").click();
+await coa.getByTestId("ficha-restricted").waitFor();
+if (await coa.getByTestId("ficha-now").count()) fail("ficha limitada: sigue enseñando «Ahora»");
+await go(coa, `/coach/athletes/${fichaId}/plan`);
+if (/Prensa E2E/.test(await coa.locator("main").innerText())) fail("ficha limitada: el plan sigue visible");
+if ((await status(coa, `/api/training/sessions?athleteId=${fichaId}`, "POST", { date: "2030-01-07", type: "STRENGTH", status: "PLANNED" })) !== 403) fail("ficha limitada: se puede planificar");
+if ((await status(coa, `/api/recovery?athleteId=${fichaId}`)) !== 403) fail("una ruta de salud acepta la ficha");
+await go(coa, `/coach/athletes/${fichaId}`);
+for (const v of await a11y(coa, "ficha limitada", WCAG22)) fail(v);
+await coa.getByTestId("ficha-restrict").click();
+await coa.getByTestId("ficha-restricted").waitFor({ state: "detached" });
+log("E11: exportar JSON/CSV y limitar el tratamiento");
+
+// retención: sin plazo no hay aviso; con plazo, avisa y no borra
+execFileSync("psql", [process.env.DATABASE_URL!.split("?")[0], "-qc", `update "ManagedAthlete" set "archivedAt" = now() - interval '70 days' where "userId" = '${fichaId}'`]);
+await go(coa, "/coach/athletes");
+if (await coa.getByTestId("retention-due").count()) fail("avisa de retención sin plazo configurado");
+await coa.getByTestId("retention-config").locator("summary").click();
+await coa.getByLabel("Avisarme a los (meses)").fill("2");
+await coa.getByRole("button", { name: "Guardar plazo" }).click();
+await coa.getByTestId("retention-due").getByText("Atleta Vallas").waitFor();
+for (const v of await a11y(coa, "aviso de retención", WCAG22)) fail(v);
+if (await hScroll(coa)) fail("aviso de retención: scroll horizontal");
+log("E11: aviso de retención con el plazo de la entrenadora");
+
+// borrar: botón apagado hasta escribir el alias exacto; después no queda nada
+await go(coa, `/coach/athletes/${fichaId}`);
+await openPrivacy();
+if (!(await coa.getByTestId("ficha-delete").isDisabled())) fail("«Borrar para siempre» activo sin confirmar");
+await coa.getByTestId("ficha-delete-confirm").fill("atleta vallas");
+if (!(await coa.getByTestId("ficha-delete").isDisabled())) fail("«Borrar para siempre» acepta un alias que no es el exacto");
+await coa.getByTestId("ficha-delete-confirm").fill("Atleta Vallas");
+await Promise.all([coa.waitForURL(/\/coach\/athletes$/), coa.getByTestId("ficha-delete").click()]);
+if ((await (await coa.goto(B + `/coach/athletes/${fichaId}`))?.status()) !== 404) fail("la ficha borrada sigue abriéndose");
+log("E11: borrar con confirmación escrita");
 
 await browser.close();
 if (errors.length) {

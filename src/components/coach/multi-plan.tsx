@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -8,7 +9,7 @@ import { api } from "@/lib/client-api";
 import { daysLeftOut } from "@/lib/coach/multi-start";
 import { formatNum } from "@/lib/format";
 
-type Athlete = { id: string; name: string; eligible: boolean; reason: string | null; canSimulate: boolean };
+type Athlete = { id: string; name: string; eligible: boolean; reason: string | null; canSimulate: boolean; managed?: boolean };
 type Origin = { templates: Array<{ id: string; name: string }>; plans: Array<{ code: string; name: string }> };
 type Point = { date: string; ctl: number; atl: number; tsb: number };
 type Scenario = { id: string; label: string; notes: string[]; summary: { ctlEnd: number; atlPeak: number; tsbMin: number; acwrMax: number | null }; series: Point[] };
@@ -40,15 +41,15 @@ function TsbChart({ scenarios }: { scenarios: Scenario[] }) {
   );
 }
 
-export function MultiPlan({ athletes, templates, plans, defaultStart }: { athletes: Athlete[]; defaultStart: string } & Origin) {
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+export function MultiPlan({ athletes, templates, plans, defaultStart, preselected }: { athletes: Athlete[]; defaultStart: string; preselected?: string } & Origin) {
+  const [picked, setPicked] = useState<Set<string>>(new Set(preselected && athletes.some((a) => a.id === preselected && a.eligible) ? [preselected] : []));
   const [origin, setOrigin] = useState(templates[0] ? `t:${templates[0].id}` : plans[0] ? `p:${plans[0].code}` : "");
   const [start, setStart] = useState(defaultStart);
   const [rpe, setRpe] = useState(6);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
+  const [result, setResult] = useState<{ text: string; fichas: Array<{ id: string; name: string }> } | null>(null);
 
   const body = () => ({
     source: origin.startsWith("t:") ? { kind: "template", id: origin.slice(2) } : { kind: "plan", code: origin.slice(2) },
@@ -76,8 +77,13 @@ export function MultiPlan({ athletes, templates, plans, defaultStart }: { athlet
   async function apply() {
     setBusy(true);
     try {
-      const r = await api<{ created: unknown[]; rejected: Array<{ id: string; reason: string }> }>("/api/coach/multi-plan", { body: { action: "apply", ...body(), confirm: true } });
-      setResult(`Borradores creados: ${r.created.length}${r.rejected.length ? ` · sin crear: ${r.rejected.length}` : ""}. Cada atleta los activa desde su planificación.`);
+      const r = await api<{ created: Array<{ athleteId: string }>; rejected: Array<{ id: string; reason: string }> }>("/api/coach/multi-plan", { body: { action: "apply", ...body(), confirm: true } });
+      const fichas = athletes.filter((a) => a.managed && r.created.some((c) => c.athleteId === a.id));
+      const withAccount = r.created.length - fichas.length;
+      setResult({
+        text: `Borradores creados: ${r.created.length}${r.rejected.length ? ` · sin crear: ${r.rejected.length}` : ""}.${withAccount ? " Cada atleta con cuenta activa el suyo desde su planificación." : ""}${fichas.length ? " Los de fichas sin cuenta los revisas y activas tú:" : ""}`,
+        fichas: fichas.map((a) => ({ id: a.id, name: a.name })),
+      });
       setPreview(null);
       setConfirm(false);
       setPicked(new Set());
@@ -111,6 +117,7 @@ export function MultiPlan({ athletes, templates, plans, defaultStart }: { athlet
               />
               <span className="min-w-0">
                 {a.name}
+                {a.managed ? <span className="text-xs text-muted-foreground"> · sin cuenta</span> : null}
                 {a.reason ? <span className="block text-xs text-muted-foreground">{a.reason}</span> : null}
               </span>
             </label>
@@ -147,7 +154,20 @@ export function MultiPlan({ athletes, templates, plans, defaultStart }: { athlet
         {busy ? "Calculando…" : `Previsualizar (${picked.size})`}
       </Button>
 
-      {result ? <p role="status" className="rounded-md border border-primary/40 p-3">{result}</p> : null}
+      {result ? (
+        <div role="status" data-testid="multi-result" className="rounded-md border border-primary/40 p-3">
+          <p>{result.text}</p>
+          {result.fichas.length ? (
+            <ul>
+              {result.fichas.map((x) => (
+                <li key={x.id}>
+                  <Link href={`/coach/athletes/${x.id}/plan`} className="inline-flex min-h-11 items-center underline underline-offset-2">Plan de {x.name}</Link>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
 
       {preview ? (
         <section className="grid gap-3" aria-label="Previsualización">
@@ -193,7 +213,7 @@ export function MultiPlan({ athletes, templates, plans, defaultStart }: { athlet
             <div className="grid gap-2 rounded-md border p-3">
               <label className="flex min-h-11 items-start gap-2">
                 <input type="checkbox" className="mt-0.5 size-4" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
-                <span>Confirmo crear un borrador en {nOk} atleta(s). No se activa ni se crean sesiones hasta que cada una lo acepte.</span>
+                <span>Confirmo crear un borrador en {nOk} atleta(s). No se activa ni se crean sesiones hasta que cada una lo acepte (en las fichas sin cuenta, hasta que lo actives tú).</span>
               </label>
               <Button className="min-h-11" disabled={busy || !confirm} onClick={apply}>
                 Asignar a {nOk} atleta(s)

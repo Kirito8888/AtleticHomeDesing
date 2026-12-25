@@ -18,7 +18,7 @@ import { filterEligible, plannedTss, scenarios, type GrantInfo, type Rejection, 
 
 /**
  * v2.0 B · Planificar varios atletas. Copia una semana tipo o un plan propio de la entrenadora a N atletas
- * como BORRADOR en cada una (la atleta lo activa). La previsualización solo lee; `apply` exige `confirm: true`.
+ * como BORRADOR en cada una (la atleta lo activa; en una ficha sin cuenta, la entrenadora desde la ficha). La previsualización solo lee; `apply` exige `confirm: true`.
  * Acceso: vínculo 1:1 activo o club (staff ADMIN/COACH + atleta ACTIVE), ámbito PLANNING y canPlan; la limitación
  * del tratamiento (art. 18) bloquea siempre. Aquí el ADMIN global no se salta nada: solo cuentan los permisos reales.
  */
@@ -72,8 +72,9 @@ export async function multiPlanOverview(coach: CurrentUser) {
   const grants = await loadGrants(coach, ids);
   const { rejected } = filterEligible(ids, grants);
   const why = new Map(rejected.map((r) => [r.id, r.reason]));
+  const fichas = new Set(managed.map((m) => m.user.id));
   const athletes = ids
-    .map((id) => ({ id, name: people.get(id)!.name ?? people.get(id)!.email, eligible: !why.has(id), reason: why.get(id) ?? null, canSimulate: grants.get(id)!.scopes.includes("LOAD") }))
+    .map((id) => ({ id, managed: fichas.has(id), name: people.get(id)!.name ?? people.get(id)!.email, eligible: !why.has(id), reason: why.get(id) ?? null, canSimulate: grants.get(id)!.scopes.includes("LOAD") }))
     .sort((a, b) => Number(b.eligible) - Number(a.eligible) || a.name.localeCompare(b.name));
   return { athletes, templates, plans };
 }

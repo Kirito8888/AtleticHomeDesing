@@ -1,6 +1,7 @@
 import { ApiError, parseBody, route } from "@/lib/api";
 import { trashSession } from "@/lib/account/trash";
 import { requireUser, resolveAthleteId } from "@/lib/auth/session";
+import { assertNoFichaHealth } from "@/lib/managed/service";
 import { prisma } from "@/lib/prisma";
 import { createSessionSchema } from "@/lib/training/schemas";
 import { updateTrainingSession } from "@/lib/training/service";
@@ -43,7 +44,9 @@ export const PATCH = route(async (req, ctx: Ctx) => {
   const { id } = await ctx.params;
   const userId = await resolveAthleteId(user, req.nextUrl.searchParams.get("athleteId"), "SESSIONS", "write");
   await assertVisible(user.id, userId, id);
-  return updateTrainingSession(userId, id, await parseBody(req, createSessionSchema));
+  const input = await parseBody(req, createSessionSchema);
+  await assertNoFichaHealth(userId, input);
+  return updateTrainingSession(userId, id, input);
 });
 
 export const DELETE = route(async (req, ctx: Ctx) => {

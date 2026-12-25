@@ -58,12 +58,18 @@ export const listDemoAccounts = () =>
 export async function deleteDemoAccount(id: string) {
   const u = await prisma.user.findUnique({ where: { id }, select: { demoExpiresAt: true } });
   if (!u?.demoExpiresAt) throw new ApiError(404, "Cuenta demo no encontrada");
+  await purgeDemo(id);
+}
+
+/** Una cuenta demo a la que se le dio rol de entrenadora puede tener fichas (también sintéticas): caen con ella, o la FK `Restrict` pararía el job. */
+async function purgeDemo(id: string) {
+  for (const f of await prisma.managedAthlete.findMany({ where: { coachId: id }, select: { userId: true } })) await purgeUser(f.userId);
   await purgeUser(id);
 }
 
 /** Lo llama el job diario de conservación: borra las demo caducadas (con sus ficheros). */
 export async function pruneExpiredDemos(now = new Date()) {
   const expired = await prisma.user.findMany({ where: { ...notManaged, demoExpiresAt: { lt: now } }, select: { id: true } });
-  for (const u of expired) await purgeUser(u.id);
+  for (const u of expired) await purgeDemo(u.id);
   return expired.length;
 }

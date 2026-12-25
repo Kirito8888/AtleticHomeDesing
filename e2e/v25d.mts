@@ -92,13 +92,22 @@ await ctx.setOffline(true);
 await page.waitForSelector("text=Sin conexión", { timeout: 5000 }).catch(() => errors.push("sin banner «Sin conexión»"));
 await page.getByRole("button", { name: "Más secciones" }).tap();
 await page.locator('a[href="/nutrition"]:visible').first().tap();
-await page.getByRole("button", { name: "Reintentar" }).first().waitFor({ timeout: 10000 }).catch(() => errors.push("sin red: no sale «Reintentar»"));
+// Botón en la pantalla de error de la ruta; enlace en /offline (funciona sin JavaScript)
+const retry = page.getByRole("button", { name: "Reintentar" }).or(page.getByRole("link", { name: "Reintentar" })).first();
+await retry.waitFor({ timeout: 10000 }).catch(() => errors.push("sin red: no sale «Reintentar»"));
 if (!(await page.getByText("Sin conexión").count())) errors.push("sin red: no sale «Sin conexión»");
 if (await page.getByText(/This page|Application error|Something went wrong/i).count()) errors.push("sin red: error en inglés");
-const retry = page.getByRole("button", { name: "Reintentar" }).first();
 if (await retry.count()) await minH(retry, "«Reintentar»");
 await noOverflow("sin red");
 log("sin red: aviso y reintento");
+// /offline servida por el SW en otra página de la misma sesión: «Reintentar» navega de verdad también sin red y, al volver, se recupera
+const p2 = await ctx.newPage();
+await p2.goto(B + "/nutrition").catch(() => undefined);
+const offLink = p2.getByRole("link", { name: "Reintentar" });
+await offLink.waitFor({ timeout: 8000 }).catch(() => errors.push("/offline: no sale «Reintentar»"));
+const again = p2.waitForEvent("framenavigated", { timeout: 5000 }).then(() => true, () => false);
+await offLink.tap().catch(() => undefined);
+if (!(await again)) errors.push("/offline: «Reintentar» no hace nada sin red");
 await ctx.setOffline(false);
 // El SW puede seguir sirviendo /offline unos instantes: se espera a que la red responda de verdad antes de reintentar
 await page.waitForFunction(() => navigator.onLine, null, { timeout: 5000 });
@@ -113,6 +122,11 @@ await page.waitForFunction(() => !document.body.innerText.includes("Reintentar")
   const text = (await page.evaluate(() => document.body.innerText).catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
   errors.push(`al volver la red «Reintentar» no recupera la página (url ${new URL(page.url()).pathname} · texto: ${text})`);
 });
+
+await p2.waitForLoadState("load").catch(() => undefined);
+if (await offLink.count()) await offLink.tap().catch(() => undefined);
+await offLink.waitFor({ state: "detached", timeout: 15000 }).catch(() => errors.push("/offline: no se recupera al volver la red"));
+await p2.close();
 
 // 5 · v3.0 S (V3-S06): TTL de 24 h y purga ante 401 en las copias privadas del SW
 const privateCopies = () =>

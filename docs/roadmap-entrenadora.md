@@ -4,6 +4,7 @@
 > Objetivo de la usuaria: tener centralizadas en Atlenza a todas las personas a las que lleva la planificación, **aunque no tengan cuenta**.
 > **11/12/2026 · Reordenación propuesta:** si la usuaria aprueba la Puerta 0.1 de [`docs/roadmap-atleta.md`](roadmap-atleta.md) (v3.7–v3.10), **E4–E10 pasan detrás de v3.7–v3.9** (congelados hasta cerrar v3.9). **E11 no se congela: sigue siendo obligatorio antes de cargar fichas reales.**
 > **17/12/2026 · Fin del congelado (Puerta 0.1):** v3.9 cerrada (propuesta 3.9.0). **E4 (resto)–E10 vuelven a la cola**, después de v3.10 (AT12–AT14) salvo que la usuaria decida otro orden [Suponiendo]. **E11 sigue siendo obligatorio antes de cargar fichas reales.** Finanzas, Estudio, Clubes y Nutrición profesional también se descongelan. Ojo [Probable]: E4 debe reutilizar el formato `atlenza-plan` de AT9 y la exportación de AT10 en la ficha, no crear otro camino de importación.
+> **25/12/2026 · v3.11 (propuesta 3.11.0): E11, E4 (resto) y E5 HECHOS.** Con esto queda completo el «mínimo útil». Decisiones de la usuaria: baja de una entrenadora con fichas = bloquear y explicar; nombre real en el PDF = línea etiquetada + campo opcional que no se guarda; enlace del plan = 30 días de partida y 90 como mucho. Migración `20280401080000_v3_11_features` (cerrada). **Quedan E6 → E8 → E9 → E10 → E7.** E9 y E7 irán en la migración de su versión.
 > Versión: **v3.3 cerrada como 3.3.0 (01/12/2026)** con E1, E2, E3 y E4 parcial (importar Word en la ficha); migración `20271001080000_v3_3_features`, ya cerrada (no se edita). **Pasan a versiones siguientes (v3.4 en adelante, después de la Tanda 1 de Nutrición completa [Suponiendo: confirmar el orden]):** resto de E4 (PDF en la ficha, plan manual y plantilla, `multi-plan` mixto, versiones y competiciones), E5–E11. **E11 sigue antes de cargar datos reales.** E5 y E9 ya no amplían la migración de v3.3: usarán la de la versión en la que entren. **Orden decidido (24/11/2026): primero se termina el tramo movible I–Q de `docs/roadmap-v3-0.md` y después los bloques E.**
 > **Confianza:** [Seguro] comprobado en el repo · [Probable] inferencia sólida · [Suponiendo] hueco sin prueba. **Esfuerzo** en sesiones de Claude Code (un bloque = una sesión, ≤ 4 tareas).
 > Bloques con prefijo **E** (Entrenadora) para no chocar con las letras de v3.0 (C–T) ni con v3.1 A–C (Apple).
@@ -56,7 +57,7 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Ses. | 1–2 [Probable] |
 | Terminado = | Dar de alta una ficha en ≤ 1 minuto a 390 px y verla junto a las atletas con cuenta |
 
-#### E11 · RGPD de las fichas (va **antes** de meter datos reales)
+#### E11 · RGPD de las fichas (va **antes** de meter datos reales) — **HECHO (25/12/2026, v3.11)**
 | | |
 |---|---|
 | Tareas | 1) Exportar una ficha (JSON + CSV) para atender el art. 15/20 en nombre de la atleta. 2) Borrar una ficha de verdad (cascada) con confirmación escrita; limitación del tratamiento (art. 18) bloquea planificar, igual que con cuentas. 3) Retención: aviso en el panel a los N meses de archivada (N en prefs, no en el código). 4) Las rutas de salud (recuperación, lesiones, ciclo, ISAK, salud de la mujer) responden 403 sobre una ficha (test). Al importar el PDF del plan en una ficha (E4), aviso si el texto contiene el nombre real; `docs/rgpd` con una nota breve del tratamiento |
@@ -64,7 +65,7 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Ses. | 1 [Probable] (menos trabajo gracias al alias) |
 | Terminado = | Cualquier ficha se exporta y se borra entera desde la UI; ninguna ruta de salud acepta una ficha |
 
-#### E4 · Planificaciones por atleta
+#### E4 · Planificaciones por atleta — **HECHO (25/12/2026, v3.11)**
 | | |
 |---|---|
 | Tareas | 1) Importar el PDF del plan **en la ficha** (`plan-import/service.ts` con atleta destino explícita; [Suponiendo] hoy toma la usuaria de la sesión). 2) Crear plan manual y copiar plantilla/semana tipo a la ficha (reutiliza `manual-plan.ts`). 3) `multi-plan.ts` acepta listas mixtas cuenta + ficha; en fichas la entrenadora es quien confirma el borrador (sigue «borrador → aceptar»). 4) Cambio de versión del plan, afinamiento y competiciones en la ficha; E2E |
@@ -72,7 +73,7 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Ses. | 2 [Probable] |
 | Terminado = | Subir el PDF de una atleta sin cuenta, revisarlo como borrador y activarlo en su ficha |
 
-#### E5 · Entrega a la atleta
+#### E5 · Entrega a la atleta — **HECHO (25/12/2026, v3.11)**
 | | |
 |---|---|
 | Tareas | 1) PDF/impresión del plan con el nombre de la ficha (`/print/plan`). 2) Enlace público de **solo lectura** del plan: token de 32 bytes con hash, caducidad, revocable, límite por IP (patrón `SharedReport`/`CalendarFeed`). 3) `.ics` por ficha **sin** datos de salud. 4) `doctor.sh` (`PUBLIC_ROUTES`, `PRIVATE_API`, `POST_ONLY_API`) y `selftest.sh` |

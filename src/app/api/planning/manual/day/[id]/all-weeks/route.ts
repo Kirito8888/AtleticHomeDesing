@@ -1,5 +1,6 @@
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
+import { planTargetOf } from "@/lib/managed/plan-target";
 import { allWeeksSchema, applyAllWeeks, previewAllWeeks } from "@/lib/planning/manual-plan";
 
 /**
@@ -11,5 +12,6 @@ export const POST = route(async (req, ctx: RouteContext<"/api/planning/manual/da
   const user = await requireUser();
   const { id } = await ctx.params;
   const body = await parseBody(req, allWeeksSchema);
-  return body.dryRun ? previewAllWeeks(user.id, id, body) : applyAllWeeks(user.id, id, body);
+  const target = await planTargetOf(user, req);
+  return body.dryRun ? previewAllWeeks(target, id, body) : applyAllWeeks(target, id, body);
 });

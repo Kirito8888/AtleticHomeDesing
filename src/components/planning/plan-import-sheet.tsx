@@ -44,7 +44,7 @@ type DayDiff = {
   kgChanges?: Array<{ exercise: string; before: string; after: string; direction: "up" | "down" | "same" }>;
   throwCap?: { before: number | null; after: number | null };
 };
-type Preview = { mesos: MesoPreview[]; skipped: Array<{ name: string; reason: string; errors?: string[] }>; totalDays: number };
+type Preview = { mesos: MesoPreview[]; skipped: Array<{ name: string; reason: string; errors?: string[] }>; totalDays: number; nameWarnings?: string[] };
 
 const STATUS: Record<DayDiff["status"], string> = { new: "Nuevo", changed: "Cambia", unchanged: "Igual", done: "Ya hecho: no se toca", removed: "Se retira" };
 const ARROW = { up: "↑ sube", down: "↓ baja", same: "cambia" } as const;
@@ -110,6 +110,9 @@ export function PlanImportSheet({ athleteId, label = "Importar plan" }: { athlet
   const [files, setFiles] = useState<File[]>([]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState<"preview" | "commit" | null>(null);
+  // v3.11 E4 · nombre real que no debe salir en el plan de una ficha: solo viaja en la vista previa, no se guarda
+  const [realName, setRealName] = useState("");
+  const [checkedName, setCheckedName] = useState("");
   // v1.8 · llegado desde «Compartir»
   useSharedFiles("plan", (shared) => {
     setOpen(true);
@@ -136,6 +139,8 @@ export function PlanImportSheet({ athleteId, label = "Importar plan" }: { athlet
       const f = new FormData();
       for (const file of list) f.append("files", file);
       if (athleteId) f.append("athleteId", athleteId);
+      if (athleteId && realName.trim()) f.append("checkName", realName.trim());
+      setCheckedName(realName.trim());
       setPreview(await api<Preview>("/api/planning/import", { form: f }));
     } catch (e) {
       toast.error((e as Error).message);
@@ -154,6 +159,8 @@ export function PlanImportSheet({ athleteId, label = "Importar plan" }: { athlet
       setOpen(false);
       setPreview(null);
       setFiles([]);
+      setRealName("");
+      setCheckedName("");
       router.refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -186,6 +193,17 @@ export function PlanImportSheet({ athleteId, label = "Importar plan" }: { athlet
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-4">
+          {athleteId ? (
+            <Field label="Nombre real de la atleta (opcional)" htmlFor="plan-real-name">
+              <Input id="plan-real-name" value={realName} maxLength={80} autoComplete="off" onChange={(e) => setRealName(e.target.value)} aria-describedby="plan-real-name-help" />
+              {files.length && realName.trim() !== checkedName ? (
+                <Button type="button" variant="outline" className="h-11 justify-self-start" disabled={busy !== null} onClick={() => void analyse(files)}>
+                  Buscar en el plan
+                </Button>
+              ) : null}
+              <p id="plan-real-name-help" className="text-xs text-muted-foreground">Solo sirve para avisarte si sale en el plan. No se guarda: la ficha lleva únicamente el alias.</p>
+            </Field>
+          ) : null}
           <Field label="Plan (.zip, .pdf, Word .docx o .json)" htmlFor="plan-file">
             <Input id="plan-file" type="file" multiple accept=".zip,.pdf,.docx,.json,application/json,application/zip,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => void analyse([...(e.target.files ?? [])])} />
           </Field>
@@ -196,6 +214,16 @@ export function PlanImportSheet({ athleteId, label = "Importar plan" }: { athlet
               <p className="text-sm">
                 <strong>{preview.totalDays}</strong> días en <strong>{preview.mesos.length}</strong> bloques.
               </p>
+              {preview.nameWarnings?.length ? (
+                <div role="status" data-testid="plan-name-warnings" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-sm">
+                  <p className="font-medium">⚠ Puede llevar el nombre real</p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {preview.nameWarnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <ul className="grid gap-2">
                 {preview.mesos.map((m) => (
                   <li key={m.code} className="rounded-md border p-2.5 text-sm">

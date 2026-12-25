@@ -19,6 +19,11 @@ export async function isManagedUser(userId: string): Promise<boolean> {
   return Boolean(u?.managedById);
 }
 
+/** E11 · Una ficha no guarda salud (art. 9): las sensaciones/molestias de una sesión se rechazan si la sesión es de una ficha. */
+export async function assertNoFichaHealth(userId: string, input: { feelings?: unknown[] | null }) {
+  if (input.feelings?.length && (await isManagedUser(userId))) throw new ApiError(403, "Una ficha sin cuenta no guarda datos de salud: quita las molestias de la sesión");
+}
+
 /**
  * Da de alta una ficha: `User` sin contraseña ni acceso (email marcador no enrutable) + `ManagedAthlete`.
  * Solo COACH/ADMIN; el 2FA de staff ya lo exige `requireUser`.

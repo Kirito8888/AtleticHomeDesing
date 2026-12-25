@@ -19,15 +19,17 @@ cd "$(dirname "$0")/../.." || exit 2
 
 # ─────────────── ACTUALIZAR EN CADA CIERRE DE VERSIÓN (CLAUDE.md, docs/como-trabajar.md) ───────────────
 # Última migración de prisma/migrations que debe estar aplicada en producción.
-EXPECTED_MIGRATION="20280301080000_v3_8_features"
+EXPECTED_MIGRATION="20280401080000_v3_11_features"
 # Páginas públicas (200 sin sesión) y la API de salud.
 PUBLIC_ROUTES=(/login /register /offline /legal/privacidad /legal/condiciones /legal/aviso /legal/accesibilidad)
 # Páginas privadas: sin sesión deben redirigir (302/307) a /login; con COOKIE_SESION, 200.
 PRIVATE_PAGES=(/recovery/domingo /recovery/manana / /settings/reglas /coach/athletes /training /nutrition /nutrition/informe /nutrition/asesor /nutrition/graficos /nutrition/biometria /nutrition/disponibilidad /nutrition/puntuaciones /nutrition/ricos-en /nutrition/recurrentes /nutrition/ayuno /nutrition/dietas /nutrition/compartir /nutrition/recibir /nutrition/menus /nutrition/alergias /planning /study /recovery /goals /finance /settings /notifications)
 # API privadas GET: sin sesión deben dar 401.
-PRIVATE_API=(/api/nutrition/measure-adjust /api/recovery/body /api/recovery/progress-photos /api/recovery/morning /api/training/sessions/0/pain /api/recovery/morning/zones /api/recovery/morning/symptoms /api/settings/rules /api/settings/rules/export /api/training/week/export /api/nutrition/shares /api/nutrition/menus /api/nutrition/allergies /api/coach/athletes/0/allergies /api/coach/athletes/0/notes /api/coach/athletes/0/nutrition /api/coach/athletes/0/menus /api/coach/menus/0 /api/nutrition/informe/pdf /api/nutrition/energy /api/nutrition/recurring /api/nutrition/fasting /api/nutrition/weight-goal /api/health/biomarkers /api/nutrition/day-plan /api/coach/athletes /api/notifications /api/ai/flashcards/due /api/training/history-import/template /api/coach/recovery-consent /api/training/apple-fitness/pending /api/settings/apple-fitness/token /api/clubs/0/events /api/clubs/0/events/0/ics /api/admin/reference-foods)
+PRIVATE_API=(/api/nutrition/measure-adjust /api/recovery/body /api/recovery/progress-photos /api/recovery/morning /api/training/sessions/0/pain /api/recovery/morning/zones /api/recovery/morning/symptoms /api/settings/rules /api/settings/rules/export /api/training/week/export /api/nutrition/shares /api/nutrition/menus /api/nutrition/allergies /api/coach/athletes/0/allergies /api/coach/athletes/0/notes /api/coach/athletes/0/export /api/coach/athletes/0/plan-links /api/coach/athletes/0/plan/pdf /api/export/plan /api/coach/athletes/0/nutrition /api/coach/athletes/0/menus /api/coach/menus/0 /api/nutrition/informe/pdf /api/nutrition/energy /api/nutrition/recurring /api/nutrition/fasting /api/nutrition/weight-goal /api/health/biomarkers /api/nutrition/day-plan /api/coach/athletes /api/notifications /api/ai/flashcards/due /api/training/history-import/template /api/coach/recovery-consent /api/training/apple-fitness/pending /api/settings/apple-fitness/token /api/clubs/0/events /api/clubs/0/events/0/ics /api/admin/reference-foods)
 # API privadas que solo aceptan POST: un GET sin sesión debe dar 405 (el doctor nunca escribe, así que solo comprueba que existen).
 POST_ONLY_API=(/api/nutrition/measure-adjust/accept /api/training/sessions/0/close /api/settings/rules/import /api/nutrition/shares/claim /api/nutrition/menus/0/accept /api/nutrition/menus/0/reject /api/coach/menus/0/send /api/coach/menus/0/withdraw /api/coach/menus/0/apply /api/nutrition/advisor /api/nutrition/energy/calibration /api/nutrition/fasting/schedule /api/training/apple-fitness /api/recovery/apple-health /api/settings/apple-fitness/test /api/training/apple-fitness/import /api/recovery/import/days /api/recovery/import/glucose /api/account/reauth-options /api/nutrition/entries/bulk /api/nutrition/label /api/nutrition/recipes/draft /api/nutrition/diet-templates/apply /api/recovery/injuries/0/protocol/step)
+# API públicas por token (sin sesión): con un token inventado deben dar 404. Un 200 abriría datos; un 401, el enlace no funcionaría.
+PUBLIC_TOKEN_API=(/api/shared/plan/no-existe /api/shared/plan/no-existe/ics /api/report/no-existe /api/shared/health/no-existe /api/calendar/ics/no-existe)
 # Claves que, vacías o ausentes, impiden arrancar o dejan la web insegura.
 CRITICAL_KEYS=(AUTH_SECRET AUTH_URL POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB TOTP_ENCRYPTION_KEY STAFF_2FA_REQUIRED_FROM)
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -350,6 +352,20 @@ check_web() {
     esac
   done
   [ "$bad" = 1 ] || ok "API solo-POST: existen y rechazan GET con 405 (${#POST_ONLY_API[@]})."
+
+  bad=0
+  for r in "${PUBLIC_TOKEN_API[@]}"; do
+    req "$r"
+    case "$CODE" in
+      404) : ;;
+      200) bad=1; fallo "$r → 200 con un token inventado." "un enlace público abre datos sin comprobar el token." "$LOGS_WEB" ;;
+      5??) bad=1; fallo "$r → $CODE." "la API falla en el servidor (¿migración sin aplicar?)." "$LOGS_WEB | grep -i error" ;;
+      429) bad=1; aviso "$r → 429." "límite por IP: has pasado el doctor muchas veces seguidas; espera una hora." ;;
+      000) bad=1; fallo "$r no responde." "la web se ha colgado." "$LOGS_WEB" ;;
+      *) bad=1; aviso "$r → $CODE con un token inventado (se esperaba 404)." "¿ruta movida o ahora pide sesión? actualiza PUBLIC_TOKEN_API en doctor.sh." ;;
+    esac
+  done
+  [ "$bad" = 1 ] || ok "Enlaces públicos con token: uno inventado → 404 (${#PUBLIC_TOKEN_API[@]})."
 
   if [ -n "${COOKIE_SESION:-}" ]; then
     if [[ "$COOKIE_SESION" == *=* ]]; then COOKIE_HDR="$COOKIE_SESION"

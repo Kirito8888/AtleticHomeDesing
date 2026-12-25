@@ -142,6 +142,7 @@ model User {
   healthSyncConflicts    HealthSyncConflict[]
   appleDeliveries        AppleDelivery[]
   sharedReports          SharedReport[]
+  planShares             PlanShare[]
   womenHealth            WomenHealth?
   healthLogs             HealthLog[]
   bodyCompositions       BodyComposition[]
@@ -2098,6 +2099,21 @@ model SharedReport {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// v3.11 E5 · Enlace público de solo lectura al plan de una ficha sin cuenta (página y .ics). `userId` = la ficha.
+/// Solo el SHA-256 del token; caduca (≤ 90 días) y revocar = borrar la fila. No se anota si se abre.
+model PlanShare {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 /// Molestia o lesión. Dato de salud: no se envía a la IA; el coach solo la ve

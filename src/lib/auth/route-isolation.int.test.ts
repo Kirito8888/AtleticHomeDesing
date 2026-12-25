@@ -66,7 +66,7 @@ const TESTED_ELSEWHERE = [
   /^recovery\/(body|progress-photos)\/\[id\]/,
 ];
 /** Sin vínculo con una cuenta (token, lista cerrada, solo ADMIN o gestionada por Auth.js). */
-const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/health\//, /^export\//];
+const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/(health|plan)\//, /^export\//];
 /** PENDIENTES: rutas con id aún sin prueba negativa. Vacía desde v3.10.2 y no vuelve a crecer: una ruta nueva se prueba antes de entrar. */
 const PENDING: RegExp[] = [];
 
@@ -348,7 +348,9 @@ describe.skipIf(!HAS_DB)("usuaria B contra recursos de A (BD real)", () => {
     const f = await createManagedAthlete({ id: U.staffX, role: "COACH" }, { alias: "RI-FICHA", category: "Sub-18", consent: true });
     as("staffY", "COACH");
     expect((await ficha.PATCH(req(`/api/coach/athletes/${f.userId}`, "PATCH", { alias: "hack", archived: true }), ctx({ id: f.userId }))).status).toBe(404);
+    expect((await ficha.DELETE(req(`/api/coach/athletes/${f.userId}`, "DELETE", { confirm: "RI-FICHA" }), ctx({ id: f.userId }))).status).toBe(404);
     as("admin", "ADMIN");
+    expect((await ficha.DELETE(req(`/api/coach/athletes/${f.userId}`, "DELETE", { confirm: "RI-FICHA" }), ctx({ id: f.userId }))).status).toBe(404);
     expect((await ficha.PATCH(req(`/api/coach/athletes/${f.userId}`, "PATCH", { archived: true }), ctx({ id: f.userId }))).status).toBe(404);
     as("staffX", "COACH");
     // una cuenta normal no es una ficha, ni siquiera para una entrenadora con vínculo

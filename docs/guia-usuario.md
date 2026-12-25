@@ -214,6 +214,17 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.11
+
+Para entrenadoras, en **Mis atletas** → ficha de una atleta sin cuenta:
+
+- **Plan (subir, crear o copiar):** sube el PDF, Word o JSON; créalo a mano; o copia una semana tipo o un plan tuyo. Si copias o creas, queda como **borrador** en «Ver el plan completo» hasta que pulses «Activar en la ficha». Al subir un fichero puedes escribir el nombre real de la atleta para que la app te avise si sale en el plan: no se guarda. Sin escribirlo, solo detecta líneas como «Nombre:» o «Atleta:».
+- **Competiciones:** añádelas y aplica el afinamiento de los días previos.
+- **Entregar a la atleta:** descarga el PDF, ábrelo para imprimir o crea un enlace de solo lectura (30 días, o los que elijas hasta 90). **Cópialo al crearlo: no se vuelve a mostrar.** Quien tenga el enlace ve el plan; revócalo si se filtra. Un calendario que ya lo haya importado conserva lo descargado.
+- **Privacidad:** descarga sus datos, limita el tratamiento (no podrás planificar ni ver su plan, y sus enlaces dejan de funcionar) o borra la ficha escribiendo su alias. No se puede deshacer.
+- **Retención:** en «Mis atletas» eliges a los cuántos meses de archivada quieres que te avise.
+- **Tu cuenta:** no podrás eliminarla mientras tengas fichas; expórtalas o bórralas antes.
+
 ## Novedades de la v3.10
 
 Sin funciones nuevas: es una versión de velocidad y mantenimiento.
@@ -248,7 +259,7 @@ Sin funciones nuevas: es una versión de velocidad y mantenimiento.
 - **Energía y macros** (Nutrición → «Gasto»): ver las entradas «Basal, macros y sesiones» y «Plan por días» de la v3.2 más abajo; desde la v3.3 el editor de un día sale siempre, también sin objetivo general, y admite «Todo en %» y «El resto va a… Ninguno».
 - **Mis atletas** (entrenadoras): `/coach/athletes` junta a las atletas con cuenta y a las fichas «sin cuenta». «Nueva ficha» pide solo un **alias** (no pongas el nombre real), año o categoría, disciplina, grupo y la casilla de conformidad. Verás el estado del plan («Plan hasta…», «acaba en N días», «Sin plan activo»). Archivar deja la ficha en solo lectura.
 - **Importar un Word de mesociclo** en una ficha: sube el .docx y revisa el borrador; la cabecera con el nombre no se importa. Nada entra en el plan hasta que lo aceptas.
-- **Aún no disponible:** exportar o borrar una ficha entera, enlaces para que la atleta vea su plan y el resto de la Suite. No cargues datos reales de atletas sin cuenta hasta entonces.
+- **Desde la v3.11** se puede exportar, limitar y borrar una ficha, y entregar el plan (ver arriba). Antes de cargar datos reales de otras personas, revisa `docs/rgpd/README.md`.
 
 ## Novedades de la v3.4 a la v3.6 (nutrición completa)
 
