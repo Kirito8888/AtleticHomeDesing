@@ -114,7 +114,7 @@ await p.goto(B + "/nutrition/ayuno", { waitUntil: "load" });
 await p.getByTestId("fasting-start").click();
 await p.waitForSelector('[data-testid="fasting-active"]');
 await p.goto(B + "/", { waitUntil: "load" });
-need(await p.getByTestId("today-fasting").isVisible(), "«Hoy» no enseña el ayuno activo");
+need(await p.getByTestId("today-fasting").waitFor({ timeout: 8000 }).then(() => true, () => false), "«Hoy» no enseña el ayuno activo");
 await p.goto(B + "/nutrition/ayuno", { waitUntil: "load" });
 const f0 = (await json(p, "/api/nutrition/fasting")).fasts[0];
 need(Boolean(f0) && f0.endAt === null, "el ayuno activo no figura en el historial");
