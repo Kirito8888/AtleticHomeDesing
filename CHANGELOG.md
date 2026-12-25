@@ -2,6 +2,22 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.10.3 — Alérgenos donde faltaban y gasto de sesión coherente (24/12/2026)
+
+Parche. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`).
+
+- **Aviso de alérgenos en comidas favoritas, recurrentes y foto del plato.** Mismo criterio que al anotar un alimento: avisa y nunca bloquea. En los recurrentes sale en el borrador y al pulsar «Anotar»; en la foto, en cada ingrediente. Sin datos (producto sin alérgenos declarados, algo anotado a mano o sin coincidencia en el catálogo) dice «Sin datos de alérgenos», nunca «sin alérgenos». Se calcula al leer con tu lista, que sigue cifrada, no se envía a la IA y no la ve nadie más.
+- **Gasto de sesión: los tres caminos descuentan lo mismo.** El factor de actividad del día ya cuenta los minutos de la sesión como actividad ligera. Las kcal del reloj o anotadas ya restaban esa parte; las estimadas con frecuencia cardiaca (Keytel) y con MET, no. Ejemplo: 70 kg, hombre de 30 años, basal 1700 kcal, factor 1,45, sesión de 60 min → se restan (1,45 − 1) × 1700/1440 × 60 = 31,9 kcal:
+
+  | Sesión | Antes | Ahora |
+  |---|---|---|
+  | 520 kcal del reloj | 488 | 488 |
+  | FC media 150 (Keytel) | 782 | 751 |
+  | Fuerza sin FC (MET 5) | 280 | 248 |
+
+  **Qué vas a notar:** en días con sesiones sin kcal de reloj (también las planificadas), el gasto y el objetivo del día bajan un poco. Un factor de calibración aceptado antes se calculó con las cifras antiguas: la siguiente propuesta puede ser algo más alta. La disponibilidad energética no cambia.
+- **Dependencias con aviso alto** (publicado con el PR abierto; `npm audit` de producción rompía la CI): `es-toolkit` 1.52.0 → 1.54.0 (la usa `recharts`) y `mysql2` 3.24.5 → 3.27.0 (override; la trae `prisma`, Atlenza usa PostgreSQL). Sin saltos de versión mayor.
+
 ## v3.10.2 — Aislamiento probado, papelera en la rotación y verificación de copias (21/12/2026)
 
 Parche de seguridad y operación. **Sin migración** (la última sigue siendo `20280301080000_v3_8_features`).

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { AllergenNote } from "@/components/nutrition/allergen-note";
 import { MEAL_LABEL } from "@/components/nutrition/meals";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/client-api";
 
-type Item = { id: string; kind: "FOOD" | "MEAL" | "RECIPE"; name: string; mealType: keyof typeof MEAL_LABEL; time: string | null; description: string; kcal: number | null; active: boolean; startDate: string; endDate: string | null };
+type Item = { id: string; kind: "FOOD" | "MEAL" | "RECIPE"; name: string; mealType: keyof typeof MEAL_LABEL; time: string | null; description: string; kcal: number | null; active: boolean; startDate: string; endDate: string | null; warning?: string | null };
 type Opt = { id: string; name: string };
 const DAYS: Array<[number, string]> = [[1, "L"], [2, "M"], [3, "X"], [4, "J"], [5, "V"], [6, "S"], [0, "D"]];
 const KIND_LABEL = { FOOD: "Alimento", MEAL: "Comida favorita", RECIPE: "Receta" } as const;
@@ -131,6 +132,7 @@ export function RecurringManager({ items, meals, recipes, foods, todayIso }: { i
                 <div className="min-w-0">
                   <div className="truncate font-medium">{it.name}{it.active ? "" : " (en pausa)"}</div>
                   <div className="text-xs text-muted-foreground">{KIND_LABEL[it.kind]} · {MEAL_LABEL[it.mealType]}{it.time ? ` · ${it.time}` : ""} · {it.description}</div>
+                  <AllergenNote text={it.warning} />
                 </div>
                 <span className="shrink-0 tabular-nums text-muted-foreground">{it.kcal != null ? `≈ ${it.kcal} kcal` : "sin datos"}</span>
               </div>

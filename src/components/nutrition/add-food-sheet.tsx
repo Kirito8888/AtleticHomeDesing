@@ -19,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/client-api";
 import { sendOrQueue } from "@/lib/offline/outbox";
 import { allergenCheck, readFoodAllergens, warningText } from "@/lib/nutrition/allergens";
+import { AllergenNote } from "@/components/nutrition/allergen-note";
 import { formatNum } from "@/lib/format";
 import { attribution, isLabSource, LAB_BADGE } from "@/lib/nutrition/reference/sources";
 import { sortRecentsForMeal, type RecentFood } from "@/lib/nutrition/recent-foods-rank";
@@ -105,6 +106,7 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
     try {
       await api(`/api/nutrition/meal-templates/${m.id}/apply`, { body: { date, mealType: meal } });
       toast.success(`«${m.name}» cargado en ${MEAL_LABEL[meal as keyof typeof MEAL_LABEL].toLowerCase()}`);
+      if (m.warning) toast.warning(`${m.name}: ${m.warning}`);
       setOpen(false);
       refresh();
     } catch (e) {
@@ -291,6 +293,7 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
                           {m.mealType ? `${MEAL_LABEL[m.mealType]} · ` : ""}
                           {m.foods.join(", ")}
                         </span>
+                        <AllergenNote text={m.warning} />
                       </button>
                     </li>
                   ))}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useZoneRefresh } from "@/components/zone-refresh";
+import { AllergenNote } from "@/components/nutrition/allergen-note";
 import { MEAL_LABEL } from "@/components/nutrition/meals";
 import { OcrFill } from "@/components/ocr-fill";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { api } from "@/lib/client-api";
 import { PLAN_MEALS } from "@/lib/nutrition/plan-meals";
 import { formatDate } from "@/lib/format";
 
-type Item = { name: string; grams: number; match: { id: string; name: string; brand: string | null; kcalPer100g: number | null } | null; hidden?: boolean; reason?: string; on?: boolean };
+type Item = { name: string; grams: number; match: { id: string; name: string; brand: string | null; kcalPer100g: number | null } | null; hidden?: boolean; reason?: string; on?: boolean; warning?: string | null };
 const counts = (i: Item) => !!i.match && i.grams > 0 && (!i.hidden || !!i.on);
 
 /** v1.10 · Comida desde una foto (IA del usuario): propone alimentos y gramos; confirmas antes de anotar. */
@@ -49,6 +50,7 @@ export function FoodPhoto({ date }: { date: string }) {
                   ) : null}
                   <span className="block truncate">{it.match ? it.match.name : it.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{it.match ? `${it.match.brand ? `${it.match.brand} · ` : ""}${it.match.kcalPer100g ?? "—"} kcal/100 g` : "Sin coincidencia en el catálogo: añádelo a mano"}</span>
+                  <AllergenNote text={it.warning} />
                 </span>
                 <Input aria-label={`Gramos de ${it.name}`} inputMode="numeric" value={String(it.grams)} onChange={(e) => setItems(items.map((x, k) => (k === i ? { ...x, grams: Number(e.target.value.replace(/\D/g, "")) || 0 } : x)))} />
               </li>

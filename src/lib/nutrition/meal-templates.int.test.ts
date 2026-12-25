@@ -43,7 +43,7 @@ describe.skipIf(!HAS_DB)("plantillas de comidas (BD real)", () => {
     const tpl = await svc.saveMealTemplate(userId, "Desayuno habitual", DAY, "BREAKFAST");
     expect(tpl).toMatchObject({ name: "Desayuno habitual", mealType: "BREAKFAST", _count: { items: 2 } });
     const list = await svc.listMealTemplates(userId);
-    expect(list).toEqual([{ id: tpl.id, name: "Desayuno habitual", mealType: "BREAKFAST", items: 2, kcal: 350, foods: ["Avena", "Leche"] }]);
+    expect(list).toEqual([{ id: tpl.id, name: "Desayuno habitual", mealType: "BREAKFAST", items: 2, kcal: 350, warning: null, foods: ["Avena", "Leche"] }]);
     expect(await svc.listMealTemplates(other)).toEqual([]);
   });
 

@@ -150,6 +150,28 @@ describe("NE3 · sin doble conteo y desplazamientos", () => {
     expect(r.kcal).toBe(520);
     expect(r.warning).toMatch(/Sin duración/);
   });
+  // v3.10.3 · los tres caminos descuentan lo mismo: (factor − 1) × basal/1440 × min
+  const PATHS = [
+    { name: "reloj", source: "device", input: sess({ kcal: 520, kcalFrom: "device" }), active: 520 },
+    { name: "Keytel", source: "hr", input: sess({ hrAvg: 150 }), active: keytelKcalPerMin(150, 70, 30, "MALE") * 60 - (1728 / 1440) * 60 },
+    { name: "MET", source: "met", input: sess({ type: "STRENGTH", modality: null }), active: (5 - 1) * 70 },
+  ] as const;
+  for (const c of PATHS) {
+    it(`${c.name}: con factor 1,45 resta la actividad diaria de esos minutos y con factor 1 (EA) no resta nada`, () => {
+      const at = (neatFactor: number) => sessionNetKcal(c.input, { ...P2, neatFactor });
+      expect(at(1.45)).toMatchObject({ source: c.source, kcal: Math.round(c.active - 0.45 * (1728 / 1440) * 60), warning: null });
+      expect(at(1)).toMatchObject({ source: c.source, kcal: Math.round(c.active), warning: null });
+      expect(sessionNetKcal(c.input, P2).kcal).toBe(at(1).kcal);
+    });
+  }
+  it("una planificada (MET) también descuenta", () => {
+    const planned = sess({ status: "PLANNED", type: "STRENGTH", modality: null });
+    expect(sessionNetKcal(planned, { ...P2, neatFactor: 1.45 }).kcal).toBe(248);
+  });
+  it("sin basal no se descuenta y se dice", () => {
+    const r = sessionNetKcal(sess({ type: "STRENGTH", modality: null }), { ...P2, bmrKcal: null, neatFactor: 1.45 });
+    expect(r).toMatchObject({ kcal: 280, warning: expect.stringMatching(/Sin basal/) });
+  });
   it("nunca negativo", () => {
     expect(sessionNetKcal(sess({ kcal: 10, kcalFrom: "manual", durationSec: 7200 }), { ...P2, neatFactor: 1.9 }).kcal).toBe(0);
   });

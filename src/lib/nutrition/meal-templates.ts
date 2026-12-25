@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import type { MealType } from "@/generated/prisma/enums";
 import { ApiError } from "@/lib/api";
+import { checkFoodIds, groupWarning, profileTagsOf } from "@/lib/nutrition/allergy-service";
 import { foodNutrients, legacyEntryColumns, scaleNutrients } from "@/lib/nutrition/nutrients";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
@@ -91,9 +92,13 @@ export async function listMealTemplates(userId: string) {
   const rows = await prisma.mealTemplate.findMany({
     where: { userId },
     orderBy: { name: "asc" },
-    include: { items: { select: { kcal: true, customName: true, foodProduct: { select: { name: true } } } } },
+    include: { items: { select: { kcal: true, customName: true, foodProductId: true, foodProduct: { select: { name: true } } } } },
   });
+  // v3.10.3 · NC14: aviso de alérgenos con la lista de la dueña (nunca bloquea; se calcula al leer, no se guarda)
+  const tags = await profileTagsOf(userId);
+  const byFood = await checkFoodIds(tags, rows.flatMap((t) => t.items.flatMap((i) => (i.foodProductId ? [i.foodProductId] : []))));
   return rows.map((t) => ({
+    warning: groupWarning(tags, t.items.map((i) => i.foodProductId), byFood),
     id: t.id,
     name: t.name,
     mealType: t.mealType,

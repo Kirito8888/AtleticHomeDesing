@@ -5,6 +5,8 @@ import { z } from "zod";
 import { assertAiAllowed } from "@/lib/ai/guard";
 import { generateJson } from "@/lib/ai/llm";
 import { ApiError } from "@/lib/api";
+import { warningText } from "@/lib/nutrition/allergens";
+import { checkFoodIds, profileTagsOf } from "@/lib/nutrition/allergy-service";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { recipeMacros, type RecipeItem } from "@/lib/nutrition/kitchen";
 import { searchLocalFoods } from "@/lib/nutrition/service";
@@ -27,7 +29,7 @@ const PHOTO_SYSTEM = `Identificas los alimentos de una foto de un plato o una co
 Nombres cortos en español, genéricos y buscables («arroz blanco cocido», «pechuga de pollo a la plancha»). Si no ves comida, devuelve una lista vacía. No inventes lo que no se ve en «items».
 Aparte, en «hidden», propón hasta 5 ingredientes que probablemente lleve el plato pero NO se ven (aceite de cocinar, mantequilla, salsas, aliños, azúcar), con gramos modestos (1–60) y en «reason» por qué (p. ej. «frito», «salsa»). Si no hay indicios, lista vacía.`;
 
-export type PhotoDraftItem = { name: string; grams: number; match: { id: string; name: string; brand: string | null; kcalPer100g: number | null } | null };
+export type PhotoDraftItem = { name: string; grams: number; match: { id: string; name: string; brand: string | null; kcalPer100g: number | null } | null; warning: string | null };
 export type PhotoHiddenItem = PhotoDraftItem & { reason: string };
 
 /** La foto llega ya reescalada y sin EXIF (navegador); aquí no se guarda. */
@@ -43,12 +45,20 @@ export async function photoToDraft(userId: string, image: { mime: "image/jpeg" |
   }
   const toItem = async (it: { name: string; grams: number }): Promise<PhotoDraftItem> => {
     const found = (await searchLocalFoods(userId, it.name, 5)).find((p) => p.kcalPer100g != null);
-    return { name: it.name, grams: Math.round(it.grams), match: found ? { id: found.id, name: found.name, brand: found.brand, kcalPer100g: found.kcalPer100g } : null };
+    return { name: it.name, grams: Math.round(it.grams), match: found ? { id: found.id, name: found.name, brand: found.brand, kcalPer100g: found.kcalPer100g } : null, warning: null };
   };
   const items: PhotoDraftItem[] = [];
   for (const it of parsed.items) items.push(await toItem(it));
   const hidden: PhotoHiddenItem[] = [];
   for (const it of parsed.hidden) hidden.push({ ...(await toItem(it)), reason: it.reason });
+  // v3.10.3 · NC14: aviso por ingrediente con la lista de la dueña (después de la IA: la lista no sale del servidor hacia ella).
+  // Sin coincidencia en el catálogo no hay datos que cruzar: «sin datos», nunca «sin alérgenos».
+  const tags = await profileTagsOf(userId);
+  if (tags.length) {
+    const all = [...items, ...hidden];
+    const byFood = await checkFoodIds(tags, all.flatMap((i) => (i.match ? [i.match.id] : [])));
+    for (const i of all) i.warning = warningText((i.match && byFood.get(i.match.id)) || { contains: [], traces: [], unknown: true });
+  }
   return { items, hidden, model };
 }
 
