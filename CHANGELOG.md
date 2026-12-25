@@ -22,6 +22,9 @@ Bloques E11, E4 y E5 de `docs/roadmap-entrenadora.md`. **Con migración aditiva:
 - PDF y hoja para imprimir con el alias.
 - Enlace de solo lectura que se abre sin cuenta y calendario `.ics`: 30 días de partida y 90 como mucho, revocables, hasta 5 por ficha. Sin datos de salud ni borradores.
 
+**Sin conexión**
+- **Arreglado:** en la página «Sin conexión», «Reintentar» no hacía nada si faltaba su JavaScript en la caché, y la página no volvía sola al recuperar la red. Ahora es un enlace, el service worker guarda sus ficheros y la página se recupera cuando el servidor responde.
+
 **Operación:** `doctor.sh` comprueba que los enlaces públicos con un token inventado den 404 (los nuevos y los que ya había).
 
 ## v3.10.3 — Alérgenos donde faltaban y gasto de sesión coherente (24/12/2026)

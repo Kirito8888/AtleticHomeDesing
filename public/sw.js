@@ -62,8 +62,20 @@ async function sweepExpired() {
   }
 }
 
+// v3.11 · /offline con los ficheros que necesita: sin ellos la página salía sin su JavaScript y «Reintentar» no respondía,
+// o la app enseñaba un error de carga. Un fichero que falle no impide instalar (la página sigue saliendo).
+async function precacheOffline() {
+  const res = await fetch("/offline", { cache: "no-store" });
+  if (!res.ok) throw new Error("offline");
+  const html = await res.clone().text();
+  await (await caches.open(PAGES)).put("/offline", res);
+  const files = [...new Set(html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) || [])].slice(0, 80);
+  const cache = await caches.open(STATIC);
+  await Promise.all(files.map((f) => cache.add(f).catch(() => undefined)));
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(PAGES).then((c) => c.add("/offline")));
+  event.waitUntil(precacheOffline());
   self.skipWaiting();
 });
 
