@@ -214,6 +214,17 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.13
+
+**Si eres entrenadora:** en la ficha de una atleta sin cuenta, «Pasar a tener cuenta» crea un enlace de un solo uso. Cópialo y mándaselo solo a ella: quien lo abra primero se queda con la ficha. Antes de hacerlo:
+
+- Dejas de ver la ficha: solo verás lo que ella te permita. Si no marca «Puede planificar mis sesiones», no podrás mandarle planes.
+- Ella puede borrar todo el histórico al crear la cuenta. Si necesitas una copia, descárgala antes en «Privacidad».
+- Tus notas de la ficha se borran. Las que pusiste en sus sesiones sí las leerá.
+- Las cuotas siguen en «Cuotas» con el alias. Si ella borra su cuenta, se borran; los ingresos que ya pasaste a Finanzas se quedan.
+
+**Si eres atleta y te llega el enlace:** pon tus datos, elige si te quedas con lo que ya hay o empiezas de cero, y marca qué puede ver tu entrenadora. Recuperación y nutrición van sin marcar. Lo cambias cuando quieras en Ajustes. El enlace crea una cuenta nueva: no se une a una que ya tengas.
+
 ## Novedades de la v3.12
 
 Para entrenadoras, con atletas sin cuenta:
