@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 
 import { chromium } from "playwright-core";
+import { giveHealthConsent } from "./health-consent.mjs";
 
 const out = process.env.SHOTS_DIR ?? "e2e/screenshots";
 mkdirSync(out, { recursive: true });
@@ -47,6 +48,7 @@ await page.fill("#email", `v15${Date.now()}@test.dev`);
 await page.fill("#password", "contraseña-segura-1");
 await page.check("input[name=terms]");
 await Promise.all([page.waitForURL(/\/settings\?welcome=1/), page.click("button[type=submit]")]);
+await giveHealthConsent(page, B);
 await page.selectOption("#p-sex", "FEMALE");
 await page.getByRole("button", { name: "Guardar perfil" }).click();
 await toast(/Perfil guardado/);
