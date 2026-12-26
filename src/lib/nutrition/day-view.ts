@@ -5,6 +5,7 @@ import { glucoseForDay } from "@/lib/health/series-service";
 import { prisma } from "@/lib/prisma";
 import { getPrefs } from "@/lib/rules/prefs-service";
 import { dateOnly } from "@/lib/dates";
+import { entryChecks, profileTagsOf } from "@/lib/nutrition/allergy-service";
 import { appleEnergyForDays } from "@/lib/nutrition/energy-apple";
 import { fastingAccess } from "@/lib/nutrition/fasting-service";
 import { draftsFor } from "@/lib/nutrition/recurring-service";
@@ -15,7 +16,7 @@ import { getDay } from "@/lib/nutrition/service";
 
 /** Datos de `/nutrition` para un día (v2.11 B3 · O16): los usa la página y `GET /api/nutrition/day-view` para recargar solo la zona. */
 export async function nutritionDayView(userId: string, date: string) {
-  const [day, yesterday, favorites, water, recents, drafts, fasting, sleepRow, glucose, appleEnergy, prefs] = await Promise.all([
+  const [day, yesterday, favorites, water, recents, drafts, fasting, sleepRow, glucose, appleEnergy, prefs, tags] = await Promise.all([
     getDay(userId, date),
     mealsOfPreviousDay(userId, date),
     listMealTemplates(userId),
@@ -28,11 +29,15 @@ export async function nutritionDayView(userId: string, date: string) {
     glucoseForDay(userId, date),
     appleEnergyForDays(userId, [date]),
     getPrefs(userId),
+    profileTagsOf(userId),
   ]);
+  // v3.13.1 · avisar al copiar tomas. Va aparte de `getDay`: ese también lo lee la profesional, y las alergias no son suyas
+  const allergens = await entryChecks(tags, day.entries);
   // v3.5 NC7 · `drafts` NO cuentan en ningún total; `fasting` solo dice si se ofrece el ayuno (mayores de 18)
   const ae = appleEnergy[0];
   return {
     day,
+    allergens,
     yesterday,
     favorites,
     water,

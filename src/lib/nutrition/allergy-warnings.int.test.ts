@@ -80,6 +80,32 @@ describe.skipIf(!HAS_DB)("v3.10.3 · aviso de alérgenos en favoritas, recurrent
     await expect(resolveDraft(owner, a.id, DAY, "log")).resolves.toMatchObject({ ok: true, already: false });
   });
 
+  it("v3.13.1 · repetir de ayer, copiar tomas y recientes avisan; sin lista, nada; la vista de la profesional no las lleva", async () => {
+    const { nutritionDayView } = await import("./day-view");
+    const { recentFoods } = await import("./recent-foods");
+    const { getDay } = await import("./service");
+    const { toIsoDay, today, addDays, dateOnly } = await import("@/lib/dates");
+    const now = toIsoDay(today());
+    const m = { quantityG: 100, kcal: 100, proteinG: 5, carbsG: 10, fatG: 2, date: dateOnly(now) };
+    const add = async (userId: string, mealType: "LUNCH" | "SNACK" | "DINNER", foodProductId: string | null) => (await prisma.macros.create({ data: { ...m, userId, mealType, foodProductId, customName: foodProductId ? null : "a mano" } })).id;
+    const ids = { milk: await add(owner, "LUNCH", F.milk), clean: await add(owner, "SNACK", F.clean), hand: await add(owner, "DINNER", null) };
+    const day = await nutritionDayView(owner, now);
+    expect(day.allergens[ids.milk]).toEqual({ contains: ["en:milk"], traces: ["en:nuts"], unknown: false });
+    expect(day.allergens[ids.clean]).toEqual({ contains: [], traces: [], unknown: false });
+    expect(day.allergens[ids.hand].unknown).toBe(true);
+    const next = await nutritionDayView(owner, toIsoDay(addDays(today(), 1)));
+    const w = new Map(next.yesterday.meals.map((x) => [x.mealType, x]));
+    expect(w.get("LUNCH")).toMatchObject({ items: 1, kcal: 100, warning: "Contiene: Leche. Puede contener trazas de: Frutos de cáscara" });
+    expect(w.get("SNACK")?.warning).toBeNull();
+    expect(w.get("DINNER")?.warning).toMatch(/Sin datos de alérgenos/);
+    // un reciente con datos no puede salir como «sin datos»
+    expect((await recentFoods(owner)).find((r) => r.product?.id === F.milk)?.product?.allergens).toMatchObject({ tags: ["en:milk"], known: true });
+    await add(other, "LUNCH", null);
+    expect((await nutritionDayView(other, now)).allergens).toEqual({});
+    expect((await nutritionDayView(other, toIsoDay(addDays(today(), 1)))).yesterday.meals[0].warning).toBeNull();
+    expect(JSON.stringify(await getDay(owner, now, { viewer: "pro" }))).not.toMatch(/"allergens"|en:milk/);
+  });
+
   it("foto del plato: aviso por ingrediente reconocido y también en lo que no se ve", async () => {
     const { photoToDraft } = await import("./food-ai");
     const r = await photoToDraft(owner, { mime: "image/jpeg", base64: "AA==" });

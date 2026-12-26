@@ -41,15 +41,16 @@ export async function copyMeal(userId: string, fromDay: string, toDay: string, m
   return { copied: count };
 }
 
-/** Comidas del día anterior que se pueden repetir. */
+/** Comidas del día anterior que se pueden repetir, con el aviso de alérgenos de cada una (v3.13.1). */
 export async function mealsOfPreviousDay(userId: string, day: string) {
-  const rows = await prisma.macros.groupBy({
-    by: ["mealType"],
-    where: { userId, date: addDays(dateOnly(day), -1) },
-    _sum: { kcal: true },
-    _count: { _all: true },
+  const from = addDays(dateOnly(day), -1);
+  const [rows, tags] = await Promise.all([prisma.macros.findMany({ where: { userId, date: from }, select: { mealType: true, kcal: true, foodProductId: true } }), profileTagsOf(userId)]);
+  const byFood = await checkFoodIds(tags, rows.flatMap((r) => (r.foodProductId ? [r.foodProductId] : [])));
+  const meals = [...new Set(rows.map((r) => r.mealType))].map((mealType) => {
+    const list = rows.filter((r) => r.mealType === mealType);
+    return { mealType, items: list.length, kcal: Math.round(list.reduce((a, r) => a + r.kcal, 0)), warning: groupWarning(tags, list.map((r) => r.foodProductId), byFood) };
   });
-  return { fromDay: toIsoDay(addDays(dateOnly(day), -1)), meals: rows.map((r) => ({ mealType: r.mealType, items: r._count._all, kcal: Math.round(r._sum.kcal ?? 0) })) };
+  return { fromDay: toIsoDay(from), meals };
 }
 
 /** Guarda una comida de un día como favorita (sobrescribe si ya existe con ese nombre). */

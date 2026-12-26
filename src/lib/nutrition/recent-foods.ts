@@ -29,7 +29,7 @@ export async function recentFoods(userId: string, opts: { days?: number; limit?:
       fatG: true,
       fiberG: true,
       foodProduct: {
-        select: { id: true, name: true, brand: true, servingSizeG: true, kcalPer100g: true, proteinPer100g: true, carbsPer100g: true, fatPer100g: true, nutriScore: true, ownerId: true },
+        select: { id: true, name: true, brand: true, servingSizeG: true, kcalPer100g: true, proteinPer100g: true, carbsPer100g: true, fatPer100g: true, nutriScore: true, allergens: true, ownerId: true },
       },
     },
   });

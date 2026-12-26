@@ -2,6 +2,15 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.13.1 — Avisos de alérgenos al repetir y copiar (26/12/2026)
+
+Parche sin migración, rutas ni variables nuevas; `TERMS_VERSION` sin cambios.
+
+- **Alérgenos:** avisan también «Repetir de ayer» y copiar tomas (a hoy, a otro día y con varias seleccionadas). Informan; nunca bloquean. Mover no avisa: no añade nada nuevo.
+- **Arreglado:** al elegir un alimento de «Recientes», la ficha decía «Sin datos de alérgenos» aunque el alimento sí los tuviera, incluso si contenía uno de tu lista.
+- **Arreglado:** «Añadir → Menús guardados» se abría en «Recientes» si había alimentos recientes.
+- Dependencias de desarrollo: `parse5` 8.1.1 (GHSA-wp8c-jm64-5g84); no llega a producción.
+
 ## v3.13.0 — Suite de entrenadora: reclamar la ficha (26/12/2026)
 
 Bloque E10 de `docs/roadmap-entrenadora.md`. **Con migración aditiva:** `20280601080000_v3_13_features` (tabla `ManagedClaim` y columna `ManagedFee.claimedAlias`). Guía: `docs/migracion-v3-12-a-v3-13.md`. Sin dependencias ni variables nuevas. **`TERMS_VERSION` sube a `2026-12-26`:** todas las cuentas vuelven a aceptar las condiciones.

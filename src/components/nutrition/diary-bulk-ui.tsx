@@ -5,6 +5,7 @@ import { Copy, MoveRight, MoreHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/form/chips";
+import { AllergenNote } from "@/components/nutrition/allergen-note";
 import { MEAL_LABEL } from "@/components/nutrition/meals";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,20 +15,26 @@ import { useZoneRefresh } from "@/components/zone-refresh";
 import { api } from "@/lib/client-api";
 import { addDays, dateOnly, today, toIsoDay } from "@/lib/dates";
 import { formatDate } from "@/lib/format";
+import { type AllergenCheck, combineChecks, warningText } from "@/lib/nutrition/allergens";
 import { isNetworkError, sendOrQueue } from "@/lib/offline/outbox";
 import { trashedToast } from "@/lib/trash-client";
 
 const BULK = "/api/nutrition/entries/bulk";
 type Meal = keyof typeof MEAL_LABEL;
 
+/** Cruce de alérgenos por toma (`nutritionDayView().allergens`); vacío si la usuaria no tiene lista. */
+type Allergens = Record<string, AllergenCheck>;
+const copyWarning = (allergens: Allergens, ids: string[]) => warningText(combineChecks(ids.flatMap((id) => (allergens[id] ? [allergens[id]] : []))));
+
 /** v3.4 NC2 · Copiar o mover tomas. Copiar y mover funcionan sin red (bandeja con clave); sin red, se avisa. */
 export function useBulk() {
   const refresh = useZoneRefresh();
   const [busy, setBusy] = useState(false);
-  async function transfer(action: "copy" | "move", ids: string[], toDate: string | undefined, toMealType: Meal | undefined, done: string) {
+  async function transfer(action: "copy" | "move", ids: string[], toDate: string | undefined, toMealType: Meal | undefined, done: string, warning: string | null = null) {
     setBusy(true);
     try {
       const r = await sendOrQueue(BULK, { action, ids, ...(toDate ? { toDate } : {}), ...(toMealType ? { toMealType } : {}) }, `${action === "copy" ? "Copiar" : "Mover"} ${ids.length} ${ids.length === 1 ? "toma" : "tomas"}`, "POST", { idempotent: true });
+      if (warning) toast.warning(`Copiado: ${warning}`);
       if (r === "queued") toast.success("Sin conexión: se hará al volver la cobertura");
       else {
         toast.success(done);
@@ -61,10 +68,12 @@ export function useBulk() {
 
 const label = (iso: string) => formatDate(iso, { weekday: "short", day: "numeric", month: "short" });
 
-function Transfer({ ids, date, defaultMode, onDone }: { ids: string[]; date: string; defaultMode: "copy" | "move"; onDone: () => void }) {
+function Transfer({ ids, allergens, date, defaultMode, onDone }: { ids: string[]; allergens: Allergens; date: string; defaultMode: "copy" | "move"; onDone: () => void }) {
   const t = toIsoDay(today());
   const { busy, transfer } = useBulk();
   const [mode, setMode] = useState<"copy" | "move">(defaultMode);
+  // Mover no añade nada que no estuviera ya anotado: solo avisa copiar
+  const warning = mode === "copy" ? copyWarning(allergens, ids) : null;
   const [to, setTo] = useState(date === t ? toIsoDay(addDays(dateOnly(t), 1)) : t);
   const [meal, setMeal] = useState<"" | Meal>("");
   const shortcuts = [
@@ -101,11 +110,12 @@ function Transfer({ ids, date, defaultMode, onDone }: { ids: string[]; date: str
           ))}
         </Select>
       </Field>
+      <AllergenNote text={warning} />
       <Button
         className="min-h-11"
         disabled={busy || !to || (to === date && !meal && mode === "move")}
         onClick={async () => {
-          const ok = await transfer(mode, ids, to === date && mode === "move" ? undefined : to, meal || undefined, `${mode === "copy" ? "Copiado" : "Movido"} a ${label(to)}`);
+          const ok = await transfer(mode, ids, to === date && mode === "move" ? undefined : to, meal || undefined, `${mode === "copy" ? "Copiado" : "Movido"} a ${label(to)}`, warning);
           if (ok) onDone();
         }}
       >
@@ -116,7 +126,7 @@ function Transfer({ ids, date, defaultMode, onDone }: { ids: string[]; date: str
 }
 
 /** «⋯» de una comida o del día: copiar a hoy en un toque, copiar o mover a otro día, empezar a seleccionar. */
-export function EntriesMenu({ title, ids, date, onSelect, testId }: { title: string; ids: string[]; date: string; onSelect: () => void; testId: string }) {
+export function EntriesMenu({ title, ids, allergens, date, onSelect, testId }: { title: string; ids: string[]; allergens: Allergens; date: string; onSelect: () => void; testId: string }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"menu" | "transfer">("menu");
   const { busy, transfer } = useBulk();
@@ -147,12 +157,13 @@ export function EntriesMenu({ title, ids, date, onSelect, testId }: { title: str
                 variant="outline"
                 disabled={busy}
                 onClick={async () => {
-                  if (await transfer("copy", ids, t, undefined, "Copiado a hoy")) setOpen(false);
+                  if (await transfer("copy", ids, t, undefined, "Copiado a hoy", copyWarning(allergens, ids))) setOpen(false);
                 }}
               >
                 <Copy /> Copiar a hoy
               </Button>
             ) : null}
+            {date !== t ? <AllergenNote text={copyWarning(allergens, ids)} /> : null}
             <Button className="min-h-11 justify-start" variant="outline" onClick={() => setView("transfer")}>
               <MoveRight /> Copiar o mover a otro día…
             </Button>
@@ -168,7 +179,7 @@ export function EntriesMenu({ title, ids, date, onSelect, testId }: { title: str
             </Button>
           </div>
         ) : (
-          <Transfer ids={ids} date={date} defaultMode="copy" onDone={() => setOpen(false)} />
+          <Transfer ids={ids} allergens={allergens} date={date} defaultMode="copy" onDone={() => setOpen(false)} />
         )}
       </SheetContent>
     </Sheet>
@@ -176,7 +187,7 @@ export function EntriesMenu({ title, ids, date, onSelect, testId }: { title: str
 }
 
 /** Barra de la selección: sobre la barra móvil (que mide ~4 rem), con el recuento anunciado. */
-export function BulkBar({ ids, date, onClear }: { ids: string[]; date: string; onClear: () => void }) {
+export function BulkBar({ ids, allergens, date, onClear }: { ids: string[]; allergens: Allergens; date: string; onClear: () => void }) {
   const [transferMode, setTransferMode] = useState<"copy" | "move" | null>(null);
   const { busy, remove } = useBulk();
   return (
@@ -218,6 +229,7 @@ export function BulkBar({ ids, date, onClear }: { ids: string[]; date: string; o
           </SheetHeader>
           <Transfer
             ids={ids}
+            allergens={allergens}
             date={date}
             defaultMode={transferMode ?? "copy"}
             onDone={() => {

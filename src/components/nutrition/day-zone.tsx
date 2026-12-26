@@ -53,7 +53,7 @@ function EntryNutrients({ entry }: { entry: Parameters<typeof entryNutrients>[0]
 /** Zona de `/nutrition` (O16): todo lo que cambia al registrar o quitar; se recarga con `GET /api/nutrition/day-view`. */
 export function NutritionDayZone({ initial, date, showIron }: { initial: NutritionDayView; date: string; showIron: boolean }) {
   const { data, reload } = useZoneData(initial, `/api/nutrition/day-view?date=${date}`);
-  const { day, yesterday, favorites, water, recents, drafts, fasting, sleepHours, glucose, glucoseUnit, glucoseTarget, appleEnergy } = data;
+  const { day, allergens, yesterday, favorites, water, recents, drafts, fasting, sleepHours, glucose, glucoseUnit, glucoseTarget, appleEnergy } = data;
   const totals = day.totals as Record<"kcal" | "proteinG" | "carbsG" | "fatG", number>;
   const prev = toIsoDay(addDays(dateOnly(date), -1));
   const next = toIsoDay(addDays(dateOnly(date), 1));
@@ -225,7 +225,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
       {day.entries.length ? (
         <div className="mb-2 flex items-center justify-end gap-1 text-xs text-muted-foreground">
           <span>Todo el día</span>
-          <EntriesMenu title="Todo el día" ids={day.entries.map((e) => e.id)} date={date} onSelect={() => startSelect(day.entries.map((e) => e.id))} testId="day-menu" />
+          <EntriesMenu allergens={allergens} title="Todo el día" ids={day.entries.map((e) => e.id)} date={date} onSelect={() => startSelect(day.entries.map((e) => e.id))} testId="day-menu" />
         </div>
       ) : null}
 
@@ -246,7 +246,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
                   </CardTitle>
                   <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
                     {Math.round(kcal)} kcal
-                    <EntriesMenu title={MEAL_LABEL[m]} ids={list.map((e) => e.id)} date={date} onSelect={() => startSelect(list.map((e) => e.id))} testId={`meal-menu-${m}`} />
+                    <EntriesMenu allergens={allergens} title={MEAL_LABEL[m]} ids={list.map((e) => e.id)} date={date} onSelect={() => startSelect(list.map((e) => e.id))} testId={`meal-menu-${m}`} />
                     <LoadTemplate date={date} mealType={m} templates={favorites} />
                     <SaveMealFavorite date={date} mealType={m} existing={favorites.map((f) => f.name)} />
                   </span>
@@ -332,7 +332,7 @@ export function NutritionDayZone({ initial, date, showIron }: { initial: Nutriti
         </a>{" "}
         (ODbL), © sus colaboradores.
       </p>
-      {selecting ? <BulkBar ids={[...sel]} date={date} onClear={stopSelect} /> : null}
+      {selecting ? <BulkBar allergens={allergens} ids={[...sel]} date={date} onClear={stopSelect} /> : null}
     </ZoneProvider>
   );
 }

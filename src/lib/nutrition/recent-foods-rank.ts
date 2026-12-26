@@ -20,6 +20,8 @@ export interface RecentRow {
     carbsPer100g: number | null;
     fatPer100g: number | null;
     nutriScore: string | null;
+    /** Tal cual está en el alimento; sin él, el aviso diría «sin datos» de uno que sí los tiene. */
+    allergens?: unknown;
   } | null;
 }
 
@@ -36,6 +38,8 @@ export interface RecentFood {
     carbsPer100g: number | null;
     fatPer100g: number | null;
     nutriScore: string | null;
+    /** Tal cual está en el alimento; sin él, el aviso diría «sin datos» de uno que sí los tiene. */
+    allergens?: unknown;
   } | null;
   /** Valores por gramo de la última entrada manual (para reescalar). */
   perGram: { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number | null } | null;
@@ -78,7 +82,7 @@ export function rankRecentFoods(rowsNewestFirst: RecentRow[], limit: number): Re
       name: p ? p.name : last.customName!.trim(),
       brand: p?.brand ?? null,
       product: p
-        ? { id: p.id, servingSizeG: p.servingSizeG, kcalPer100g: p.kcalPer100g, proteinPer100g: p.proteinPer100g, carbsPer100g: p.carbsPer100g, fatPer100g: p.fatPer100g, nutriScore: p.nutriScore }
+        ? { id: p.id, servingSizeG: p.servingSizeG, kcalPer100g: p.kcalPer100g, proteinPer100g: p.proteinPer100g, carbsPer100g: p.carbsPer100g, fatPer100g: p.fatPer100g, nutriScore: p.nutriScore, allergens: p.allergens ?? null }
         : null,
       perGram: p
         ? null

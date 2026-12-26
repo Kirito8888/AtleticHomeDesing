@@ -97,7 +97,8 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
   const [busy, setBusy] = useState(false);
   // Escanear y «a mano» son vías secundarias dentro de «Buscar» (una sola acción principal por vista).
   const [mode, setMode] = useState<"search" | "scan" | "manual">(initialMode);
-  const [tab, setTab] = useState<AddTab | null>(null);
+  // El menú «+» monta la hoja ya abierta: `onOpenChange` no se llama y la pestaña pedida solo llega aquí
+  const [tab, setTab] = useState<AddTab | null>(initialTab ?? null);
   const sortedMenus = sortForMeal(menus, meal);
   const sortedRecents = sortRecentsForMeal(recents, meal);
 
@@ -146,7 +147,7 @@ export function AddFoodSheet({ date, menus = [], recents = [], triggerLabel, tri
     setGrams(r.usualG);
     if (r.product) {
       setCustom(null);
-      setPicked({ id: r.product.id, name: r.name, brand: r.brand, barcode: null, servingSizeG: r.product.servingSizeG, kcalPer100g: r.product.kcalPer100g, proteinPer100g: r.product.proteinPer100g, carbsPer100g: r.product.carbsPer100g, fatPer100g: r.product.fatPer100g, nutriScore: r.product.nutriScore });
+      setPicked({ id: r.product.id, name: r.name, brand: r.brand, barcode: null, servingSizeG: r.product.servingSizeG, kcalPer100g: r.product.kcalPer100g, proteinPer100g: r.product.proteinPer100g, carbsPer100g: r.product.carbsPer100g, fatPer100g: r.product.fatPer100g, nutriScore: r.product.nutriScore, allergens: r.product.allergens });
     } else if (r.perGram) {
       setCustom(r);
       setPicked({ id: r.key, name: r.name, brand: null, barcode: null, servingSizeG: null, kcalPer100g: r.perGram.kcal * 100, proteinPer100g: r.perGram.proteinG * 100, carbsPer100g: r.perGram.carbsG * 100, fatPer100g: r.perGram.fatG * 100, nutriScore: null });
