@@ -8,7 +8,7 @@ Parche sin migración, rutas ni variables nuevas; `TERMS_VERSION` sin cambios.
 
 - **Imagen publicada:** la caché de la CI reutilizaba la capa de parches del sistema, así que el servidor descargaba una imagen sin los más recientes. Ahora la fecha forma parte de esa capa, y cada lunes se republica con los parches de la semana.
 - **Imágenes de migraciones y de copias:** se actualizan y se escanean igual que la web. La de migraciones ya no lleva `npm` (solo lanzadores para lo instalado).
-- **Arreglado (v3.14):** la compilación metía el código fuente del proyecto en la imagen de la web.
+- **Arreglado:** la imagen de la web llevaba dentro el código fuente del proyecto. No contenía claves, pero no hacía falta. La compilación termina sin avisos.
 - **CI:** una prueba del calendario fallaba por azar cuando un identificador contenía «99».
 - **Dependencias:** Next 16.5.3 y el resto de menores que proponía Dependabot; llaves de acceso (`@simplewebauthn`) 14.2.0. `npm audit` a 0.
 
