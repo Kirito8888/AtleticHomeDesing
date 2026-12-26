@@ -76,6 +76,20 @@ const alertText = (page) => page.locator("p[role=alert]").first().textContent({ 
   log("registro cerrado (página, enlace y API) y CSP con nonce");
 }
 
+// 1a. v3.14 · Sin JavaScript (o si no ha cargado), entrar nunca pone la contraseña en la URL
+{
+  const ctx = await browser.newContext({ javaScriptEnabled: false, extraHTTPHeaders: { "x-forwarded-for": `198.51.100.${ipSeq++}` } });
+  const page = await ctx.newPage();
+  await page.goto(B + "/login");
+  await page.fill("#email", "nadie@test.dev");
+  await page.fill("#password", "secreto-de-prueba");
+  await page.click("button[type=submit]");
+  await page.waitForLoadState("load");
+  if (/secreto|nadie/.test(page.url())) fail("sin JavaScript, la contraseña viaja en la URL");
+  await ctx.close();
+  log("sin JavaScript la contraseña no acaba en la URL");
+}
+
 // 1b. v1.9 · Con el registro cerrado, solo con invitación (un solo uso), aceptando las condiciones;
 //     una cuenta suspendida no puede entrar y pierde la sesión
 {

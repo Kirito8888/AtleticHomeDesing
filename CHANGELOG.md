@@ -8,6 +8,7 @@ Sin migración ni variables obligatorias; `TERMS_VERSION` sin cambios. **Cambia 
 
 - **Administración → Copias de seguridad:** lista las copias cifradas del servidor y permite descargarlas para guardarlas fuera. Solo administración con segundo factor; cada descarga queda en la actividad y avisa.
 - La pantalla recuerda qué más hace falta para recuperarlo todo: la clave privada de age y `.env.production`.
+- **Seguridad:** si el JavaScript de la página no llegaba a cargar, el formulario de entrada enviaba el email y la contraseña en la URL. Ahora todos los formularios con contraseñas van por POST, con una prueba que lo vigila.
 - El servicio de copias escribe cada fichero con otro nombre hasta que está completo: ya no se puede descargar ni enviar una copia a medias.
 
 ## v3.13.1 — Avisos de alérgenos al repetir y copiar (26/12/2026)
