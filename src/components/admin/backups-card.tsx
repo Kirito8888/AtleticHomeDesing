@@ -12,11 +12,11 @@ function FileLink({ f }: { f: BackupFile }) {
     <a
       href={`/api/admin/backups/${encodeURIComponent(f.name)}`}
       download={f.name}
-      aria-label={`${KIND[f.kind]} ${size(f.bytes)}, descargar la copia del ${when(f)}${f.monthly ? " (mensual)" : ""}`}
       className="inline-flex min-h-11 items-center justify-between gap-2 rounded-md border px-3 font-medium hover:bg-accent"
     >
       <span className="inline-flex items-center gap-2">
         <Download className="size-4 shrink-0" aria-hidden /> {KIND[f.kind]}
+        <span className="sr-only">{` del ${when(f)}${f.monthly ? " (mensual)" : ""}, descargar`}</span>
       </span>
       <span className="text-xs text-muted-foreground tabular-nums">{size(f.bytes)}</span>
     </a>
