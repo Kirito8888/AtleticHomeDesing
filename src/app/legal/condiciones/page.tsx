@@ -16,7 +16,7 @@ export default async function Terms() {
       <p className="text-sm">Versión {TERMS_VERSION}</p>
       <h2>1. Quién eres para Atlenza</h2>
       <p>
-        {AUTHORSHIP_NOTICE}. Atlenza es un programa de David Ornelas Luna. Puedes usar esta instalación porque su administración te ha invitado. Ese permiso es personal: no puedes cederlo, compartir tu cuenta ni dar acceso a otras personas.
+        {AUTHORSHIP_NOTICE}. Atlenza es un programa de David Ornelas Luna. Puedes usar esta instalación porque su administración, o la entrenadora que llevaba tu ficha, te ha invitado. Ese permiso es personal: no puedes cederlo, compartir tu cuenta ni dar acceso a otras personas.
       </p>
       <p>Debes tener 14 años o más; con menos, solo con la autorización de tu madre, padre o tutor (art. 7 LOPDGDD).</p>
       <h2>2. Qué puedes hacer</h2>

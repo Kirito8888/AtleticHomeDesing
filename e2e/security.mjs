@@ -380,6 +380,59 @@ await b.waitForFunction(async () => Boolean(await caches.match("/finance")), nul
   log("permisos del coach por ámbito: recuperación bloqueada, carga permitida, el coach no puede cambiarlos");
 }
 
+// 7c. v3.13 E10 · Con el registro CERRADO, el enlace de una entrenadora crea solo la cuenta de su ficha, una vez y siempre ATHLETE
+{
+  const coachEmail = `ficha${run}@test.dev`;
+  const pw = createUser(coachEmail);
+  adminCli("set-role", coachEmail, "COACH");
+  const coach = await newPage();
+  await login(coach, coachEmail, pw);
+  await coach.waitForURL((u) => !u.pathname.startsWith("/login"));
+  const { id: userId } = await (await coach.request.post(B + "/api/coach/athletes", { data: { alias: "Seg E10", category: "Sub-20", consent: true } })).json();
+  const claim = async () => (await (await coach.request.post(B + `/api/coach/athletes/${userId}/claim`, { data: { days: 1 } })).json()).url.match(/\/reclamar#[A-Za-z0-9_-]{43}$/)[0];
+  const old = await claim();
+  const link = await claim();
+  const bad = async (path, what) => {
+    const p = await newPage();
+    const urls = [];
+    p.on("request", (r) => urls.push(r.url()));
+    await go(p, path);
+    if (!/no es válido/.test(await p.getByTestId("claim-invalid").innerText())) fail(`${what}: el enlace se acepta`);
+    if (urls.some((u) => /[A-Za-z0-9_-]{43}$/.test(new URL(u).search))) fail(`${what}: el token viaja en una URL`);
+  };
+  await bad(`/reclamar#${"A".repeat(43)}`, "enlace inventado");
+  await bad(old, "enlace sustituido por otro");
+  // Un token de invitación para reclamar no abre el registro normal
+  const reg = await newPage();
+  await go(reg, `/register?invite=${link.split("#")[1]}`);
+  await reg.getByText("Invitación no válida").waitFor();
+  const p = await newPage();
+  await go(p, link);
+  await p.getByTestId("claim-form").waitFor();
+  const claimed = `reclamada${run}@test.dev`;
+  await p.fill("#name", "Reclamada");
+  await p.fill("#email", coachEmail); // ocupado: error neutro, sin gastar el enlace
+  await p.fill("#password", "contraseña-larga-1");
+  await p.fill("#birthDate", "2004-04-04");
+  await p.check("input[name=terms]");
+  await p.getByRole("button", { name: "Crear mi cuenta" }).click();
+  const msg = await p.getByTestId("claim-error").innerText();
+  if (/ya existe|ya tiene|registrad/i.test(msg)) fail("el error revela que el email tiene cuenta");
+  await p.fill("#email", claimed);
+  await Promise.all([p.waitForURL(/\/settings\?welcome=1/), p.getByRole("button", { name: "Crear mi cuenta" }).click()]);
+  if (!new RegExp(`${claimed}.*ATHLETE`).test(adminCli("list"))) fail("la cuenta reclamada no es ATHLETE");
+  await bad(link, "enlace gastado");
+  // Fuerza bruta contra el enlace: el cubo por IP corta antes de 31 intentos
+  const brute = await newPage();
+  let cut = false;
+  for (let i = 0; i < 32 && !cut; i++) {
+    await brute.goto(B + `/reclamar?i=${i}#${"B".repeat(43)}`, { waitUntil: "load" });
+    cut = /Demasiados intentos/.test(await brute.getByTestId("claim-invalid").innerText());
+  }
+  if (!cut) fail("sin límite de intentos por IP al abrir enlaces para reclamar");
+  log("reclamar una ficha con el registro cerrado: un uso, sustituido, inventado, email ocupado, rol fijo y límite por IP");
+}
+
 // 7. Exportaciones
 {
   const res = await a.request.get(B + "/api/account/export");

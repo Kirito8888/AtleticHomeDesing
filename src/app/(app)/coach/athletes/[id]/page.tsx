@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { FichaClaim } from "@/components/coach/ficha-claim";
 import { FichaDelivery } from "@/components/coach/ficha-delivery";
 import { FeeForm, FeeList } from "@/components/coach/ficha-fees";
 import { FichaEdit } from "@/components/coach/ficha-edit";
@@ -12,6 +13,7 @@ import { PlanImportSheet } from "@/components/planning/plan-import-sheet";
 import { Button } from "@/components/ui/button";
 import { addDays, toIsoDay, today } from "@/lib/dates";
 import { formatDate, SESSION_TYPE_LABEL } from "@/lib/format";
+import { activeClaim } from "@/lib/managed/claim-service";
 import { incomeDescription } from "@/lib/managed/fees";
 import { listFichaFees } from "@/lib/managed/fees-service";
 import { pageFicha } from "@/lib/managed/page";
@@ -59,7 +61,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
     );
   const now = today();
   const todayIso = toIsoDay(now);
-  const [lastDay, next, recent, comps, planComps, drafts, links, fees] = await Promise.all([
+  const [lastDay, next, recent, comps, planComps, drafts, links, fees, claim] = await Promise.all([
     // un borrador no es un plan activo
     prisma.planDay.aggregate({ where: { userId: id, date: { not: null }, meso: { status: "ACTIVE" } }, _max: { date: true } }),
     prisma.trainingSession.findFirst({ where: { userId: id, status: "PLANNED", date: { gte: now } }, orderBy: { date: "asc" }, select: { date: true, title: true, type: true } }),
@@ -69,6 +71,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
     prisma.planMeso.count({ where: { userId: id, status: "DRAFT" } }),
     listPlanShares(user, id),
     listFichaFees(user, id),
+    activeClaim(user, id),
   ]);
   const pending = recent.filter((s) => s.status === "PLANNED" && s.date <= now);
   const owed = fees.filter((x) => x.status === "PENDING").length;
@@ -170,6 +173,12 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
           <Link href="/coach/cuotas" className="inline-flex min-h-11 items-center text-sm underline underline-offset-2">Resumen del mes</Link>
         </div>
       </details>
+      {!archived || claim ? (
+        <details data-testid="ficha-claim" className="mb-3 rounded-lg border px-3">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Pasar a tener cuenta{claim ? " (enlace activo)" : ""}</summary>
+          <FichaClaim id={id} archived={archived} hasNotes={Boolean(f.notes)} claim={claim ? { expiresAt: claim.expiresAt.toISOString() } : null} />
+        </details>
+      ) : null}
       <details data-testid="ficha-data" className="mb-3 rounded-lg border px-3">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Datos de la ficha</summary>
         <div className="pb-3">

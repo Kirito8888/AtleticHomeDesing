@@ -4,7 +4,7 @@ import { proxyAuth } from "@/auth-proxy";
 import { REPORTING_ENDPOINTS, buildCsp, generateNonce } from "@/lib/security/csp";
 
 /** Accesibles sin sesión. Con sesión, `/login`, `/register` y `/reset` redirigen a «Hoy» desde su layout (`(auth)/layout.tsx`). */
-const PUBLIC_PATHS = ["/login", "/register", "/reset", "/offline", "/legal"];
+const PUBLIC_PATHS = ["/login", "/register", "/reset", "/reclamar", "/offline", "/legal"];
 
 const matches = (pathname: string, list: string[]) => list.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 

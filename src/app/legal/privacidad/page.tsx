@@ -36,12 +36,18 @@ export default async function PrivacyPolicy() {
           Estadística de uso (qué rutas de la app abres): se guarda solo en este servidor para saber qué usas; base: interés legítimo (art. 6.1.f). Está activada por defecto y la desactivas en Ajustes → Uso; también puedes oponerte.
         </li>
         <li>Importaciones (archivos de actividad, Strava, extractos bancarios) y lo que anota tu entrenador/a: proceden de ti o de quien te entrena (art. 14).</li>
+        <li>
+          Si tu entrenador/a llevaba una ficha tuya sin cuenta (con un alias) y la reclamas con su enlace: heredas lo que había, o lo borras todo antes de empezar. Te pedimos la fecha de nacimiento para comprobar la edad mínima. Las notas de la ficha se borran.
+        </li>
         <li>Registro de seguridad (IP y navegador de inicios de sesión y cambios): para proteger tu cuenta. Base: interés legítimo y obligación de seguridad (arts. 6.1.f y 32).</li>
         <li>Notificaciones push: solo si las activas.</li>
       </ul>
       <h2>Con quién se comparten</h2>
       <ul>
         <li>Nadie, salvo lo que tú decidas: tu entrenador/a o tu club (solo lo que marques; «recuperación y lesiones» son datos de salud y no los ven hasta que lo confirmas de forma expresa; «nutrición» —diario de comidas, objetivos e informe, solo lectura— tampoco nace marcada y tiene su propio consentimiento; nunca ciclo, salud de la mujer, composición corporal, peso, biometría propia, ayuno ni finanzas), enlaces temporales que creas (médica, fisio, entrenadora), los menús de comidas que tu profesional te envía (llegan como borrador y no entran en tu plan hasta que los aceptes, enteros o por días; solo con el permiso de nutrición), los alimentos y recetas que compartes (siempre como copia, con quien tienes vínculo o con un enlace de un solo uso que caduca; la otra persona decide si la guarda) y tu contacto de «Entreno sola».</li>
+        <li>
+          Si reclamas una ficha, tu entrenador/a ve tu nombre y tu email, y lo que marques; y conserva, como contabilidad suya, las cuotas que apuntó (alias, concepto, importe, fechas y si están pagadas). Las tienes en tu exportación y se borran si borras tu cuenta.
+        </li>
         <li>
           El proveedor de IA que tú elijas en Ajustes → IA (Google, OpenAI o compatible, Anthropic, o un modelo local de este servidor; si no eliges ninguno y el servidor tiene clave, Google Gemini, salvo que el servidor esté configurado «solo IA local»: entonces nada sale del servidor), solo si activas Atlenza IA: tus apuntes, preguntas y un resumen numérico sin nombre ni salud. Un proveedor externo puede tratarlos fuera del Espacio Económico Europeo según sus propias condiciones y garantías; un modelo local no los saca del servidor. Tu clave de API se guarda cifrada y no se comparte.
         </li>

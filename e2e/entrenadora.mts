@@ -512,6 +512,82 @@ await Promise.all([coa.waitForURL(/\/coach\/athletes$/), coa.getByTestId("ficha-
 if ((await (await coa.goto(B + `/coach/athletes/${fichaId}`))?.status()) !== 404) fail("la ficha borrada sigue abriéndose");
 log("E11: borrar con confirmación escrita");
 
+// 8. E10 · reclamar la ficha: aviso de lo que pierde la entrenadora, enlace de un uso, consentimientos aparte y cuenta con su histórico
+await post(`/api/training/sessions?athleteId=${f2Id}`, { date: "2030-01-07", type: "MIXED", status: "PLANNED", durationSec: 3600, title: "Fuerza heredada E2E" });
+await post(`/api/coach/athletes/${f2Id}/fees`, { concept: "Cuota E10", amount: "30", dueDate: new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" }) });
+sql(`update "ManagedAthlete" set notes = 'NOTA-SECRETA-E2E' where "userId" = '${f2Id}'`);
+await go(coa, `/coach/athletes/${f2Id}`);
+await coa.getByTestId("ficha-claim").locator("summary").click();
+if (!/tienes notas escritas/.test(await coa.getByTestId("ficha-claim").innerText())) fail("no avisa de que las notas se borran");
+await coa.getByRole("button", { name: "Crear enlace para su cuenta" }).click();
+await coa.getByTestId("claim-active").waitFor();
+const claimUrl = new URL(await coa.getByTestId("claim-url").inputValue());
+if (claimUrl.pathname !== "/reclamar" || claimUrl.search || !/^#[A-Za-z0-9_-]{43}$/.test(claimUrl.hash)) fail("el token no va solo en el fragmento");
+const claimPath = claimUrl.pathname + claimUrl.hash;
+await check("ficha con enlace para reclamar");
+if ((await status(oth, `/api/coach/athletes/${f2Id}/claim`, "POST", { days: 7 })) !== 404) fail("otra entrenadora crea un enlace para la ficha");
+await go(oth, claimPath);
+if (!(await oth.getByTestId("claim-signed-in").isVisible())) fail("con sesión abierta no explica que el enlace crea una cuenta nueva");
+const cla = await newPage();
+await go(cla, claimPath);
+await cla.getByTestId("claim-form").waitFor();
+if (cla.url().includes("#")) fail("el token se queda en la barra de direcciones");
+const claimText = await cla.locator("main").innerText();
+if (/Atleta Dos|NOTA-SECRETA/.test(claimText)) fail("la página pública enseña el alias o las notas");
+if (!/1 sesión/.test(await cla.getByTestId("claim-counts").innerText())) fail("no dice lo que hay en la ficha");
+const box = (n: RegExp) => cla.getByRole("checkbox", { name: n });
+for (const [n, on] of [[/^Sesiones/, true], [/^Recuperación/, false], [/^Nutrición/, false], [/^Puede planificar/, false]] as const) if ((await box(n).isChecked()) !== on) fail(`casilla ${n}: se esperaba ${on}`);
+await box(/^Recuperación/).check();
+const checkClaim = async (w: string) => {
+  for (const v of await a11y(cla, w, WCAG22)) fail(v);
+  if (await hScroll(cla)) fail(`${w}: scroll horizontal`);
+  const bad = await smallTargets(cla, "main", { includeInline: false });
+  if (bad.length) fail(`${w}: objetivos < 44 px: ${bad.join(", ")}`);
+  if ((await filledActions(cla)) > 1) fail(`${w}: más de una acción rellena`);
+};
+for (const scheme of ["light", "dark"] as const) {
+  await cla.emulateMedia({ colorScheme: scheme });
+  await checkClaim(`reclamar (${scheme})`);
+}
+await cla.emulateMedia({ colorScheme: "light" });
+await cla.evaluate(() => document.documentElement.classList.add("hc"));
+await checkClaim("reclamar (hc)");
+await cla.evaluate(() => document.documentElement.classList.remove("hc"));
+if (process.env.SHOTS_DIR) await cla.screenshot({ path: `${process.env.SHOTS_DIR}/reclamar.png`, fullPage: true });
+await cla.getByRole("radio", { name: /^Borrarlo todo/ }).check();
+if (!(await cla.getByRole("button", { name: "Borrar el histórico y crear mi cuenta" }).isVisible())) fail("el botón no dice que borra el histórico");
+await cla.getByRole("radio", { name: /^Quedármelo/ }).check();
+await cla.fill("#name", "Persona Dos");
+await cla.fill("#email", mail("dos"));
+await cla.fill("#password", "contraseña-larga-1");
+await cla.fill("#birthDate", `${new Date().getFullYear() - 12}-01-01`);
+await box(/^Acepto las/).check();
+const create = cla.getByRole("button", { name: "Crear mi cuenta" });
+await create.click();
+await cla.waitForTimeout(500);
+if (sql(`select count(*) from "User" where email = '${mail("dos")}'`) !== "0") fail("crea la cuenta sin el consentimiento aparte de recuperación");
+await cla.getByTestId("recoveryConsent").check();
+await create.click();
+await cla.getByTestId("claim-error").getByText(/14 años/).waitFor();
+if ((await cla.inputValue("#email")) !== mail("dos")) fail("el error vacía el formulario");
+await cla.fill("#birthDate", "2005-05-05");
+await Promise.all([cla.waitForURL(/\/settings\?welcome=1/), create.click()]);
+if (sql(`select count(*) from "User" where id = '${f2Id}' and "managedById" is null and email = '${mail("dos")}'`) !== "1") fail("la ficha no ha pasado a ser la cuenta");
+if (!/Fuerza heredada E2E/.test((await text(cla, "/api/account/export")).body)) fail("la atleta no hereda su histórico");
+if (/NOTA-SECRETA/.test((await text(cla, "/api/account/export")).body)) fail("la atleta recibe las notas de la ficha");
+if ((await status(coa, `/api/recovery?athleteId=${f2Id}`)) !== 200) fail("con consentimiento, la entrenadora no ve la recuperación");
+if ((await status(coa, `/api/coach/athletes/${f2Id}/nutrition`)) !== 403) fail("sin marcarla, la entrenadora ve la nutrición");
+if ((await (await coa.goto(B + `/coach/athletes/${f2Id}`))?.status()) !== 404) fail("la ficha reclamada sigue abriéndose como ficha");
+await go(coa, "/coach/athletes");
+if (!/Persona Dos/.test(await coa.locator("main").innerText())) fail("la atleta con cuenta no sale en la cartera");
+await go(coa, "/coach/cuotas");
+if (!/Atleta Dos/.test(await coa.locator("main").innerText())) fail("la entrenadora pierde la cuota de la ficha reclamada");
+const used = await newPage();
+await go(used, claimPath);
+await used.getByTestId("claim-invalid").waitFor();
+for (const v of await a11y(used, "enlace gastado", WCAG22)) fail(v);
+log("E10: enlace de un uso, edad mínima, salud con consentimiento aparte, histórico heredado y cuotas conservadas");
+
 await browser.close();
 if (errors.length) {
   console.error("✘ errores:\n" + errors.join("\n"));

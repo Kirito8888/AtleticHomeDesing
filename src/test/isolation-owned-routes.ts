@@ -7,6 +7,8 @@ export const OWNED_ROUTES = [
   "ai/study/threads/[id]",
   // v3.11 E11 · fichas sin cuenta: la dueña es su entrenadora
   "coach/athletes/[id]/export",
+  // v3.13 E10 · invitación para reclamar la ficha
+  "coach/athletes/[id]/claim",
   "coach/athletes/[id]/plan-links",
   "coach/athletes/[id]/plan-links/[linkId]",
   "coach/athletes/[id]/plan/pdf",

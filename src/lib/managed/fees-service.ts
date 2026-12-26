@@ -24,10 +24,14 @@ async function feeFicha(coach: Coach, fichaId: string) {
   return f;
 }
 async function ownFee(coach: Coach, fichaId: string, feeId: string) {
-  const f = await feeFicha(coach, fichaId);
-  const fee = await prisma.managedFee.findFirst({ where: { id: feeId, userId: fichaId, coachId: coach.id } });
+  const fee = await prisma.managedFee.findFirst({ where: { id: feeId, userId: fichaId, coachId: coach.id }, include: { user: { select: { processingRestrictedAt: true } } } });
   if (!fee) throw new ApiError(404, "Cuota no encontrada");
-  return { f, fee };
+  // v3.13 E10 · La atleta reclamó su ficha: el apunte sigue siendo de la entrenadora (cobrar, pasar a Finanzas o borrar)
+  if (fee.claimedAlias !== null) {
+    if (fee.user.processingRestrictedAt) throw new ApiError(403, "La atleta ha limitado el tratamiento de sus datos (art. 18)");
+    return { alias: fee.claimedAlias, fee };
+  }
+  return { alias: (await feeFicha(coach, fichaId)).alias, fee };
 }
 
 type Row = { id: string; userId: string; concept: string; amountCents: number; dueDate: Date; status: "PENDING" | "PAID"; paidAt: Date | null };
@@ -71,9 +75,9 @@ const hasIncome = async (coachId: string, feeId: string) => (await prisma.financ
  * por cuota (huella única). **El movimiento no lleva el alias ni el id de la ficha**: sobrevive a su borrado (art. 17).
  */
 export async function acceptFeeIncome(coach: Coach, fichaId: string, feeId: string, input: z.infer<typeof feeIncomeSchema>) {
-  const { f, fee } = await ownFee(coach, fichaId, feeId);
+  const { alias, fee } = await ownFee(coach, fichaId, feeId);
   if (fee.status !== "PAID") throw new ApiError(409, "Márcala antes como pagada");
-  if (mentionsAlias(input.description, f.alias)) throw new ApiError(400, "Quita el alias de la descripción: el ingreso se queda en tus finanzas aunque borres la ficha");
+  if (mentionsAlias(input.description, alias)) throw new ApiError(400, "Quita el alias de la descripción: el ingreso se queda en tus finanzas aunque borres la ficha");
   const account = await prisma.financialAccount.findFirst({ where: { id: input.accountId, userId: coach.id }, select: { type: true } });
   if (account && account.type !== "ASSET" && account.type !== "LIABILITY") throw new ApiError(400, "Elige la cuenta donde entró el dinero");
   if (await hasIncome(coach.id, feeId)) throw new ApiError(409, "Esta cuota ya está en Finanzas");
@@ -101,7 +105,7 @@ export async function feesMonth(coach: Coach, month: string) {
     }),
     prisma.managedFee.findMany({ where: { coachId: coach.id, user: { processingRestrictedAt: { not: null } } }, distinct: ["userId"], select: { userId: true } }),
   ]);
-  const alias = new Map(rows.map((r) => [r.id, r.user.managedProfile?.alias ?? "Ficha"]));
+  const alias = new Map(rows.map((r) => [r.id, r.claimedAlias ?? r.user.managedProfile?.alias ?? "Ficha"]));
   const fees = (await shape(coach.id, rows)).map((f) => ({ ...f, alias: alias.get(f.id)!, draft: incomeDescription(f.concept, alias.get(f.id)!) }));
   return { ...monthSummary(fees, month), restricted: restricted.length };
 }
