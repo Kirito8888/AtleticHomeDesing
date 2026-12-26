@@ -1,0 +1,8 @@
+#!/bin/sh
+# Sustituye a npx en la imagen de migraciones: solo ejecuta lo que ya está en node_modules/.bin (nunca descarga nada).
+set -e
+while [ "$1" = "--yes" ] || [ "$1" = "-y" ] || [ "$1" = "--no-install" ]; do shift; done
+bin=/app/node_modules/.bin/$1
+[ -x "$bin" ] || { echo "npx: «$1» no está instalado en esta imagen" >&2; exit 127; }
+shift
+exec "$bin" "$@"

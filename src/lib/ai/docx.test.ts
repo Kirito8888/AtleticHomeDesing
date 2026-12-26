@@ -60,7 +60,7 @@ describe("validación y topes", () => {
     expect(await code(() => inspectDocx(Buffer.from(zipSync({ "a.txt": strToU8("x") }))))).toBe("invalid");
     expect(await code(extractDocxPages(ok.subarray(0, ok.length - 30)))).toBe("invalid");
   });
-  it("una parte que declara más del tope se rechaza sin descomprimir", async () => {
+  it("una parte que miente sobre su tamaño (imposible para lo que ocupa) se rechaza sin descomprimir", async () => {
     const big = Buffer.from(zipSync({ "word/document.xml": strToU8("x") }));
     // Falsea el tamaño original declarado (cabecera local y directorio central) a ~100 MB.
     const declared = Buffer.alloc(4);
@@ -70,8 +70,9 @@ describe("validación y topes", () => {
       if (sig === 0x04034b50) declared.copy(big, i + 22);
       if (sig === 0x02014b50) declared.copy(big, i + 24);
     }
-    expect(await code(() => inspectDocx(big))).toBe("too_big");
-    expect(await code(extractDocxPages(big))).toBe("too_big");
+    // fflate ≥ 0.8.4 ya lo da por dañado antes de llegar al filtro; el tope propio lo prueba la bomba real de abajo
+    expect(await code(() => inspectDocx(big))).toBe("invalid");
+    expect(await code(extractDocxPages(big))).toBe("invalid");
   });
   it("una «bomba» real (muy comprimible, > tope por entrada) se corta", async () => {
     const bomb = Buffer.from(zipSync({ "word/document.xml": new Uint8Array(17 * 1024 * 1024) }, { level: 9 }));

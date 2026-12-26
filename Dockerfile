@@ -2,6 +2,9 @@
 # LifeOS — imagen multi-stage (Next.js standalone + Prisma 7)
 
 ARG NODE_VERSION=22-bookworm-slim
+# v3.15.1 · Día de la compilación (AAAA-MM-DD). Va dentro de la capa de parches del sistema: sin él, la caché de la CI reutilizaba
+# durante semanas la capa de `apt-get upgrade` y la imagen publicada salía sin los parches nuevos.
+ARG PATCH_DAY=""
 
 # ---------- deps: instala dependencias exactas del lockfile ----------
 FROM node:${NODE_VERSION} AS deps
@@ -25,6 +28,11 @@ RUN npx prisma generate && npm run build
 # Usada por el servicio `migrate` (perfil "tools") del docker-compose.
 FROM deps AS migrate
 WORKDIR /app
+ARG PATCH_DAY
+# Parches del sistema, y fuera npm: esta imagen no instala nada, solo lanza lo ya instalado (deploy/migrate).
+RUN echo "parches: ${PATCH_DAY:-sin fecha}" && apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg /root/.npm
+COPY --chmod=755 deploy/migrate/npm deploy/migrate/npx /usr/local/bin/
 # Para `npm run user` (prisma/scripts/user-admin.ts): mismo hash que la app.
 COPY src/lib/auth/scrypt.ts src/lib/auth/constants.ts ./src/lib/auth/
 # v1.9: invitaciones (`npm run user -- invite`) con el mismo formato de token que la app
@@ -47,7 +55,8 @@ ENV NODE_ENV=production \
 # `node server.js`): menos tamaño y menos componentes con fallos conocidos.
 # v2.5: Chromium para el manual práctico en PDF (Playwright, sin descargas en ejecución).
 # v1.10: OCR en el propio servidor (Tesseract en español e inglés y pdftoppm para PDF escaneados).
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl ca-certificates \
+ARG PATCH_DAY
+RUN echo "parches: ${PATCH_DAY:-sin fecha}" && apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl ca-certificates \
     tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng poppler-utils \
     chromium fonts-dejavu-core \
   && rm -rf /var/lib/apt/lists/* \

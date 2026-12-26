@@ -46,7 +46,9 @@ describe.skipIf(!HAS_DB)("calendario .ics (BD real)", () => {
     expect(ics).toContain("SUMMARY:Club ICS · Salida larga");
     expect(ics).toContain("LOCATION:Parque");
     expect(ics).toContain(`X-WR-CALDESC:${AUTHORSHIP_NOTICE.replace(/,/g, "\\,")}`);
-    expect(ics).not.toMatch(/Descartado|De otro club|99|€/);
+    // Solo el contenido: los UID y las horas son aleatorios y podían contener «99» por azar
+    const content = ics.replace(/^(UID|DTSTAMP|DTSTART|DTEND)[:;].*$/gm, "");
+    expect(content).not.toMatch(/Descartado|De otro club|99|€/);
     await prisma.organization.deleteMany({ where: { id: { in: [org.id, other.id] } } });
   });
 

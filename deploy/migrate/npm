@@ -1,0 +1,10 @@
+#!/bin/sh
+# Sustituye a npm en la imagen de migraciones: solo lanza los scripts de package.json, con las dependencias ya instaladas.
+# El npm completo traía decenas de fallos conocidos (tar, pacote…) que aquí no hacen falta: esta imagen nunca instala nada.
+set -e
+case "$1" in run|run-script) shift ;; *) echo "npm: en esta imagen solo existe «npm run <script>»" >&2; exit 1 ;; esac
+while [ "$1" = "-s" ] || [ "$1" = "--silent" ]; do shift; done
+[ -n "$1" ] || { echo "npm run: falta el nombre del script" >&2; exit 1; }
+script=$1; shift
+[ "$1" = "--" ] && shift
+exec node --run "$script" -- "$@"

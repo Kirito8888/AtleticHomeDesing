@@ -342,8 +342,19 @@ jobs:
         run: |
           # Imagen de Trivy fijada por versión (sin acciones de terceros en la cadena de suministro).
           # Falla con fallos ALTOS o CRÍTICOS que ya tienen arreglo publicado.
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.74.0 image \
-            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress lifeos-web:latest
+          # v3.15.1 · las tres imágenes propias (antes solo la web): migraciones y copias también llevan sistema y paquetes.
+          docker compose --env-file .env.production --profile backup build backup
+          images="lifeos-web:latest lifeos-migrate:latest $(docker compose --env-file .env.production --profile backup config --images | grep backup)"
+          trivy() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:0.74.0 image --scanners vuln --no-progress "$@"; }
+          fail=0
+          for img in $images; do
+            echo "::group::$img · todo lo conocido (informativo: lo que no tiene arreglo publicado no se puede corregir aquí)"
+            trivy --quiet --format json "$img" | jq -r '[.Results[]?.Vulnerabilities[]? | {s: .Severity, f: ((.FixedVersion // "") != "")}] | group_by([.s, .f]) | map("\(.[0].s) \(if .[0].f then "con arreglo" else "sin arreglo" end): \(length)") | .[]'
+            trivy --quiet --ignore-unfixed "$img" | tail -60
+            echo "::endgroup::"
+            trivy --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img" || fail=1
+          done
+          test "$fail" = 0
           npm sbom --package-lock-only --sbom-format cyclonedx --omit dev > sbom.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

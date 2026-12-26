@@ -6,7 +6,7 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
   type AuthenticationResponseJSON,
-  type AuthenticatorTransportFuture,
+  type AuthenticatorTransport,
   type RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import { z } from "zod";
@@ -64,7 +64,7 @@ export async function registrationOptions(userId: string, requestOrigin?: string
     userDisplayName: user.name ?? user.email,
     userID: new TextEncoder().encode(userId),
     attestationType: "none", // no pedimos datos del fabricante
-    excludeCredentials: existing.map((c) => ({ id: c.credentialId, transports: c.transports as AuthenticatorTransportFuture[] })),
+    excludeCredentials: existing.map((c) => ({ id: c.credentialId, transports: c.transports as AuthenticatorTransport[] })),
     authenticatorSelection: { residentKey: "required", userVerification: "required" },
   });
   const { id } = await saveChallenge("REGISTER", options.challenge, userId);
@@ -116,7 +116,7 @@ export async function reauthOptions(userId: string, requestOrigin?: string) {
   const options = await generateAuthenticationOptions({
     rpID,
     userVerification: "required",
-    allowCredentials: keys.map((k) => ({ id: k.credentialId, transports: k.transports as AuthenticatorTransportFuture[] })),
+    allowCredentials: keys.map((k) => ({ id: k.credentialId, transports: k.transports as AuthenticatorTransport[] })),
   });
   const { id } = await saveChallenge("LOGIN", options.challenge, userId);
   return { challengeId: id, options };
@@ -138,7 +138,7 @@ export async function verifyLogin(challengeId: string, response: AuthenticationR
     expectedOrigin: origin,
     expectedRPID: rpID,
     requireUserVerification: true,
-    credential: { id: pk.credentialId, publicKey: new Uint8Array(pk.publicKey), counter: pk.counter, transports: pk.transports as AuthenticatorTransportFuture[] },
+    credential: { id: pk.credentialId, publicKey: new Uint8Array(pk.publicKey), counter: pk.counter, transports: pk.transports as AuthenticatorTransport[] },
   }).catch(() => null);
   if (!v?.verified) return null;
   await prisma.passkey.update({ where: { id: pk.id }, data: { counter: v.authenticationInfo.newCounter, lastUsedAt: new Date(), backedUp: v.authenticationInfo.credentialBackedUp } });
