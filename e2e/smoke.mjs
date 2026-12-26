@@ -5,6 +5,7 @@
 import { mkdirSync } from "node:fs";
 import { buildFit } from "./fit-builder.mjs";
 import { chromium } from "playwright-core";
+import { giveHealthConsent } from "./health-consent.mjs";
 
 const out = process.env.SHOTS_DIR ?? "e2e/screenshots";
 mkdirSync(out, { recursive: true });
@@ -29,6 +30,7 @@ await page.fill("#email", email);
 await page.fill("#password", "contraseña-segura-1");
 await page.check("input[name=terms]");
 await Promise.all([page.waitForURL(/\/settings\?welcome=1/), page.click("button[type=submit]")]);
+await giveHealthConsent(page, B);
 log("registro → ajustes con bienvenida");
 
 // 2. Perfil y umbrales

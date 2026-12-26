@@ -71,7 +71,7 @@ export function ClaimForm({ texts }: { texts: { recoveryConsent: string; nutriti
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={submit} className="grid gap-6 text-sm">
+        <form method="post" onSubmit={submit} className="grid gap-6 text-sm">
           <fieldset className="grid gap-1">
             <legend className="mb-1 text-base font-semibold">1. Lo que ya hay sobre ti</legend>
             <p data-testid="claim-counts" className="text-muted-foreground">

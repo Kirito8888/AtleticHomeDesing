@@ -3,7 +3,6 @@ import "server-only";
 import { ApiError } from "@/lib/api";
 import { addDays, dateOnly, toIsoDay, today } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
-import { ensureHealthConsent } from "@/lib/privacy/service";
 import { openJson, sealJson } from "@/lib/security/data-key";
 
 import {
@@ -53,7 +52,6 @@ export async function listBiomarkers(userId: string, from?: string, to?: string)
 
 export async function createBiomarker(userId: string, input: unknown) {
   const i: BiomarkerDefInput = biomarkerDefSchema.parse(input);
-  await ensureHealthConsent(userId);
   if ((await prisma.biomarkerDef.count({ where: { userId } })) >= MAX_BIOMARKERS) throw new ApiError(409, `Máximo ${MAX_BIOMARKERS} marcadores`);
   return prisma.biomarkerDef.create({ data: { userId, data: sealJson({ ...i, archived: false } satisfies StoredDef) }, select: { id: true } });
 }
@@ -80,7 +78,6 @@ export async function setBiomarkerEntry(userId: string, defId: string, dateRaw: 
   if (dateRaw > toIsoDay(today())) throw new ApiError(400, "No se anota en el futuro");
   const value = parseBiomarkerValue(def.kind, valueRaw);
   if (value === null) throw new ApiError(400, def.kind === "scale" ? "La escala es un entero de 0 a 10" : def.kind === "bool" ? "Sí o no" : "Número no válido");
-  await ensureHealthConsent(userId);
   const data = sealJson({ value });
   await prisma.biomarkerEntry.upsert({ where: { defId_date: { defId, date } }, create: { userId, defId, date, data }, update: { data } });
   return { ok: true };

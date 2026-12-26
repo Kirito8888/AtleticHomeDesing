@@ -8,6 +8,7 @@ import { zipSync } from "fflate";
 import { chromium } from "playwright-core";
 
 import { mesoPdf } from "../src/test/plan-fixtures";
+import { giveHealthConsent } from "./health-consent.mjs";
 
 const out = process.env.SHOTS_DIR ?? "e2e/screenshots";
 mkdirSync(out, { recursive: true });
@@ -48,6 +49,7 @@ await page.fill("#email", EMAIL);
 await page.fill("#password", "contraseña-segura-1");
 await page.check("input[name=terms]");
 await Promise.all([page.waitForURL(/\/settings\?welcome=1/), page.click("button[type=submit]")]);
+await giveHealthConsent(page, B);
 await page.selectOption("#p-sex", "FEMALE");
 await page.getByRole("button", { name: "Guardar perfil" }).click();
 await toast(/Perfil guardado/);

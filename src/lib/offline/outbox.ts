@@ -2,6 +2,7 @@
 
 import { type Draft, type OutboxItem, type OutboxMethod, outcome, outboxId, partitionByOwner, usableDraft, withClientKey } from "@/lib/offline/outbox-core";
 import { purgePrivateCaches } from "@/lib/offline/private-cache";
+import { askHealthConsent, wantsHealthConsent } from "@/lib/privacy/health-consent-client";
 
 /**
  * Bandeja de salida sin conexión (v1.6): sesiones registradas en la pista sin cobertura.
@@ -86,6 +87,9 @@ export function flush(): Promise<{ sent: number; rejected: Array<{ label: string
   return flushing;
 }
 
+/** En esta pestaña ya se ha preguntado: no se insiste en cada reintento. */
+let consentAsked = false;
+
 async function doFlush() {
   if (!currentOwner) return { sent: 0, rejected: [] }; // sin saber quién es, no se envía ni se borra nada
   const { send, drop } = partitionByOwner(await all(), currentOwner);
@@ -100,6 +104,14 @@ async function doFlush() {
       break; // sigue sin red
     }
     if (res.status === 401) void purgePrivateCaches(); // V3-S06
+    // v3.15 · falta el consentimiento de salud: lo anotado no se tira; se pide una vez y se envía si lo da
+    if (res.status === 403 && wantsHealthConsent(403, await res.clone().json().catch(() => null))) {
+      if (!consentAsked) {
+        consentAsked = true;
+        void askHealthConsent().then((ok) => ok && void flush().then(changed));
+      }
+      continue;
+    }
     const o = outcome(res.status);
     if (o === "retry") break; // sesión caducada, límite o servidor: reintentar luego
     if (o === "done") sent++;
@@ -166,7 +178,9 @@ export async function sendOrQueue(url: string, body: unknown, label: string, met
   const key = opts.idempotent ? crypto.randomUUID() : null;
   const payload = key ? withClientKey(body, key) : body;
   try {
-    const res = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+    const post = () => fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+    let res = await post();
+    if (res.status === 403 && wantsHealthConsent(403, await res.clone().json().catch(() => null)) && (await askHealthConsent())) res = await post();
     if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Error ${res.status}`);
     return "sent";
   } catch (e) {

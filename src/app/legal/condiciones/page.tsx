@@ -18,7 +18,7 @@ export default async function Terms() {
       <p>
         {AUTHORSHIP_NOTICE}. Atlenza es un programa de David Ornelas Luna. Puedes usar esta instalación porque su administración, o la entrenadora que llevaba tu ficha, te ha invitado. Ese permiso es personal: no puedes cederlo, compartir tu cuenta ni dar acceso a otras personas.
       </p>
-      <p>Debes tener 14 años o más; con menos, solo con la autorización de tu madre, padre o tutor (art. 7 LOPDGDD).</p>
+      <p>Debes tener 14 años o más (art. 7 LOPDGDD). Con menos no puedes usar Atlenza, tampoco con autorización: la app no tiene forma de recogerla. Si eres menor de 18, cualquier pago o contrato con quien te entrena lo tiene que hacer tu madre, padre o tutor.</p>
       <h2>2. Qué puedes hacer</h2>
       <p>Usar la app para registrar y consultar tus propios datos (entrenamiento, recuperación, nutrición, finanzas y estudio), y descargarlos o borrarlos cuando quieras desde Ajustes.</p>
       <h2>3. Qué no puedes hacer</h2>

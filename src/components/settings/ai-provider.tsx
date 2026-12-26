@@ -114,6 +114,7 @@ export function AiProviderSettings({
         )}
       </p>
       <form
+        method="post"
         className="grid gap-3"
         onSubmit={(e) => {
           e.preventDefault();

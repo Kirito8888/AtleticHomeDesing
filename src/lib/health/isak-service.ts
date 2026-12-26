@@ -4,7 +4,6 @@ import { cache } from "react";
 import { ApiError } from "@/lib/api";
 import { dateOnly, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
-import { ensureHealthConsent } from "@/lib/privacy/service";
 import { openJson, sealJson } from "@/lib/security/data-key";
 
 import { computeIsak, type IsakInput, isakInputSchema, type IsakResult, parseIsakFile } from "./isak";
@@ -36,7 +35,6 @@ export function previewBodyComposition(input: unknown): IsakResult {
 /** Guarda recalculando en el servidor: el resultado que mande el cliente no se usa. */
 export async function saveBodyComposition(userId: string, input: unknown, source: "manual" | "import" = "manual") {
   const i = isakInputSchema.parse(input);
-  await ensureHealthConsent(userId);
   const data = sealJson({ input: i, result: computeIsak(i), source } satisfies Stored);
   return prisma.bodyComposition.create({ data: { userId, date: dateOnly(i.date), data }, select: { id: true } });
 }
@@ -53,7 +51,6 @@ export async function importBodyComposition(userId: string, text: string, kind: 
   const preview = rows.map((r) => ({ line: r.line, errors: r.errors, date: r.input?.date, result: r.input ? computeIsak(r.input) : undefined }));
   if (!commit) return { total: rows.length, valid: valid.length, rows: preview.slice(0, 50), imported: 0 };
   if (!valid.length) throw new ApiError(400, "No hay filas válidas que importar");
-  await ensureHealthConsent(userId);
   const data = valid.map((r) => ({ userId, date: dateOnly(r.input!.date), data: sealJson({ input: r.input!, result: computeIsak(r.input!), source: "import" } satisfies Stored) }));
   await prisma.bodyComposition.createMany({ data });
   return { total: rows.length, valid: valid.length, rows: preview.slice(0, 50), imported: valid.length };

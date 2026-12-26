@@ -2,6 +2,26 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.15.0 — Consentimiento de salud y textos legales (27/12/2026)
+
+Sin migración ni variables nuevas. **`TERMS_VERSION` sube a `2026-12-27`.** Guía: `docs/migracion-v3-14-a-v3-15.md`.
+
+- **Consentimiento de salud de verdad:** se pide aparte, con el texto completo y una casilla sin marcar, antes de guardar el primer dato. Sin él el servidor no guarda recuperación, lesiones, dolor, ciclo, medidas, alergias ni lo que llega de Apple Salud. Antes la app lo anotaba sola, y en Recuperación ni eso.
+- **Retirarlo borra** toda la salud guardada (Ajustes → Privacidad y derechos). Entrenos y comidas se quedan.
+- Lo anotado sin red no se pierde si falta el consentimiento: espera a que decidas.
+- **Hoja informativa para atletas sin cuenta** (`/legal/fichas`), enlazada al crear la ficha.
+- **Política y condiciones:** 14 años sin excepciones; se nombran Telegram, los servicios de notificaciones, la segunda cookie técnica, las copias externas y las notas privadas de profesional.
+- Registro de actividades y evaluación de impacto puestos al día, con los huecos que solo puede rellenar quien administra.
+
+## v3.14.0 — Copias de seguridad desde el panel (26/12/2026)
+
+Sin migración ni variables obligatorias; `TERMS_VERSION` sin cambios. **Cambia `docker-compose.yml`** (la web monta la carpeta de copias en solo lectura). Guía: `docs/migracion-v3-13-a-v3-14.md`.
+
+- **Administración → Copias de seguridad:** lista las copias cifradas del servidor y permite descargarlas para guardarlas fuera. Solo administración con segundo factor; cada descarga queda en la actividad y avisa.
+- La pantalla recuerda qué más hace falta para recuperarlo todo: la clave privada de age y `.env.production`.
+- **Seguridad:** si el JavaScript de la página no llegaba a cargar, el formulario de entrada enviaba el email y la contraseña en la URL. Ahora todos los formularios con contraseñas van por POST, con una prueba que lo vigila.
+- El servicio de copias escribe cada fichero con otro nombre hasta que está completo: ya no se puede descargar ni enviar una copia a medias.
+
 ## v3.13.1 — Avisos de alérgenos al repetir y copiar (26/12/2026)
 
 Parche sin migración, rutas ni variables nuevas; `TERMS_VERSION` sin cambios.

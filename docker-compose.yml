@@ -83,6 +83,8 @@ services:
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
     volumes:
       - uploads:/app/uploads
+      # v3.14: copias cifradas (age), solo lectura, para descargarlas desde Administración
+      - ${BACKUP_DIR:-./backups}:/backups:ro
     depends_on:
       db:
         condition: service_healthy

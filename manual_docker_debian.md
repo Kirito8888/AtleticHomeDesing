@@ -834,6 +834,8 @@ ls -lh backups/
 
 Si una copia falla, el log dice `[backup] FALLO` y el motivo. Sube `./backups/` a otro sitio (están cifradas: cualquier nube vale).
 
+**Desde la app (v3.14):** *Administración → Copias de seguridad* deja descargar los dos ficheros de cada fecha para subirlos tú a tu nube. Guarda aparte, y nunca junto a las copias, tu clave privada de age y `.env.production`: sin sus claves los datos de salud cifrados no se recuperan. Si se te olvida hacerlo a mano, usa `BACKUP_REMOTE`, que es automático.
+
 #### Manuales (o con cron, si no usas el servicio)
 
 En el servidor:

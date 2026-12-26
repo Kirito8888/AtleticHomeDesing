@@ -6,7 +6,6 @@ import { dateOnly, toIsoDay } from "@/lib/dates";
 import { EXT, readSealed, removeSealed, sniffFile, writeSealed } from "@/lib/files/sealed-files";
 import { log } from "@/lib/log";
 import { prisma } from "@/lib/prisma";
-import { ensureHealthConsent } from "@/lib/privacy/service";
 import { readPrefs } from "@/lib/rules/prefs";
 import { dataKeyConfigured, openJson, sealJson } from "@/lib/security/data-key";
 
@@ -62,7 +61,6 @@ export async function listMeasures(userId: string, take?: number): Promise<Measu
 export async function createMeasure(userId: string, input: unknown) {
   const m = bodyMeasureSchema.parse(input);
   requireKey();
-  await ensureHealthConsent(userId);
   return prisma.bodyMeasure.create({ data: { userId, date: dateOnly(m.date), sealed: sealJson({ girths: m.girths, skinfolds: m.skinfolds } satisfies Stored) }, select: { id: true } });
 }
 
@@ -111,7 +109,6 @@ export async function addProgressPhoto(userId: string, buf: Buffer, day: string)
   if (buf.length > lim.maxBytes) throw new ApiError(413, `La foto ocupa demasiado (máx. ${lim.maxMb} MB, en Ajustes)`);
   const mime = sniffFile(buf);
   if (!mime || !mime.startsWith("image/")) throw new ApiError(415, "Solo fotos JPEG, PNG o WebP");
-  await ensureHealthConsent(userId);
   const sunday = sundayOf(day);
   const photo = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`select pg_advisory_xact_lock(hashtext(${`progress-photo:${userId}:${sunday}`}))`;

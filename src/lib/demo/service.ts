@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api";
 import { generatePassword, hashPassword } from "@/lib/auth/scrypt";
 import { addDays, dateOnly, today, toIsoDay } from "@/lib/dates";
 import { saveWomenSettings } from "@/lib/health/women-service";
+import { CONSENT_TEXT } from "@/lib/privacy/service";
 import { prisma } from "@/lib/prisma";
 import { createRoutine } from "@/lib/routine/service";
 import { dataKeyConfigured } from "@/lib/security/data-key";
@@ -36,6 +37,8 @@ export async function createDemoAccount(audience: Audience) {
       name: spec.name,
       passwordHash: await hashPassword(password),
       demoAudience: audience,
+      // Datos inventados: no hay persona que consienta, pero sin esto la demo no podría anotar nada de salud
+      consents: { create: { purpose: "HEALTH", version: CONSENT_TEXT.HEALTH.version, granted: true } },
       demoExpiresAt: addDays(new Date(), DEMO_DAYS),
       athleteProfile: { create: { sex: spec.sex, birthDate: dateOnly(`${Number(day.slice(0, 4)) - spec.age}-06-15`), disciplines: audience === "THROWER" ? ["THROWS"] : audience === "RUNNER" ? ["LONG_DISTANCE"] : [] } },
     },

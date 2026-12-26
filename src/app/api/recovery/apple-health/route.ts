@@ -3,6 +3,7 @@ import { recordDelivery, recordFailure } from "@/lib/apple-fitness/delivery-serv
 import { userForAppleToken } from "@/lib/apple-fitness/token-service";
 import { staffGate } from "@/lib/auth/staff-gate";
 import { ingestSeries } from "@/lib/health/series-service";
+import { assertHealthConsent } from "@/lib/privacy/health-consent";
 import { clientIp } from "@/lib/rate-limit";
 import { healthPayloadSchema } from "@/lib/recovery/health-sync";
 import { ingestHealthDays } from "@/lib/recovery/health-sync-service";
@@ -28,6 +29,7 @@ export const POST = route(async (req) => {
       await recordDelivery(user.id, "HEALTH", "test", 200, { counts: { days: days.length, series: nSeries, glucoseSamples: days.reduce((a, d) => a + (d.glucose?.length ?? 0), 0) } });
       return { dryRun: true, days };
     }
+    await assertHealthConsent(user.id); // v3.15
     const result = await ingestHealthDays(user.id, days);
     const ser = await ingestSeries(user.id, days);
     await recordDelivery(user.id, "HEALTH", "last", 200, { counts: { days: result.days, saved: result.saved, unchanged: result.unchanged, conflicts: result.conflicts, series: ser.series, glucoseSamples: ser.glucoseSamples } });

@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
+import { HEALTH_CONSENT_VERSION } from "@/lib/auth/constants";
 import { prisma } from "@/lib/prisma";
 import { recordEvent, type AuditContext } from "@/lib/security/audit";
 
@@ -18,9 +19,9 @@ export const CONSENT_TEXT = {
     text: "Envío al proveedor de IA que configures en Ajustes → IA (Google, OpenAI o compatible, Anthropic o un modelo local de este servidor; si no configuras ninguno y el servidor tiene clave, Google Gemini) de tus apuntes, un resumen numérico de tus entrenos sin nombre ni datos de salud y tus preguntas, para responderte. Los proveedores externos pueden tratarlos fuera del Espacio Económico Europeo según sus propias condiciones; un modelo local no saca nada del servidor. Al cambiar de proveedor se vuelve a pedir este consentimiento. Puedes retirarlo cuando quieras; no afecta a lo ya enviado.",
   },
   HEALTH: {
-    version: "2026-10",
-    label: "Datos de salud (ciclo, salud de la mujer)",
-    text: "Guardar datos de salud (categoría especial, art. 9 RGPD) cifrados en este servidor para darte avisos y patrones. Nunca van a la IA ni los ve tu entrenador/a. Puedes borrarlos cuando quieras.",
+    version: HEALTH_CONSENT_VERSION,
+    label: "Datos de salud",
+    text: "Guardar en este servidor los datos de salud que anotes o importes: recuperación (sueño, variabilidad y frecuencia cardiaca, peso y lo que llegue de Apple Salud, glucosa incluida), lesiones y molestias, control de la mañana y dolor, bienestar, ciclo y salud de la mujer, composición corporal, medidas y fotos, marcadores propios, alergias, suplementos y citas. Sirven para darte avisos, tendencias y cálculos de entrenamiento y nutrición. Son datos especialmente protegidos (art. 9 RGPD). No los ve otra persona salvo que tú lo actives aparte, y la IA tiene su propio permiso. Sin aceptarlo puedes usar el resto de la app. Lo retiras cuando quieras en Ajustes → Privacidad y derechos, y entonces se borran.",
   },
   COACH: {
     version: "2026-10",
@@ -54,15 +55,6 @@ export type ConsentPurpose = keyof typeof CONSENT_TEXT;
 export async function recordConsent(userId: string, purpose: ConsentPurpose, granted: boolean, ctx: AuditContext = {}, detail?: string) {
   await prisma.consent.create({ data: { userId, purpose, version: CONSENT_TEXT[purpose].version, granted } });
   await recordEvent(userId, "CONSENT_CHANGED", ctx, `${CONSENT_TEXT[purpose].label}: ${granted ? "concedido" : "retirado"}${detail ? ` (${detail})` : ""}`);
-}
-
-/**
- * Datos de salud (art. 9.2.a): guardarlos es un acto explícito (activar «Mi ciclo» o «Salud de la mujer»).
- * La primera vez queda anotado el consentimiento con la versión del texto; retirarlo = borrar esos datos.
- */
-export async function ensureHealthConsent(userId: string) {
-  const last = await prisma.consent.findFirst({ where: { userId, purpose: "HEALTH" }, orderBy: { createdAt: "desc" }, select: { granted: true } });
-  if (!last?.granted) await recordConsent(userId, "HEALTH", true);
 }
 
 /** Último estado de cada finalidad e historial completo. */

@@ -4,7 +4,7 @@
 //   BASE_URL=http://localhost:3000 npm run e2e:v19
 // El registro con invitación y el registro cerrado se prueban en security.mjs (con ALLOW_REGISTRATION=false).
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 
 import { chromium, type Page } from "playwright-core";
@@ -129,6 +129,33 @@ await admin.getByRole("link", { name: "Abrir el panel de administración" }).fir
 await go(admin, "/admin");
 await admin.getByLabel("Cuentas").getByText(athleteEmail).waitFor();
 await checkA11y(admin, "/admin");
+
+// v3.14 · copias cifradas: sin carpeta lo dice; con ella se descargan tal cual, y nadie más puede
+const copies = process.env.BACKUP_VIEW_DIR;
+if (copies) {
+  rmSync(copies, { recursive: true, force: true });
+  await go(admin, "/admin");
+  await admin.getByTestId("backups-unreadable").waitFor();
+  mkdirSync(copies, { recursive: true });
+  const names = ["db-2026-12-26_0330.dump.age", "uploads-2026-12-26_0330.tgz.age", "db-2026-12-25_0330.dump.age", "month-db-2026-12-01_0330.dump.age"];
+  for (const n of names) writeFileSync(`${copies}/${n}`, `cifrado ${n}`);
+  await go(admin, "/admin");
+  const last = admin.getByTestId("backups-last");
+  if ((await last.getByRole("link").count()) !== 2) errors.push("la última copia no enseña sus dos ficheros");
+  const [file] = await Promise.all([admin.waitForEvent("download"), last.getByRole("link", { name: /^Base de datos/ }).click()]);
+  if (file.suggestedFilename() !== names[0] || readFileSync(await file.path(), "utf8") !== `cifrado ${names[0]}`) errors.push("la copia descargada no es la del servidor");
+  await admin.getByTestId("backups-older").locator("summary").click();
+  await checkA11y(admin, "/admin con copias");
+  if (await admin.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) errors.push("/admin con copias: scroll horizontal");
+  await admin.getByTestId("backups-last").scrollIntoViewIfNeeded();
+  await shot(admin, "03-copias");
+  await go(admin, "/admin");
+  if (!/Última descarga desde aquí/.test(await admin.getByTestId("backups-last-download").innerText())) errors.push("no dice cuándo se descargó la última");
+  for (const p of ["/api/admin/backups", `/api/admin/backups/${names[0]}`]) if ((await athlete.request.get(B + p)).status() !== 403) errors.push(`una atleta llega a ${p}`);
+  if ((await admin.request.get(B + "/api/admin/backups/..%2F..%2Fetc%2Fpasswd")).status() !== 404) errors.push("se puede pedir un fichero de fuera de la carpeta");
+  rmSync(copies, { recursive: true, force: true });
+  log("copias: descarga de las cifradas solo para la administración");
+}
 
 // Invitar desde el panel: el enlace se ve una vez y la invitación queda pendiente; después se revoca
 const invited = `v19inv${run}@test.dev`;

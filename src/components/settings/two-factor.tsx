@@ -92,6 +92,7 @@ export function TwoFactorSettings({ initial }: { initial: Status }) {
   if (step.kind === "scan") {
     return (
       <form
+        method="post"
         className="grid gap-3"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -127,6 +128,7 @@ export function TwoFactorSettings({ initial }: { initial: Status }) {
   if (!initial.enabled) {
     return (
       <form
+        method="post"
         className="grid gap-3"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -155,6 +157,7 @@ export function TwoFactorSettings({ initial }: { initial: Status }) {
         <strong>{initial.recoveryCodesLeft}</strong> códigos de recuperación.
       </p>
       <form
+        method="post"
         className="grid gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -175,6 +178,7 @@ export function TwoFactorSettings({ initial }: { initial: Status }) {
         </Button>
       </form>
       <form
+        method="post"
         className="grid gap-2"
         onSubmit={async (e) => {
           e.preventDefault();

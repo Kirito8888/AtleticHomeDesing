@@ -50,6 +50,7 @@ export function ChangePasswordForm() {
   const { busy, run } = useAccountAction();
   return (
     <form
+      method="post"
       className="grid gap-3"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -98,6 +99,7 @@ export function ChangeEmailForm({ email }: { email: string }) {
   }
   return (
     <form
+      method="post"
       className="grid gap-3"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -191,6 +193,7 @@ export function DeleteAccountForm() {
   const [busy, setBusy] = useState(false);
   return (
     <form
+      method="post"
       className="grid gap-3"
       onSubmit={async (e) => {
         e.preventDefault();

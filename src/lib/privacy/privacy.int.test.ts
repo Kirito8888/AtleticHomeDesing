@@ -45,8 +45,9 @@ describe.skipIf(!HAS_DB)("privacidad v1.7 (BD real)", () => {
   it("los consentimientos quedan con su versión e historial", async () => {
     await svc.recordConsent(athlete, "AI", true);
     await svc.recordConsent(athlete, "AI", false);
-    await svc.ensureHealthConsent(athlete);
-    await svc.ensureHealthConsent(athlete); // no duplica
+    const { grantHealthConsent } = await import("./health-consent");
+    await grantHealthConsent(athlete);
+    await grantHealthConsent(athlete); // no duplica
     const o = await svc.consentOverview(athlete);
     expect(o.current.AI?.granted).toBe(false);
     expect(o.current.HEALTH).toMatchObject({ granted: true, version: svc.CONSENT_TEXT.HEALTH.version });

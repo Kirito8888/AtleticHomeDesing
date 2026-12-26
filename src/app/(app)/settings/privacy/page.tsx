@@ -2,11 +2,13 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/page-header";
 import { GuidedExport } from "@/components/privacy/guided-export";
+import { GiveHealthConsent, WithdrawHealthConsent } from "@/components/privacy/health-consent";
 import { PrivacyRequestForm, RestrictionToggle } from "@/components/privacy/privacy-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { pageUser } from "@/lib/auth/page";
 import { prisma } from "@/lib/prisma";
+import { hasHealthConsent } from "@/lib/privacy/health-consent";
 import { retentionDays } from "@/lib/privacy/retention";
 import { CONSENT_TEXT, consentOverview, RIGHTS, type ConsentPurpose } from "@/lib/privacy/service";
 import { formatDateTime } from "@/lib/format";
@@ -18,10 +20,11 @@ const fmt = (d: Date) => formatDateTime(d, { day: "numeric", month: "short", yea
 /** v1.7 · Privacidad (RGPD y LOPDGDD): consentimientos con historial, derechos y plazos de conservación. */
 export default async function PrivacyPage() {
   const user = await pageUser();
-  const [me, consents, requests] = await Promise.all([
+  const [me, consents, requests, healthOk] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { processingRestrictedAt: true } }),
     consentOverview(user.id),
     prisma.privacyRequest.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 30 }),
+    hasHealthConsent(user.id),
   ]);
   const days = retentionDays(process.env);
   return (
@@ -42,13 +45,20 @@ export default async function PrivacyPage() {
                       {CONSENT_TEXT[p].label} · <span className={c?.granted ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}>{c ? (c.granted ? "concedido" : "retirado") : "sin dar"}</span>
                     </p>
                     <p className="text-xs text-muted-foreground">{CONSENT_TEXT[p].text}</p>
+                    {p === "HEALTH" ? (
+                      <div className="mt-2 grid gap-2" data-testid="health-consent-controls">
+                        {c?.granted && c.version !== CONSENT_TEXT.HEALTH.version ? <p>El texto ha cambiado desde que lo aceptaste: hace falta que lo aceptes otra vez.</p> : null}
+                        {healthOk ? null : <GiveHealthConsent />}
+                        <WithdrawHealthConsent />
+                      </div>
+                    ) : null}
                     {c ? <p className="mt-1 text-xs text-muted-foreground">Último cambio: {fmt(c.createdAt)} (texto versión {c.version})</p> : null}
                   </li>
                 );
               })}
             </ul>
             <p className="text-xs text-muted-foreground">
-              Se cambian donde se usan: IA en Ajustes → Privacidad e IA; salud borrando sus datos; entrenador/a en Ajustes → Entrenador; «Entreno sola» en su página.
+              Se cambian donde se usan: IA en Ajustes → Privacidad e IA; salud, aquí mismo; entrenador/a en Ajustes → Entrenador; «Entreno sola» en su página.
             </p>
           </CardContent>
         </Card>

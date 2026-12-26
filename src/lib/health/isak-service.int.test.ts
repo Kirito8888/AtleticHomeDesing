@@ -50,10 +50,9 @@ describe.skipIf(!HAS_DB)("composición corporal ISAK (BD real)", () => {
     expect(last.result.masses.fat.kg).toBeLessThan(62);
   });
 
-  it("rechaza fuera de rango y registra el consentimiento de salud", async () => {
+  it("rechaza fuera de rango y no se inventa el consentimiento (v3.15)", async () => {
     await expect(svc.saveBodyComposition(a, { ...input, weightKg: 5 })).rejects.toThrow();
-    const c = await prisma.consent.findFirst({ where: { userId: a, purpose: "HEALTH" }, orderBy: { createdAt: "desc" } });
-    expect(c?.granted).toBe(true);
+    expect(await prisma.consent.count({ where: { userId: a, purpose: "HEALTH" } })).toBe(0);
   });
 
   it("aislamiento: otra persona no ve ni borra", async () => {

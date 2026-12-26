@@ -70,6 +70,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
   it("v3.8 AT5: el control de la mañana solo lo leen su servicio, su API y su página, los avisos y la exportación (ni informe, ni .ics, ni IA)", () => {
     const ALLOWED = [
       /^src\/lib\/recovery\/morning/,
+      /^src\/lib\/privacy\/health-(erase|tables)\.ts$/, // v3.15: borrarlo todo al retirar el consentimiento (no lee nada)
       // v3.8 AT6: el dolor por sesión usa las zonas propias (`bodyZone`) y su cierre las lista
       /^src\/lib\/recovery\/session-pain/,
       /^src\/lib\/training\/close-(view|service)\.ts$/,
@@ -118,6 +119,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
   it("v3.8 AT7a: medidas y fotos de progreso solo las tocan su servicio, sus rutas y su página, Ajustes, el planificador, la exportación y el mantenimiento (ni informe, ni .ics, ni IA, ni entrenadora)", () => {
     const ALLOWED = [
       /^src\/lib\/recovery\/body-measures/,
+      /^src\/lib\/privacy\/health-(erase|tables)\.ts$/, // v3.15: borrarlo todo al retirar el consentimiento (no lee nada)
       /^src\/lib\/training\/week-export-service\.ts$/, // AT10: exportar la semana, solo la dueña y solo con sensitive=1
       /^src\/lib\/nutrition\/measure-adjust/, // AT7b: lee las medidas para proponer un borrador de kcal (solo la dueña)
       /^src\/app\/api\/nutrition\/measure-adjust\//,
@@ -149,6 +151,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
   it("v3.8 AT6: el dolor por sesión solo lo leen su servicio, sus rutas y páginas, el escalón, los avisos, el planificador y la exportación (ni informe, ni .ics, ni IA)", () => {
     const ALLOWED = [
       /^src\/lib\/recovery\/session-pain/,
+      /^src\/lib\/privacy\/health-(erase|tables)\.ts$/, // v3.15: borrarlo todo al retirar el consentimiento (no lee nada)
       /^src\/lib\/recovery\/return-step-service\.ts$/,
       /^src\/lib\/today\/athlete-service\.ts$/, // AT8: «Hoy» de la dueña (solo «pendiente», sin valores)
       /^src\/lib\/rules\/(alerts-service|engine)\.ts$/, // el motor es puro: recibe los datos, no los lee

@@ -63,7 +63,7 @@ export function LoginForm({ callbackUrl, canRegister = false }: { callbackUrl?: 
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form method="post" onSubmit={submit} className="grid gap-4">
           <input type="hidden" name="callbackUrl" value={callbackUrl ?? "/"} />
           <div className={needCode ? "hidden" : "grid gap-2"}>
             <Label htmlFor="email">Email</Label>

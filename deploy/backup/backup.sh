@@ -26,6 +26,7 @@ trap cleanup EXIT
 log() { echo "[backup] $*"; }
 
 mkdir -p "$DIR"
+rm -f "$DIR"/*.part # restos de una copia interrumpida
 pg_dump -Fc -f "$TMP/db.dump"
 
 # Restauración de prueba en una BD temporal: una copia que no se puede
@@ -44,9 +45,12 @@ if [ "$TABLES_SRC" != "$TABLES_CHK" ] || [ "$MIG_SRC" != "$MIG_CHK" ]; then
   exit 1
 fi
 
-age -r "$BACKUP_AGE_RECIPIENT" -o "$DIR/db-$STAMP.dump.age" "$TMP/db.dump"
+# Se escribe como .part y se renombra al terminar: nunca se puede descargar ni enviar una copia a medias
+age -r "$BACKUP_AGE_RECIPIENT" -o "$DIR/db-$STAMP.dump.age.part" "$TMP/db.dump"
+mv "$DIR/db-$STAMP.dump.age.part" "$DIR/db-$STAMP.dump.age"
 if [ -d "$UPLOADS" ]; then
-  tar czf - -C "$UPLOADS" . | age -r "$BACKUP_AGE_RECIPIENT" -o "$DIR/uploads-$STAMP.tgz.age"
+  tar czf - -C "$UPLOADS" . | age -r "$BACKUP_AGE_RECIPIENT" -o "$DIR/uploads-$STAMP.tgz.age.part"
+  mv "$DIR/uploads-$STAMP.tgz.age.part" "$DIR/uploads-$STAMP.tgz.age"
 fi
 
 # Copia mensual (el día 1): se conserva BACKUP_KEEP_MONTHS meses aunque las diarias roten
@@ -56,6 +60,14 @@ if [ "$(date +%d)" = "01" ]; then
 fi
 find "$DIR" -name '*.age' ! -name 'month-*' -type f -mtime +"$KEEP" -delete
 find "$DIR" -name 'month-*.age' -type f -mtime +"$(( ${BACKUP_KEEP_MONTHS:-12} * 31 ))" -delete
+
+# v3.14 · Administración → Copias: la web (uid/gid 1001, carpeta montada en solo lectura) puede leer los ficheros, que van cifrados.
+# El resto de usuarios del servidor sigue sin poder; de la carpeta solo ven los nombres (fechas).
+WEB_GID="${BACKUP_WEB_GID:-1001}"
+chmod o+rx "$DIR" 2>/dev/null || true
+for f in "$DIR"/*.age; do
+  [ -f "$f" ] && chgrp "$WEB_GID" "$f" 2>/dev/null && chmod 640 "$f" 2>/dev/null || true
+done
 
 # Fuera de este servidor (las copias ya van cifradas con age: la otra máquina no puede leerlas)
 REMOTE_NOTE=""

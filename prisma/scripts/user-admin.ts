@@ -20,7 +20,7 @@ import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../../src/generated/prisma/client";
-import { TERMS_VERSION } from "../../src/lib/auth/constants";
+import { HEALTH_CONSENT_VERSION, TERMS_VERSION } from "../../src/lib/auth/constants";
 import { newShareToken } from "../../src/lib/security/share-token";
 import { generatePassword, hashPassword } from "../../src/lib/auth/scrypt";
 
@@ -98,7 +98,7 @@ async function main() {
             athleteProfile: { create: {} },
             // --accept-terms: solo para pruebas automáticas (la persona real las acepta al entrar)
             ...(args.includes("--accept-terms")
-              ? { consents: { create: [{ purpose: "TERMS", version: TERMS_VERSION, granted: true }, { purpose: "PRIVACY", version: TERMS_VERSION, granted: true }] } }
+              ? { consents: { create: [{ purpose: "TERMS", version: TERMS_VERSION, granted: true }, { purpose: "PRIVACY", version: TERMS_VERSION, granted: true }, { purpose: "HEALTH", version: HEALTH_CONSENT_VERSION, granted: true }] } }
               : {}),
           },
         });

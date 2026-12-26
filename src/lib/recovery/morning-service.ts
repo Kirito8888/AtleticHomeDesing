@@ -3,7 +3,6 @@ import "server-only";
 import { ApiError } from "@/lib/api";
 import { addDays, dateOnly, today, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
-import { ensureHealthConsent } from "@/lib/privacy/service";
 import { readPrefs } from "@/lib/rules/prefs";
 import { openJson, sealJson } from "@/lib/security/data-key";
 import { ensureLoadsUpToDate, refreshReadiness } from "@/lib/training/service";
@@ -48,7 +47,6 @@ export async function listSymptoms(userId: string): Promise<Symptom[]> {
 
 export async function createZone(userId: string, input: unknown) {
   const i = zoneInputSchema.parse(input);
-  await ensureHealthConsent(userId);
   if ((await prisma.bodyZone.count({ where: { userId } })) >= MAX_ZONES) throw new ApiError(409, `Máximo ${MAX_ZONES} zonas`);
   return prisma.bodyZone.create({ data: { userId, data: sealJson({ ...i, archived: false } satisfies StoredZone) }, select: { id: true } });
 }
@@ -69,7 +67,6 @@ export async function deleteZone(userId: string, id: string) {
 
 export async function createSymptom(userId: string, input: unknown) {
   const i = symptomInputSchema.parse(input);
-  await ensureHealthConsent(userId);
   if ((await prisma.morningSymptom.count({ where: { userId } })) >= MAX_SYMPTOMS) throw new ApiError(409, `Máximo ${MAX_SYMPTOMS} síntomas`);
   return prisma.morningSymptom.create({ data: { userId, data: sealJson({ ...i, archived: false } satisfies StoredSymptom) }, select: { id: true } });
 }
@@ -142,7 +139,6 @@ export async function saveMorning(userId: string, raw: unknown) {
   const ss = new Set(symptomIds.map((s) => s.id));
   if (Object.keys(i.zones).some((k) => !zs.has(k))) throw zoneNotFound();
   if (Object.keys(i.symptoms).some((k) => !ss.has(k))) throw symptomNotFound();
-  await ensureHealthConsent(userId);
   const savedAt = i.savedAt ?? Date.now();
   const mean = hrvMean(i.hrv);
 

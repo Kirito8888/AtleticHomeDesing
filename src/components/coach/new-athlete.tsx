@@ -85,7 +85,7 @@ export function NewAthlete({ groups }: { groups: string[] }) {
           </label>
           <label className="flex min-h-11 items-start gap-3">
             <input type="checkbox" checked={v.consent} onChange={(e) => set("consent", e.target.checked)} className="mt-1 size-5" required />
-            <span>Tengo su conformidad (o la de su tutor) para llevar su planificación en Atlenza, también con herramientas de IA si algún día se usan.</span>
+            <span>Le he dado la <a href="/legal/fichas" target="_blank" className="underline underline-offset-2">hoja informativa</a> y tengo su conformidad para llevar su planificación en Atlenza, también con herramientas de IA si algún día se usan.</span>
           </label>
           <Button type="submit" disabled={busy || !v.consent} className="h-12">
             Añadir atleta

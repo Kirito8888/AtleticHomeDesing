@@ -9,7 +9,8 @@ import { nutritionConsented } from "@/lib/coach/nutrition-consent";
 import { prisma } from "@/lib/prisma";
 import { managedGrant } from "@/lib/managed/rules";
 import { staffGate } from "@/lib/auth/staff-gate";
-import { isMutation, mutationLimitExempt, requestContext, secondFactorExempt, termsExempt } from "@/lib/request-context";
+import { hasHealthConsent, HEALTH_REQUIRED } from "@/lib/privacy/health-consent";
+import { isMutation, mutationLimitExempt, needsHealthConsent, requestContext, secondFactorExempt, termsExempt } from "@/lib/request-context";
 
 export interface CurrentUser {
   id: string;
@@ -41,6 +42,11 @@ export async function requireUser(): Promise<CurrentUser> {
   if (rc && isMutation(rc.method) && !rc.mutationCounted && !mutationLimitExempt(rc.path)) {
     rc.mutationCounted = true;
     await enforceRateLimit("mutation", session.user.id);
+  }
+  // v3.15 (art. 9.2.a): nada de salud se guarda sin el consentimiento vigente. La ventana de la app lo pide y reintenta sola.
+  if (rc && needsHealthConsent(rc.method, rc.path)) {
+    rc.healthOk ??= await hasHealthConsent(session.user.id);
+    if (!rc.healthOk) throw new ApiError(403, HEALTH_REQUIRED, { code: "health_consent" });
   }
   return { id: session.user.id, role: session.user.role };
 }

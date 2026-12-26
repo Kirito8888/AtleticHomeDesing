@@ -11,6 +11,7 @@ import { zipSync } from "fflate";
 import { chromium } from "playwright-core";
 
 import { mesoPdf, versionsPdf } from "../src/test/plan-fixtures";
+import { giveHealthConsent } from "./health-consent.mjs";
 
 const out = process.env.SHOTS_DIR ?? "e2e/screenshots";
 mkdirSync(out, { recursive: true });
@@ -46,6 +47,7 @@ await page.fill("#email", `plan${Date.now()}@test.dev`);
 await page.fill("#password", "contraseña-segura-1");
 await page.check("input[name=terms]");
 await Promise.all([page.waitForURL(/\/settings\?welcome=1/), page.click("button[type=submit]")]);
+await giveHealthConsent(page, B);
 log("registro");
 
 // 2. Subir el plan y revisar la vista previa

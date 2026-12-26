@@ -37,7 +37,7 @@ describe.skipIf(!HAS_DB)("bienestar v1.7 (BD real)", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it("guarda cifrado, devuelve descifrado y solo a su dueño; deja constancia del consentimiento de salud", async () => {
+  it("guarda cifrado, devuelve descifrado y solo a su dueño; no se inventa el consentimiento", async () => {
     const e = svc.parseWellbeing({ kind: "MOOD", date: "2026-10-08", mood: 2, stress: 4 });
     const { id } = await svc.addWellbeing(userId, e);
     const raw = await prisma.wellbeingLog.findUniqueOrThrow({ where: { id } });
@@ -45,7 +45,7 @@ describe.skipIf(!HAS_DB)("bienestar v1.7 (BD real)", () => {
     expect(await svc.listWellbeing(userId, "2026-10-09")).toEqual([expect.objectContaining({ id, kind: "MOOD", mood: 2, stress: 4, date: "2026-10-08" })]);
     expect(await svc.listWellbeing(other, "2026-10-09")).toEqual([]);
     await expect(svc.deleteWellbeing(other, id)).rejects.toThrow(/no encontrado/i);
-    expect(await prisma.consent.count({ where: { userId, purpose: "HEALTH", granted: true } })).toBe(1);
+    expect(await prisma.consent.count({ where: { userId, purpose: "HEALTH" } })).toBe(0); // v3.15: el servicio nunca lo anota solo
     await svc.deleteWellbeing(userId, id);
     expect(() => svc.parseWellbeing({ kind: "NADA" })).toThrow();
   });

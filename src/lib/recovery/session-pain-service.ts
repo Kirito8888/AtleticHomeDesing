@@ -3,7 +3,6 @@ import "server-only";
 import { ApiError } from "@/lib/api";
 import { dateOnly, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
-import { ensureHealthConsent } from "@/lib/privacy/service";
 import { openJson, sealJson } from "@/lib/security/data-key";
 import { notFromStrava } from "@/lib/strava/policy";
 
@@ -35,7 +34,6 @@ export async function savePain(userId: string, raw: unknown) {
   const s = await ownCompleted(userId, i.sessionId);
   const mine = new Set((await prisma.bodyZone.findMany({ where: { userId }, select: { id: true } })).map((z) => z.id));
   if (Object.keys(i.zones).some((k) => !mine.has(k))) throw zoneNotFound();
-  await ensureHealthConsent(userId);
   const savedAt = i.savedAt ?? Date.now();
   const applied = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`session-pain:${i.sessionId}:${i.moment}`}, 0))`;
