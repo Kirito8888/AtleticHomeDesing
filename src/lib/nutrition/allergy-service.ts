@@ -128,6 +128,13 @@ export function groupWarning(tags: string[], foodIds: (string | null)[], byFood:
   return warningText(combineChecks(foodIds.map((id) => (id && byFood.get(id)) || { contains: [], traces: [], unknown: true })));
 }
 
+/** v3.13.1 · Cruce de cada toma del diario (id de toma → cruce) para avisar al copiarla. Anotada a mano o sin datos = «sin datos». Sin lista, vacío. */
+export async function entryChecks(tags: string[], entries: { id: string; foodProductId: string | null }[]): Promise<Record<string, AllergenCheck>> {
+  if (!tags.length || !entries.length) return {};
+  const byFood = await checkFoodIds(tags, entries.flatMap((e) => (e.foodProductId ? [e.foodProductId] : [])));
+  return Object.fromEntries(entries.map((e) => [e.id, (e.foodProductId && byFood.get(e.foodProductId)) || { contains: [], traces: [], unknown: true }]));
+}
+
 /** Avisos de varias recetas (id de receta → cruce). */
 export async function checkRecipes(tags: string[], recipes: { id: string; items: unknown }[]): Promise<Map<string, AllergenCheck>> {
   const out = new Map<string, AllergenCheck>();

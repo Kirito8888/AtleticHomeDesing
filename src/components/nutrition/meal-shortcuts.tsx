@@ -62,7 +62,7 @@ export function sortForMeal(templates: MealTemplateSummary[], mealType: string) 
 }
 
 /** «Repetir de ayer»: una toma entera de ayer en un toque (atajo visible; `outline`, ≥ 44 px en móvil). */
-export function RepeatYesterday({ date, yesterday }: { date: string; yesterday: { fromDay: string; meals: Array<{ mealType: Meal; items: number; kcal: number }> } }) {
+export function RepeatYesterday({ date, yesterday }: { date: string; yesterday: { fromDay: string; meals: Array<{ mealType: Meal; items: number; kcal: number; warning?: string | null }> } }) {
   const { busy, run } = useRun();
   if (!yesterday.meals.length) return null;
   return (
@@ -79,6 +79,7 @@ export function RepeatYesterday({ date, yesterday }: { date: string; yesterday: 
               // v3.4 NC2 · por la bandeja y con clave: sin red se copia al volver, y un doble toque no duplica
               run(async () => {
                 const r = await sendOrQueue("/api/nutrition/meals/copy", { fromDate: yesterday.fromDay, toDate: date, mealType: m.mealType }, `Repetir ${MEAL_LABEL[m.mealType].toLowerCase()} de ayer`, "POST", { idempotent: true });
+                if (m.warning) toast.warning(`${MEAL_LABEL[m.mealType]} de ayer: ${m.warning}`);
                 if (r === "queued") throw new Error("Sin conexión: se copiará al volver la cobertura");
               }, `${MEAL_LABEL[m.mealType]} de ayer añadido`)
             }
@@ -87,6 +88,7 @@ export function RepeatYesterday({ date, yesterday }: { date: string; yesterday: 
           </Button>
         ))}
       </div>
+      {yesterday.meals.map((m) => (m.warning ? <AllergenNote key={m.mealType} text={`${MEAL_LABEL[m.mealType]}: ${m.warning}`} /> : null))}
     </section>
   );
 }

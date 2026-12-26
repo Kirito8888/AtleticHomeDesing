@@ -182,7 +182,8 @@ log("recurrentes: aviso en el borrador y al anotar, sin bloquear");
 await c.getByTestId("add-menu").click();
 await c.getByRole("dialog").getByRole("button", { name: "Menús guardados" }).click();
 await c.waitForTimeout(600);
-await c.getByRole("tab", { name: "Menús" }).click();
+// v3.13.1 · hay recientes, y aun así tiene que abrirse en lo que se ha pedido
+need((await c.getByRole("tab", { name: "Menús" }).getAttribute("aria-selected")) === "true", "«Menús guardados» no abre la pestaña de menús");
 need((await c.getByRole("dialog").getByTestId("allergen-warning").innerText()).includes("Contiene: Leche"), "la comida favorita no avisa");
 await c.keyboard.press("Escape");
 await c.waitForTimeout(400);
@@ -199,6 +200,31 @@ need(await photo.getByRole("button", { name: /^Anotar/ }).isEnabled(), "el aviso
 await c.keyboard.press("Escape");
 log("foto del plato: aviso por ingrediente");
 
+// 9b) v3.13.1 · recientes, repetir de ayer y copiar tomas
+await c.getByTestId("add-menu").click();
+await c.getByRole("dialog").getByRole("button", { name: "Alimento", exact: true }).click();
+await c.getByRole("dialog").getByRole("button", { name: new RegExp(`${YOG} lácteo`) }).click();
+await c.getByRole("dialog").getByTestId("allergen-warning").getByText(/Contiene: Leche/).waitFor({ timeout: 10_000 }).catch(() => errors.push("un reciente con leche no avisa (o sale «sin datos»)"));
+await c.keyboard.press("Escape");
+const day = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+await c.goto(B + `/nutrition?date=${day(1)}`, { waitUntil: "load" });
+await c.waitForTimeout(800);
+const repeat = c.getByRole("region", { name: "Repetir de ayer" });
+need((await repeat.getByTestId("allergen-warning").allInnerTexts()).some((x) => /Cena: Contiene: Leche/.test(x)), "«Repetir de ayer» no avisa");
+await repeat.getByRole("button", { name: /^Cena/ }).click();
+await c.locator("[data-sonner-toast]", { hasText: "Contiene: Leche" }).first().waitFor({ timeout: 10_000 }).catch(() => errors.push("al repetir no sale el aviso"));
+await c.getByTestId("meal-menu-DINNER").waitFor();
+need(psql(`select count(*) from "Macros" where "userId"='${cid}' and date='${day(1)}' and "mealType"='DINNER'`) === "1", "repetir debe anotar aunque avise");
+await c.getByTestId("meal-menu-DINNER").click();
+need((await c.getByRole("dialog").getByTestId("allergen-warning").innerText()).includes("Contiene: Leche"), "«Copiar a hoy» no avisa");
+await c.getByRole("dialog").getByRole("button", { name: /Copiar o mover a otro día/ }).click();
+need((await c.getByRole("dialog").getByTestId("allergen-warning").count()) === 1, "copiar a otro día no avisa");
+errors.push(...(await a11y(c, "copiar tomas con aviso", WCAG22)));
+await c.getByRole("dialog").getByRole("button", { name: "Mover", exact: true }).click();
+need((await c.getByRole("dialog").getByTestId("allergen-warning").count()) === 0, "mover no añade alimento: no debe avisar");
+await c.keyboard.press("Escape");
+log("recientes, repetir de ayer y copiar tomas: aviso sin bloquear");
+
 // 10) axe, 44 px y sin desbordes en claro, oscuro y .hc
 const check = async (page: Page, pages: string[], tag: string) => {
   for (const path of pages) {
@@ -211,7 +237,7 @@ const check = async (page: Page, pages: string[], tag: string) => {
   }
 };
 const proPages = [`/coach/athletes/${cid}/nutricion`];
-const cliPages = ["/nutrition", "/nutrition/recurrentes", "/nutrition/alergias", `/nutrition/plan?week=${iso(0)}`, "/nutrition/recipes"];
+const cliPages = ["/nutrition", `/nutrition?date=${day(1)}`, "/nutrition/recurrentes", "/nutrition/alergias", `/nutrition/plan?week=${iso(0)}`, "/nutrition/recipes"];
 await check(c, cliPages, "claro");
 await check(p, proPages, "claro");
 await c.request.patch(B + "/api/settings/prefs", { data: { highContrast: true } });
