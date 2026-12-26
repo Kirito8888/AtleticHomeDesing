@@ -41,6 +41,8 @@ describe.skipIf(!HAS_DB)("Apple Salud (BD real)", () => {
     process.env.AUTH_SECRET ??= "secreto-auth-de-prueba";
     prisma = (await import("@/lib/prisma")).prisma;
     a = (await prisma.user.create({ data: { email: `ah-a-${t}@test.dev`, name: "A" } })).id;
+    const { grantHealthConsent } = await import("@/lib/privacy/health-consent");
+    await grantHealthConsent(a); // v3.15: sin él, el token de Apple da 403
     b = (await prisma.user.create({ data: { email: `ah-b-${t}@test.dev`, name: "B" } })).id;
     coach = (await prisma.user.create({ data: { email: `ah-c-${t}@test.dev`, name: "C", role: "COACH" } })).id;
     token = await (await import("@/lib/apple-fitness/token-service")).createAppleToken(a);

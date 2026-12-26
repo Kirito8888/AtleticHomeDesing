@@ -17,7 +17,7 @@ import {
 } from "@/lib/nutrition/allergens";
 import { dayItems, type MenuDraft, type MenuPayload } from "@/lib/nutrition/menu";
 import { recipeFoodIds } from "@/lib/nutrition/share";
-import { ensureHealthConsent, recordConsent } from "@/lib/privacy/service";
+import { recordConsent } from "@/lib/privacy/service";
 import { prisma } from "@/lib/prisma";
 import type { AuditContext } from "@/lib/security/audit";
 import { dataKeyConfigured, openJson, sealJson } from "@/lib/security/data-key";
@@ -61,7 +61,6 @@ export async function saveAllergyProfile(userId: string, input: unknown, ctx: Au
   const i = allergyInputSchema.parse(input);
   const seen = new Set<string>();
   const items = i.items.filter((x) => !seen.has(x.tag) && seen.add(x.tag)) as AllergyProfileData["items"];
-  await ensureHealthConsent(userId);
   const data = sealJson({ items, other: [...new Set(i.other)] } satisfies AllergyProfileData);
   await prisma.allergyProfile.upsert({ where: { userId }, create: { userId, data }, update: { data } });
   if (i.share !== undefined) {

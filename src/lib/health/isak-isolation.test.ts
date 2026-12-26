@@ -35,6 +35,8 @@ describe("aislamiento de la composición corporal", () => {
         "src/lib/account/service.ts",
         "src/lib/charts/charts-service.ts", // NC5: gráficos personalizados, solo de la dueña
         "src/lib/health/ffm-service.ts", // NC10a: masa libre de grasa (basal y disponibilidad energética), solo de la dueña
+        "src/lib/privacy/health-erase.ts", // v3.15: borrarlo todo al retirar el consentimiento (no lee nada)
+        "src/lib/privacy/health-tables.ts",
         "src/lib/security/rotate.ts",
         "src/app/(app)/nutrition/composition/page.tsx",
         "src/components/nutrition/body-composition-charts.tsx",

@@ -4,7 +4,6 @@ import { ApiError } from "@/lib/api";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
 import { EXT, readSealed, removeSealed, sniffFile, userFile, writeSealed } from "@/lib/files/sealed-files";
 import { prisma } from "@/lib/prisma";
-import { ensureHealthConsent } from "@/lib/privacy/service";
 import { openJson, sealJson } from "@/lib/security/data-key";
 
 import { type MoodEntry, moodEntrySchema, type ScaleEntry, scaleEntrySchema, type SleepEntry, sleepEntrySchema } from "./wellbeing";
@@ -24,7 +23,6 @@ export function parseWellbeing(raw: unknown): WellbeingEntry {
 }
 
 export async function addWellbeing(userId: string, e: WellbeingEntry) {
-  await ensureHealthConsent(userId);
   return prisma.wellbeingLog.create({ data: { userId, date: dateOnly(e.date), data: sealJson(e) }, select: { id: true } });
 }
 
@@ -54,7 +52,6 @@ export async function addInjuryPhoto(userId: string, injuryId: string, buf: Buff
   if (buf.length > PHOTO_MAX_BYTES) throw new ApiError(413, "La foto ocupa demasiado (máx. 4 MB)");
   const mime = sniffImage(buf);
   if (!mime) throw new ApiError(415, "Solo fotos JPEG, PNG o WebP");
-  await ensureHealthConsent(userId);
   const photo = await prisma.injuryPhoto.create({ data: { userId, injuryId, path: "", mime, takenOn: dateOnly(takenOn) }, select: { id: true } });
   const rel = `photos/${photo.id}${EXT[mime]}.enc`;
   await writeSealed(userId, rel, buf);

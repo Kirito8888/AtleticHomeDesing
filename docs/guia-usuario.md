@@ -214,6 +214,13 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.15
+
+- **Tus datos de salud, solo si dices que sí.** Al entrar verás las condiciones nuevas con un apartado opcional para la salud. Si no lo marcas, la app te lo pedirá cuando vayas a guardar el primer dato. Sin aceptarlo puedes usar todo lo demás.
+- **Si usas el Atajo de Apple Salud,** acepta cuanto antes: hasta entonces los envíos se rechazan.
+- **Para retirarlo:** Ajustes → Privacidad y derechos → «Retirar y borrar mis datos de salud». Los borra para siempre; expórtalos antes si quieres una copia.
+- **Si eres entrenadora:** antes de crear una ficha, entrega la hoja informativa (enlace en la propia casilla).
+
 ## Novedades de la v3.14
 
 **Si administras el servidor:** en *Administración → Copias de seguridad* puedes descargar las copias cifradas. Baja siempre los dos ficheros de la misma fecha y súbelos a tu nube. Guarda en otro sitio tu clave privada de age y el fichero `.env.production`: sin ellos la copia no sirve para recuperarlo todo.

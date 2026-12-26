@@ -31,7 +31,7 @@ describe.skipIf(!HAS_DB)("biometría propia (BD real)", () => {
       expect(raw.startsWith("v1:")).toBe(true);
       expect(raw).not.toMatch(/Glucosa|mg\/dl|value|name/);
     }
-    expect(await prisma.consent.count({ where: { userId: a, purpose: "HEALTH", granted: true } })).toBeGreaterThan(0);
+    expect(await prisma.consent.count({ where: { userId: a, purpose: "HEALTH" } })).toBe(0); // v3.15: el servicio nunca lo anota solo
     const [m] = await svc.listBiomarkers(a);
     expect(m).toMatchObject({ name: "Glucosa rara", unit: "mg/dl", kind: "number" });
     expect(m.points).toEqual([{ date: day, value: 93.5 }]);

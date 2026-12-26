@@ -10,6 +10,7 @@
 | Evaluación de impacto (EIPD) | Art. 35. Obligatoria con datos de salud a cierta escala; recomendable siempre que los trates. | [`eipd.md`](eipd.md) |
 | Contrato de encargado | Art. 28. Si alguien trata datos por cuenta tuya, p. ej. quien te administra el servidor. | [`contrato-encargado.md`](contrato-encargado.md) |
 | Política de privacidad | Arts. 13 y 14. Ya la genera la app en `/legal/privacidad` con `LEGAL_NAME`, `LEGAL_EMAIL`… | — |
+| Hoja informativa para atletas sin cuenta | Arts. 13 y 14. Entrégala **antes** de crear la ficha. La genera la app en `/legal/fichas`; se imprime o se envía el enlace. | — |
 | Registro de brechas y plan de respuesta | Art. 33. | [`../seguridad-incidentes.md`](../seguridad-incidentes.md) |
 
 Estas plantillas no son asesoramiento jurídico. Para un uso con terceros de cierta entidad, revísalas con un profesional. La AEPD tiene la herramienta gratuita **Facilita RGPD** para casos sencillos.

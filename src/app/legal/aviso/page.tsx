@@ -14,7 +14,7 @@ export default async function LegalNotice() {
     <article>
       <h1>Aviso legal</h1>
       <p>
-        Titular: {c.name ?? "instalación personal de Atlenza (sin actividad económica)"}
+        Titular: {c.name ?? "quien administra esta instalación, que aún no ha completado sus datos: pídeselos"}
         {c.nif ? ` · NIF ${c.nif}` : ""}
         {c.address ? ` · ${c.address}` : ""}
         {c.email ? ` · contacto: ${c.email}` : ""}.

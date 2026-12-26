@@ -64,7 +64,7 @@ describe.skipIf(!HAS_DB)("control de la mañana (BD real)", () => {
       expect(raw.startsWith("v1:")).toBe(true);
       expect(raw).not.toMatch(/sintétic|Nota|["{]/); // base64: ni texto ni JSON
     }
-    expect(await prisma.consent.count({ where: { userId: a, purpose: "HEALTH", granted: true } })).toBeGreaterThan(0);
+    expect(await prisma.consent.count({ where: { userId: a, purpose: "HEALTH" } })).toBe(0); // v3.15: el servicio nunca lo anota solo
     const v = await svc.morningView(a, day);
     expect(v.check).toMatchObject({ zones: { [z1]: 6, [z2]: 2, [z3]: 0 }, symptoms: { [s1]: true }, hrv: [60, 64, 65], hrvMean: 63, note: "Nota sintética" });
     expect(v.zones.map((z) => z.name)).toEqual(["Zona sintética A", "Zona sintética B", "Zona sintética C"]);

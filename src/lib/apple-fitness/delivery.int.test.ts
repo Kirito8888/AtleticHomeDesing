@@ -34,6 +34,8 @@ describe.skipIf(!HAS_DB)("Apple · diagnóstico (BD real)", () => {
     prisma = (await import("@/lib/prisma")).prisma;
     a = (await prisma.user.create({ data: { email: `ad-a-${t}@test.dev`, name: "A" } })).id;
     b = (await prisma.user.create({ data: { email: `ad-b-${t}@test.dev`, name: "B" } })).id;
+    const { grantHealthConsent } = await import("@/lib/privacy/health-consent");
+    for (const id of [a, b]) await grantHealthConsent(id); // v3.15
     const svc = await import("./token-service");
     ta = await svc.createAppleToken(a);
     tb = await svc.createAppleToken(b);

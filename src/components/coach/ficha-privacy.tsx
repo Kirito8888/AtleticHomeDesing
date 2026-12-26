@@ -27,6 +27,9 @@ export function FichaPrivacy({ id, alias, restricted }: { id: string; alias: str
   const link = "inline-flex min-h-11 items-center justify-center rounded-md border px-3 font-medium hover:bg-accent";
   return (
     <div className="grid gap-4 text-sm">
+      <p>
+        <a href="/legal/fichas" target="_blank" className="inline-flex min-h-11 items-center underline underline-offset-2">Hoja informativa para la atleta</a> (imprímela o envíale el enlace).
+      </p>
       <section aria-label="Descargar los datos" className="grid gap-2">
         <h3 className="font-medium">Descargar sus datos</h3>
         <p className="text-xs text-muted-foreground">Para atender una petición de acceso o portabilidad (arts. 15 y 20). El JSON lleva la ficha entera, incluidas tus notas de la ficha; los CSV, para una hoja de cálculo.</p>

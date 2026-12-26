@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
+import { assertHealthConsent } from "@/lib/privacy/health-consent";
 import type { Prisma } from "@/generated/prisma/client";
 import { ageOk, managedCreateSchema, managedEmail, type ManagedCreate } from "./rules";
 
@@ -22,6 +23,7 @@ export async function isManagedUser(userId: string): Promise<boolean> {
 /** E11 · Una ficha no guarda salud (art. 9): las sensaciones/molestias de una sesión se rechazan si la sesión es de una ficha. */
 export async function assertNoFichaHealth(userId: string, input: { feelings?: unknown[] | null }) {
   if (input.feelings?.length && (await isManagedUser(userId))) throw new ApiError(403, "Una ficha sin cuenta no guarda datos de salud: quita las molestias de la sesión");
+  if (input.feelings?.length) await assertHealthConsent(userId); // v3.15
 }
 
 /**
