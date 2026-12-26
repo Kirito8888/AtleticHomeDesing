@@ -4,7 +4,7 @@
 # grupo y en ALL_REST si no tiene versión de grupo; `src/test/e2e-groups.test.ts` vigila que ninguna se quede fuera.
 cd "$(dirname "$0")/../.."
 set -a; . ./.env.local; set +a
-export BASE_URL=http://localhost:3100 SHOTS_DIR=/tmp/atlenza-shots
+export BASE_URL=http://localhost:3100 SHOTS_DIR=/tmp/atlenza-shots BACKUP_VIEW_DIR=/tmp/atlenza-copias
 # Chromium: el del entorno, o el preinstalado (enlace /opt/pw-browsers/chromium; la carpeta es chrome-linux o chrome-linux64)
 [ -n "$CHROMIUM_PATH" ] || CHROMIUM_PATH=$(ls -d /opt/pw-browsers/chromium /opt/pw-browsers/chromium-*/chrome-linux*/chrome 2>/dev/null | head -1)
 export CHROMIUM_PATH

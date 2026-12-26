@@ -135,6 +135,7 @@ jobs:
         run: |
           # LIFEOS_FAKE_AI=1: planes con IA simulados (la CI no tiene clave de Gemini)
           # v1.9: AI_LOCAL_BASE_URLS = IA simulada que levanta e2e:v19 (un «modelo local» autorizado)
+          export BACKUP_VIEW_DIR=/tmp/atlenza-copias   # v3.14: copias inventadas que crea e2e:v19
           LIFEOS_FAKE_AI=1 AI_LOCAL_BASE_URLS=http://127.0.0.1:39999/v1 ALLOW_REGISTRATION=true PORT=3000 node .next/standalone/server.js > server-open.log 2>&1 &
           SERVER=$!
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 1; done
@@ -356,6 +357,8 @@ jobs:
           docker compose --env-file .env.production exec -T db pg_restore -U lifeos --no-owner -d restored < /tmp/db.dump
           users=$(docker compose --env-file .env.production exec -T db psql -U lifeos -d restored -tAc 'select count(*) from "User"')
           test "$users" = "1"
+          # v3.14: la web lee la copia (Administración → Copias) pero no puede escribir en la carpeta
+          docker compose --env-file .env.production exec -T web node -e "const f=require('fs'),n=f.readdirSync('/backups').filter(x=>x.endsWith('.age'));if(n.length<2)process.exit(1);for(const x of n)f.closeSync(f.openSync('/backups/'+x,'r'));try{f.writeFileSync('/backups/x','x')}catch{process.exit(0)}process.exit(1)"
       - name: update.sh (actualización, contenedor huérfano y vuelta atrás forzada)
         run: |
           # Un resto de una recreación interrumpida (el caso real de la v1.6): mismo servicio, otro nombre

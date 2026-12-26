@@ -1,11 +1,13 @@
 import Link from "next/link";
 
 import { InviteForm, PendingInvitations, UserList } from "@/components/admin/admin-panel";
+import { BackupsCard } from "@/components/admin/backups-card";
 import { MetricsCard } from "@/components/admin/metrics-card";
 import { CatalogCard } from "@/components/admin/catalog-card";
 import { ReferenceCard } from "@/components/admin/reference-card";
 import { catalogStatus } from "@/lib/nutrition/catalog-sync";
 import { referenceOverview } from "@/lib/nutrition/reference/names";
+import { listBackups } from "@/lib/admin/backup-files";
 import { metricsSummary } from "@/lib/admin/metrics";
 import { serverStatus } from "@/lib/admin/status";
 import { telegramConfigured } from "@/lib/admin/telegram";
@@ -38,7 +40,7 @@ export default async function AdminPage() {
       </>
     );
   }
-  const [users, invitations, problems, status, catalog, reference] = await Promise.all([listUsersForAdmin(), listInvitations(), checkHealth(), serverStatus(), catalogStatus(), referenceOverview()]);
+  const [users, invitations, problems, status, catalog, reference, backups] = await Promise.all([listUsersForAdmin(), listInvitations(), checkHealth(), serverStatus(), catalogStatus(), referenceOverview(), listBackups()]);
   const mem = process.memoryUsage();
   const now = new Date();
   return (
@@ -84,6 +86,14 @@ export default async function AdminPage() {
             <PendingInvitations items={invitations.map((i) => ({ ...i, expiresAt: i.expiresAt.toISOString() }))} />
           </CardContent>
         </Card>
+        <Card id="copias" className="scroll-mt-20 gap-3 py-4 lg:col-span-2">
+          <CardHeader className="px-4">
+            <CardTitle className="text-base">Copias de seguridad</CardTitle>
+          </CardHeader>
+          <CardContent className="px-4">
+            <BackupsCard list={backups} />
+          </CardContent>
+        </Card>
         <Card className="gap-3 py-4 lg:col-span-2">
           <CardHeader className="px-4">
             <CardTitle className="text-base">Métricas y vigilancia</CardTitle>
@@ -121,7 +131,7 @@ export default async function AdminPage() {
         </Card>
       </div>
       <p className="mt-4 text-xs text-muted-foreground">
-        Estado del servidor, copias y cuentas demo: <Link href="/settings#servidor" className="underline underline-offset-2">Ajustes → Estado del servidor</Link>.
+        Estado del servidor y cuentas demo: <Link href="/settings#servidor" className="underline underline-offset-2">Ajustes → Estado del servidor</Link>.
       </p>
     </>
   );

@@ -214,6 +214,10 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.14
+
+**Si administras el servidor:** en *Administración → Copias de seguridad* puedes descargar las copias cifradas. Baja siempre los dos ficheros de la misma fecha y súbelos a tu nube. Guarda en otro sitio tu clave privada de age y el fichero `.env.production`: sin ellos la copia no sirve para recuperarlo todo.
+
 ## Novedades de la v3.13
 
 **Si eres entrenadora:** en la ficha de una atleta sin cuenta, «Pasar a tener cuenta» crea un enlace de un solo uso. Cópialo y mándaselo solo a ella: quien lo abra primero se queda con la ficha. Antes de hacerlo:
