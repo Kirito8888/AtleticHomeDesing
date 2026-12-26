@@ -256,6 +256,46 @@ export async function createTrainingSession(
   return { ...session, tssCandidates: tssResult.candidates };
 }
 
+/** Lo que hace falta leer de una sesión guardada para calcular su TSS. */
+const TSS_INCLUDE = {
+  track: true,
+  technical: { select: { _count: { select: { attempts: true } } } },
+  strength: { include: { sets: { include: { exercise: { select: { bodyweightFactor: true } } } } } },
+} satisfies Prisma.TrainingSessionInclude;
+type StoredForTss = Prisma.TrainingSessionGetPayload<{ include: typeof TSS_INCLUDE }>;
+
+function storedTss(s: StoredForTss, sex: Parameters<typeof computeSessionTss>[0]["sex"], thresholds: Thresholds | null) {
+  return computeSessionTss({
+    type: s.type,
+    durationSec: s.durationSec,
+    sessionRpe: s.sessionRpe,
+    sex,
+    thresholds,
+    track: s.track,
+    technical: s.technical ? { attempts: s.technical._count.attempts } : null,
+    strength: s.strength ? { sets: s.strength.sets.map((x) => ({ ...x, bodyweightFactor: x.exercise.bodyweightFactor })), bodyWeightKg: s.strength.bodyWeightKg } : null,
+  });
+}
+
+/**
+ * v3.12 E6 · Cambia solo el resultado de una sesión (hecha / no hecha, RPE, duración, nota) sin tocar su detalle: a diferencia de
+ * `updateTrainingSession` no la borra y recrea, así que no hace falta reenviar series ni intentos. Recalcula TSS y PMC. Al dejar de
+ * estar hecha se quitan las marcas que salieron de ella (las que tuviera la sesión como hecha ya no existen).
+ */
+export async function setSessionOutcome(userId: string, id: string, data: { status: "PLANNED" | "COMPLETED" | "SKIPPED"; sessionRpe: number | null; durationSec: number | null; notes: string | null }) {
+  const s = await prisma.trainingSession.findFirst({ where: { id, userId }, include: TSS_INCLUDE });
+  if (!s) throw new ApiError(404, "Sesión no encontrada");
+  const done = data.status === "COMPLETED";
+  const [profile, thresholds] = await Promise.all([prisma.athleteProfile.findUnique({ where: { userId }, select: { sex: true } }), thresholdsAt(userId, s.date)]);
+  const tss = !done ? { tss: null, method: null } : s.tssMethod === "MANUAL" ? { tss: s.tss, method: "MANUAL" as const } : storedTss({ ...s, ...data }, profile?.sex, thresholds);
+  await prisma.$transaction([
+    ...(done ? [] : [prisma.personalRecord.deleteMany({ where: { userId, sessionId: id } })]),
+    prisma.trainingSession.update({ where: { id }, data: { ...data, tss: tss.tss, tssMethod: tss.method as TssMethod | null, tssComputedAt: tss.tss != null ? new Date() : null } }),
+  ]);
+  if (done || s.status === "COMPLETED") await recomputeDailyLoads(userId, s.date);
+  return { status: data.status, tss: tss.tss };
+}
+
 /**
  * Recalcula el TSS de las sesiones completadas desde `from` con los umbrales
  * vigentes en el día de cada una (útil tras registrar umbrales con fecha
@@ -268,11 +308,7 @@ export async function recomputeSessionsTss(userId: string, from?: Date) {
     prisma.trainingSession.findMany({
       where: { userId, status: "COMPLETED", date: from ? { gte: dateOnly(from) } : undefined },
       orderBy: { date: "asc" },
-      include: {
-        track: true,
-        technical: { select: { _count: { select: { attempts: true } } } },
-        strength: { include: { sets: { include: { exercise: { select: { bodyweightFactor: true } } } } } },
-      },
+      include: TSS_INCLUDE,
     }),
   ]);
   const thresholdsOn = (d: Date) => thresholdRows.findLast((t) => t.effectiveFrom <= d) ?? null;
@@ -281,21 +317,7 @@ export async function recomputeSessionsTss(userId: string, from?: Date) {
   let changedVisible = 0;
   for (const s of sessions) {
     if (s.tssMethod === "MANUAL") continue;
-    const r = computeSessionTss({
-      type: s.type,
-      durationSec: s.durationSec,
-      sessionRpe: s.sessionRpe,
-      sex: profile?.sex,
-      thresholds: thresholdsOn(s.date),
-      track: s.track,
-      technical: s.technical ? { attempts: s.technical._count.attempts } : null,
-      strength: s.strength
-        ? {
-            sets: s.strength.sets.map((x) => ({ ...x, bodyweightFactor: x.exercise.bodyweightFactor })),
-            bodyWeightKg: s.strength.bodyWeightKg,
-          }
-        : null,
-    });
+    const r = storedTss(s, profile?.sex, thresholdsOn(s.date));
     if (r.tss !== s.tss || r.method !== s.tssMethod) {
       await prisma.trainingSession.update({
         where: { id: s.id },

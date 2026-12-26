@@ -214,6 +214,16 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.12
+
+Para entrenadoras, con atletas sin cuenta:
+
+- **Anotar lo que hizo:** en la ficha, «Por anotar» lista lo planificado de los últimos 14 días. «Hecha» y el RPE son 2 toques; «No hecha», uno. Si no sabes el RPE, déjalo sin dato.
+- **Seguimiento** (desde la ficha): cumplimiento de 4 semanas, carga (fitness, fatiga y forma), marcas, tests y las últimas sesiones para corregir RPE, minutos o nota. La carga sale del RPE por la duración: si falta uno de los dos, puede faltar. No escribas dolor, lesiones ni nada de salud.
+- **Comparativa** (`/coach`): atletas con y sin cuenta juntas. Una sesión «no hecha» cuenta en contra.
+- **Para revisar** (Mis atletas): planes que acaban en 7 días o menos, atletas sin plan y competiciones de todas en 60 días. «Aviso de fichas sin registro» está apagado hasta que pongas cuántos días. En «Hoy» hay un acceso directo.
+- **Cuotas:** apúntalas en la ficha y márcalas como pagadas; «Cuotas» en Mis atletas da el resumen del mes (cobrado, pendiente y atrasado). Son apuntes: la app no cobra ni avisa a nadie. «Pasar a Finanzas» prepara un ingreso en borrador que solo se guarda si lo aceptas, sin el alias. Si borras la ficha se borran sus cuotas, pero no los ingresos que ya aceptaste.
+
 ## Novedades de la v3.11
 
 Para entrenadoras, en **Mis atletas** → ficha de una atleta sin cuenta:

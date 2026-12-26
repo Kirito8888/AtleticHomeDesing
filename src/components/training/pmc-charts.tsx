@@ -99,7 +99,7 @@ function Legend({ items }: { items: Array<{ color: string; label: string }> }) {
  * Sin doble eje: CTL/ATL/TSB comparten unidad (TSS/día) en un panel; el TSS
  * diario, el readiness, la VFC y el sueño van cada uno en su panel.
  */
-export function PmcCharts({ data }: { data: PmcPoint[] }) {
+export function PmcCharts({ data, loadOnly = false }: { data: PmcPoint[]; /** v3.12 E6 · ficha sin cuenta: solo la carga (no guarda recuperación). */ loadOnly?: boolean }) {
   const p = useCssTokens(TOKENS);
   if (!p) return <div className="h-[640px] animate-pulse rounded-lg bg-muted" />;
 
@@ -177,15 +177,15 @@ export function PmcCharts({ data }: { data: PmcPoint[] }) {
             </Panel>
           </div>
         </>
-      ) : (
+      ) : loadOnly ? null : (
         <p className="text-sm text-muted-foreground">Registra tu recuperación diaria para ver readiness, VFC y sueño aquí.</p>
       )}
 
       <ChartDataTable
         summary="Ver como tabla"
-        caption="Carga, readiness, VFC y sueño por día, del más reciente al más antiguo"
-        columns={["Fecha", "TSS", "CTL", "ATL", "TSB", "Readiness", "VFC", "Sueño"]}
-        rows={[...data].reverse().map((d) => [formatDate(d.date), ...[d.tss, d.ctl, d.atl, d.tsb, d.readinessScore, d.hrvRmssdMs, d.sleepHours].map((v) => (v == null ? "—" : formatNum(v)))])}
+        caption={loadOnly ? "Carga por día, del más reciente al más antiguo" : "Carga, readiness, VFC y sueño por día, del más reciente al más antiguo"}
+        columns={["Fecha", "TSS", "CTL", "ATL", "TSB", ...(loadOnly ? [] : ["Readiness", "VFC", "Sueño"])]}
+        rows={[...data].reverse().map((d) => [formatDate(d.date), ...[d.tss, d.ctl, d.atl, d.tsb, ...(loadOnly ? [] : [d.readinessScore, d.hrvRmssdMs, d.sleepHours])].map((v) => (v == null ? "—" : formatNum(v)))])}
       />
     </div>
   );

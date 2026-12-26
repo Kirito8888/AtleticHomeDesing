@@ -2,6 +2,26 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.12.0 — Suite de entrenadora: seguimiento, panel y cuotas (25/12/2026)
+
+Bloques E6, E8 y E9 de `docs/roadmap-entrenadora.md`. **Con migración aditiva:** `20280501080000_v3_12_features` (solo la tabla `ManagedFee`). Guía: `docs/migracion-v3-11-a-v3-12.md`. Sin dependencias ni variables nuevas; `TERMS_VERSION` sin cambios.
+
+**E6 · Seguimiento de las fichas sin cuenta**
+- «Por anotar» en la ficha: hecha con su RPE en 2 toques, no hecha en 1. Duración y nota, en «Seguimiento».
+- Página «Seguimiento»: cumplimiento de 4 semanas, carga (PMC), marcas y tests de rendimiento.
+- La comparativa de `/coach` junta atletas con y sin cuenta, también en el móvil.
+- **Cambia:** en esa comparativa, una sesión «no hecha» cuenta en contra del cumplimiento, como en el plan. Antes se excluía y saltarse sesiones subía el porcentaje.
+
+**E8 · Panel de la entrenadora**
+- «Para revisar» en «Mis atletas»: planes que acaban en 7 días o menos, atletas sin plan y calendario conjunto de competiciones (60 días).
+- Aviso de fichas sin registro en los días que tú elijas; sin configurar no avisa.
+- Acceso desde «Hoy» para entrenadoras, sin consultas nuevas (`docs/rendimiento-v3-12.md`).
+
+**E9 · Cuotas de las fichas**
+- Apunte por ficha (concepto, importe, vencimiento, pagada o pendiente), sin cobro, y resumen mensual.
+- «Pasar a Finanzas» prepara un ingreso en borrador; solo se guarda al aceptarlo, una vez por cuota y sin el alias.
+- Las cuotas salen en la exportación de la ficha y se borran con ella.
+
 ## v3.11.0 — Suite de entrenadora: RGPD, plan y entrega de las fichas (25/12/2026)
 
 Bloques E11, E4 y E5 de `docs/roadmap-entrenadora.md`. **Con migración aditiva:** `20280401080000_v3_11_features` (solo la tabla `PlanShare`). Guía: `docs/migracion-v3-10-a-v3-11.md`. Sin dependencias ni variables nuevas; `TERMS_VERSION` sin cambios.

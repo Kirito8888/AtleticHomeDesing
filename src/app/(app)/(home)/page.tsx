@@ -126,6 +126,16 @@ export default async function DashboardPage() {
       <NowCard main={now.main} rest={now.rest} summary={now.summary} />
       <QuickLog day={d.day} hidden={hidden} setHref={setHref} />
 
+      {/* v3.12 E8 · solo un enlace, sin cifras ni prefetch: «Hoy» no hace ninguna consulta más (docs/rendimiento-v3-12.md) */}
+      {user.role === "COACH" ? (
+        <Link href="/coach/athletes" prefetch={false} data-testid="today-coach" className="mb-4 flex min-h-11 items-center justify-between gap-2 rounded-md border px-3 text-sm hover:bg-accent">
+          <span>
+            <span className="font-medium">Tus atletas</span>: planes, competiciones y registros por revisar
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+      ) : null}
+
       {recoveryPending ? <RecoveryConsentNotice primary={false} /> : null}
 
       {d.injuryAlert ? (

@@ -7,7 +7,7 @@
 //   · JS: scripts descargados en la primera visita con caché vacía (nº, KB por la red y KB descomprimidos), su load y el tamaño del HTML.
 //   · Consultas a Postgres (log de la BD de desarrollo, como e2e/v24a): «SSR» = solo el documento (context.request, sin
 //     navegador) y «visita» = navegación completa (SSR + prefetch RSC + fetch /api/ del cliente). Desglose por tabla.
-// Opciones: PERF_RUNS (25) · PERF_COLD (9) · PERF_JSON (salida) · PG_LOG (/tmp/lifeos-pg/log) · CHROMIUM_PATH.
+// Opciones: PERF_ROLE (ATHLETE) · PERF_RUNS (25) · PERF_COLD (9) · PERF_JSON (salida) · PG_LOG (/tmp/lifeos-pg/log) · CHROMIUM_PATH.
 import { execFileSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -131,7 +131,7 @@ const ctxOpts = (ip: string) => ({
   extraHTTPHeaders: { "x-forwarded-for": ip },
 });
 const newUser = (email: string, name: string) => {
-  const o = execFileSync("npm", ["run", "-s", "user", "--", "create", email, "--name", name, "--role", "ATHLETE", "--accept-terms"], { encoding: "utf8" });
+  const o = execFileSync("npm", ["run", "-s", "user", "--", "create", email, "--name", name, "--role", process.env.PERF_ROLE ?? "ATHLETE", "--accept-terms"], { encoding: "utf8" });
   const pw = o.match(/Contraseña: (\S+)/)?.[1];
   if (!pw) throw new Error(`no se pudo crear ${email}`);
   return pw;

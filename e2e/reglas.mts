@@ -49,7 +49,7 @@ psql(`update "User" set "createdAt"='2026-06-01' where id='${myId}'`);
 psql(`update "User" set "onboardedAt"=now() where id='${myId}'`);
 const p = await mk(me);
 await p.goto(B + "/", { waitUntil: "load" });
-need(await p.getByTestId("rules-notice").isVisible(), "falta el aviso «Tus avisos ahora son reglas»");
+need(await p.getByTestId("rules-notice").waitFor({ timeout: 8000 }).then(() => true, () => false), "falta el aviso «Tus avisos ahora son reglas»");
 
 // 1) Crear una regla desde el catálogo (vacía) y activarla
 await p.goto(B + "/settings/reglas", { waitUntil: "load" });
