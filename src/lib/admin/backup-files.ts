@@ -44,14 +44,14 @@ export async function listBackups(): Promise<BackupList> {
   const lastDownloadAt = last?.createdAt.toISOString() ?? null;
   let names: string[];
   try {
-    names = await readdir(dir());
+    names = await readdir(/* turbopackIgnore: true */ dir());
   } catch {
     return { readable: false, files: [], lastDownloadAt };
   }
   const files: BackupFile[] = [];
   for (const n of names) {
     const p = parseBackupName(n);
-    const st = p && (await lstat(path.join(dir(), n)).catch(() => null));
+    const st = p && (await lstat(path.join(/* turbopackIgnore: true */ dir(), n)).catch(() => null));
     if (p && st?.isFile()) files.push({ ...p, bytes: st.size });
   }
   files.sort((a, b) => b.stamp.localeCompare(a.stamp) || Number(a.monthly) - Number(b.monthly) || a.kind.localeCompare(b.kind));
@@ -61,10 +61,10 @@ export async function listBackups(): Promise<BackupList> {
 /** Abre una copia para enviarla por partes (puede pesar gigas: nunca se carga en memoria). Deja constancia en la actividad. */
 export async function openBackup(adminId: string, name: string, ctx: AuditContext = {}): Promise<{ stream: ReadableStream; bytes: number; name: string }> {
   const p = parseBackupName(name);
-  const file = p && path.join(dir(), p.name);
-  const st = file ? await lstat(file).catch(() => null) : null;
+  const file = p && path.join(/* turbopackIgnore: true */ dir(), p.name);
+  const st = file ? await lstat(/* turbopackIgnore: true */ file).catch(() => null) : null;
   if (!p || !file || !st?.isFile()) throw new ApiError(404, "Copia no encontrada: puede que ya haya rotado");
-  const node = createReadStream(file);
+  const node = createReadStream(/* turbopackIgnore: true */ file);
   await new Promise<void>((ok, bad) => node.once("open", () => ok()).once("error", bad)).catch(() => {
     throw new ApiError(503, "La app no tiene permiso para leer esa copia: actualiza el servicio de copias y espera a la siguiente");
   });

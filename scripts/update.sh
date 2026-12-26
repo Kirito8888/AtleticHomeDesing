@@ -164,6 +164,9 @@ rollback() {
 # v1.8 · el commit queda dentro de la imagen (Estado del servidor avisa si hay uno más nuevo)
 GIT_SHA="$(git rev-parse HEAD 2>/dev/null || echo "")"
 export GIT_SHA
+# Si algo se compila aquí (también el servicio de copias), que traiga los parches del día y no la capa en caché
+PATCH_DAY="$(date +%F)"
+export PATCH_DAY
 LOCAL_BUILD=0
 if [ "$PULL" = 1 ] && pull_images; then
   log "Imagen descargada: no se compila nada en el servidor."

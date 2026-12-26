@@ -2,6 +2,16 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.15.1 — Imagen con parches al día y dependencias (27/12/2026)
+
+Parche sin migración, rutas ni variables nuevas; `TERMS_VERSION` sin cambios.
+
+- **Imagen publicada:** la caché de la CI reutilizaba la capa de parches del sistema, así que el servidor descargaba una imagen sin los más recientes. Ahora la fecha forma parte de esa capa, y cada lunes se republica con los parches de la semana.
+- **Imágenes de migraciones y de copias:** se actualizan y se escanean igual que la web. La de migraciones ya no lleva `npm` (solo lanzadores para lo instalado).
+- **Arreglado:** la imagen de la web llevaba dentro el código fuente del proyecto. No contenía claves, pero no hacía falta. La compilación termina sin avisos.
+- **CI:** una prueba del calendario fallaba por azar cuando un identificador contenía «99».
+- **Dependencias:** Next 16.5.3 y el resto de menores que proponía Dependabot; llaves de acceso (`@simplewebauthn`) 14.2.0. `npm audit` a 0.
+
 ## v3.15.0 — Consentimiento de salud y textos legales (27/12/2026)
 
 Sin migración ni variables nuevas. **`TERMS_VERSION` sube a `2026-12-27`.** Guía: `docs/migracion-v3-14-a-v3-15.md`.

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Sustituye a npx en la imagen de migraciones: solo ejecuta lo que ya está en node_modules/.bin (nunca descarga nada).
+set -e
+# Como npx: lo que lance el programa (p. ej. `prisma db seed` → `tsx`) también encuentra los binarios instalados
+PATH=/app/node_modules/.bin:$PATH
+export PATH
+while [ "$1" = "--yes" ] || [ "$1" = "-y" ] || [ "$1" = "--no-install" ]; do shift; done
+bin=/app/node_modules/.bin/$1
+[ -x "$bin" ] || { echo "npx: «$1» no está instalado en esta imagen" >&2; exit 127; }
+shift
+exec "$bin" "$@"

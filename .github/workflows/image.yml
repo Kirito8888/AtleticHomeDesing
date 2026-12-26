@@ -9,6 +9,9 @@ name: Imagen
 on:
   push:
     branches: [main]
+  # Cada lunes, aunque no haya cambios: la misma versión con los parches de seguridad de la semana.
+  schedule:
+    - cron: "23 4 * * 1"
   workflow_dispatch:
 
 concurrency:
@@ -32,6 +35,9 @@ jobs:
       # GHCR exige el nombre en minúsculas.
       - name: Nombre de la imagen
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      # La fecha entra en la capa de parches: sin ella la caché la reutilizaba durante semanas.
+      - name: Día de los parches
+        run: echo "PATCH_DAY=$(date +%F)" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -44,7 +50,10 @@ jobs:
           context: .
           target: runner
           push: true
-          build-args: GIT_SHA=${{ github.sha }}
+          pull: true
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            PATCH_DAY=${{ env.PATCH_DAY }}
           tags: |
             ${{ env.IMAGE }}:sha-${{ github.sha }}
             ${{ env.IMAGE }}:latest
@@ -56,6 +65,8 @@ jobs:
           context: .
           target: migrate
           push: true
+          pull: true
+          build-args: PATCH_DAY=${{ env.PATCH_DAY }}
           tags: |
             ${{ env.IMAGE }}-migrate:sha-${{ github.sha }}
             ${{ env.IMAGE }}-migrate:latest
