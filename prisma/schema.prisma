@@ -143,6 +143,7 @@ model User {
   appleDeliveries        AppleDelivery[]
   sharedReports          SharedReport[]
   planShares             PlanShare[]
+  managedClaim           ManagedClaim?
   womenHealth            WomenHealth?
   healthLogs             HealthLog[]
   bodyCompositions       BodyComposition[]
@@ -2119,20 +2120,34 @@ model PlanShare {
   @@index([expiresAt])
 }
 
+/// v3.13 E10 · Invitación de un solo uso para que la atleta reclame su ficha y pase a tener cuenta. Una por ficha: crear otra
+/// sustituye a la anterior. Solo se guarda el SHA-256 del token; la fila se borra al usarla.
+model ManagedClaim {
+  id        String   @id @default(cuid())
+  userId    String   @unique // la ficha
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
 /// v3.12 E9 · Cuota de una ficha sin cuenta: apunte manual de su entrenadora, sin cobro (como `OrgFee`). Se borra con la ficha.
 /// Si pasa a Finanzas no hay relación: el movimiento lleva `importHash = managed-fee:<id>` y nunca el alias ni el id de la ficha.
 model ManagedFee {
-  id          String    @id @default(cuid())
-  coachId     String
-  userId      String // la ficha
-  concept     String
-  amountCents Int
-  currency    String    @default("EUR")
-  dueDate     DateTime  @db.Date
-  status      FeeStatus @default(PENDING)
-  paidAt      DateTime? @db.Date
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id           String    @id @default(cuid())
+  coachId      String
+  userId       String // la ficha (o, si la reclamó, la cuenta de la atleta)
+  /// v3.13 E10 · alias que tenía la ficha cuando la atleta la reclamó; null = la ficha sigue existiendo
+  claimedAlias String?
+  concept      String
+  amountCents  Int
+  currency     String    @default("EUR")
+  dueDate      DateTime  @db.Date
+  status       FeeStatus @default(PENDING)
+  paidAt       DateTime? @db.Date
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   coach User @relation("ManagedFeeCoach", fields: [coachId], references: [id], onDelete: Cascade)
   user  User @relation("ManagedFeeUser", fields: [userId], references: [id], onDelete: Cascade)

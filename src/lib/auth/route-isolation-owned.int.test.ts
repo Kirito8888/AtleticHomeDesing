@@ -31,6 +31,7 @@ const LOAD: Record<(typeof OWNED_ROUTES)[number], () => Promise<unknown>> = {
   "ai/documents/[id]/retry": () => import("@/app/api/ai/documents/[id]/retry/route"),
   "ai/study/threads/[id]": () => import("@/app/api/ai/study/threads/[id]/route"),
   "coach/athletes/[id]/export": () => import("@/app/api/coach/athletes/[id]/export/route"),
+  "coach/athletes/[id]/claim": () => import("@/app/api/coach/athletes/[id]/claim/route"),
   "coach/athletes/[id]/plan-links": () => import("@/app/api/coach/athletes/[id]/plan-links/route"),
   "coach/athletes/[id]/plan-links/[linkId]": () => import("@/app/api/coach/athletes/[id]/plan-links/[linkId]/route"),
   "coach/athletes/[id]/plan/pdf": () => import("@/app/api/coach/athletes/[id]/plan/pdf/route"),
@@ -221,6 +222,7 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     { route: "ai/documents/[id]/retry", url: () => `/api/ai/documents/${R.doc}/retry`, params: id("doc"), ownerNot: [404] },
     { route: "ai/study/threads/[id]", url: () => `/api/ai/study/threads/${R.thread}`, params: id("thread") },
     { route: "coach/athletes/[id]/export", url: () => `/api/coach/athletes/${R.ficha}/export`, params: id("ficha"), owner: ["coachLinked", "COACH"] },
+    { route: "coach/athletes/[id]/claim", url: () => `/api/coach/athletes/${R.ficha}/claim`, params: id("ficha"), bodies: { POST: { days: 7 } }, owner: ["coachLinked", "COACH"] },
     { route: "coach/athletes/[id]/plan-links", url: () => `/api/coach/athletes/${R.ficha}/plan-links`, params: id("ficha"), bodies: { POST: { days: 7 } }, owner: ["coachLinked", "COACH"] },
     { route: "coach/athletes/[id]/plan-links/[linkId]", url: () => `/api/coach/athletes/${R.ficha}/plan-links/${R.planShare}`, params: () => ({ id: R.ficha, linkId: R.planShare }), owner: ["coachLinked", "COACH"] },
     // `format=html`: misma puerta de propiedad, sin Chromium

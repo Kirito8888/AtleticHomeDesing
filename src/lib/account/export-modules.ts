@@ -62,7 +62,7 @@ export const EXPORT_MODULES: readonly ExportModule[] = [
   {
     key: "coach",
     label: "Entrenadora y comentarios",
-    includes: ["Informes semanales de coach de tus datos", "Los comentarios que has escrito tú", "De cada vínculo: tu papel, estado, permisos y fechas", "Enlaces de informe que compartiste (sin su clave)"],
+    includes: ["Informes semanales de coach de tus datos", "Los comentarios que has escrito tú", "De cada vínculo: tu papel, estado, permisos y fechas", "Enlaces de informe que compartiste (sin su clave)", "Las cuotas que apuntó tu entrenadora si reclamaste una ficha"],
     sections: ["coach"],
   },
   {

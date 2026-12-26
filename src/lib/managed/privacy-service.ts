@@ -1,6 +1,6 @@
 import "server-only";
 
-import { exportAccount, purgeUser } from "@/lib/account/service";
+import { exportAccount, purgeUserFiles, purgeUserRows } from "@/lib/account/service";
 import { ApiError } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { logPrivacyRequest } from "@/lib/privacy/service";
@@ -38,7 +38,13 @@ export async function deleteFicha(coach: Coach, userId: string, confirm: string,
   staffOnly(coach);
   const f = await ownedFicha(coach, userId);
   if (!deleteConfirmOk(f.alias, confirm)) throw new ApiError(400, "Escribe el alias exacto de la ficha para borrarla");
-  await purgeUser(userId);
+  // v3.13 E10 · Si la atleta la reclama a la vez, gana quien borre antes la fila de la ficha: una cuenta ya reclamada no se borra
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.managedAthlete.deleteMany({ where: { userId, coachId: coach.id } });
+    if (!count) throw new ApiError(404, "Ficha no encontrada");
+    await purgeUserRows(tx, userId);
+  });
+  await purgeUserFiles(userId);
   await recordEvent(coach.id, "PRIVACY_REQUEST", ctx, "Supresión (art. 17) · ficha de una atleta sin cuenta");
 }
 

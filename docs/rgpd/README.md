@@ -23,4 +23,5 @@ Un alias que solo tú conoces es **seudonimización, no anonimización** (consid
 | Acceso y portabilidad (arts. 15 y 20) | JSON (ficha entera, cuotas incluidas) y CSV (sesiones y plan) | Tus notas privadas cifradas de profesional (NC14) no salen; pendiente de revisión legal |
 | Supresión (art. 17) | Escribir el alias y «Borrar para siempre» | Sin papelera. Las copias de seguridad la conservan hasta que rotan. Los ingresos que aceptaste en tus Finanzas se quedan, sin alias ni enlace a la ficha |
 | Limitación (art. 18) | «Limitar el tratamiento» | Se conserva todo; no se planifica ni se ve el plan |
+| Pasar a tener cuenta (v3.13) | Ficha → «Pasar a tener cuenta»: enlace de un solo uso | La atleta hereda el histórico o lo borra entero. Tus notas de la ficha se borran; las cuotas se quedan contigo con el alias y salen en su exportación. Desde ese momento sus derechos los ejerce ella |
 | Plazo de conservación (art. 5.1.e) | «Mis atletas» → «Retención de fichas archivadas» | Sin plazo configurado no hay aviso; la app no borra sola |

@@ -104,6 +104,9 @@
     },
     "20280501080000_v3_12_features": {
       "sql": "713ec4e0abdcf834e0dedb8b1018ab65aad8ae1b84e0fcde3bce6450c5342b7d"
+    },
+    "20280601080000_v3_13_features": {
+      "sql": "b7bd033302a4c7e1a561f841aad2f5173b8b5efdd0011fe935e6b3cb97c14909"
     }
   }
 }

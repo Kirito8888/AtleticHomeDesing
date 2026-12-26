@@ -2,6 +2,15 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.13.0 — Suite de entrenadora: reclamar la ficha (26/12/2026)
+
+Bloque E10 de `docs/roadmap-entrenadora.md`. **Con migración aditiva:** `20280601080000_v3_13_features` (tabla `ManagedClaim` y columna `ManagedFee.claimedAlias`). Guía: `docs/migracion-v3-12-a-v3-13.md`. Sin dependencias ni variables nuevas. **`TERMS_VERSION` sube a `2026-12-26`:** todas las cuentas vuelven a aceptar las condiciones.
+
+- «Pasar a tener cuenta» en la ficha: enlace de un solo uso (7 días de partida, 14 como mucho), que se puede anular. Funciona aunque el registro esté cerrado, solo para esa ficha y siempre con rol de atleta.
+- La atleta crea su cuenta en `/reclamar`, hereda su histórico o lo borra entero, y elige qué ve su entrenadora. Recuperación y nutrición nacen sin marcar y piden su propio consentimiento. Edad mínima, 14 años, comprobada con la fecha de nacimiento.
+- Las notas de la ficha se borran (con aviso antes de crear el enlace). Las cuotas se quedan con la entrenadora, con el alias, y salen en la exportación de la atleta.
+- Borrar una ficha y reclamarla a la vez ya no puede acabar borrando la cuenta de la atleta.
+
 ## v3.12.0 — Suite de entrenadora: seguimiento, panel y cuotas (25/12/2026)
 
 Bloques E6, E8 y E9 de `docs/roadmap-entrenadora.md`. **Con migración aditiva:** `20280501080000_v3_12_features` (solo la tabla `ManagedFee`). Guía: `docs/migracion-v3-11-a-v3-12.md`. Sin dependencias ni variables nuevas; `TERMS_VERSION` sin cambios.

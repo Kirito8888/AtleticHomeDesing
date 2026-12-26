@@ -11,6 +11,7 @@ import { verifySecondFactor } from "@/lib/security/totp";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { env } from "@/lib/env";
 import { getCycle } from "@/lib/health/cycle-service";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { dataKeyConfigured, openJson } from "@/lib/security/data-key";
 import { type AuditContext, recordEvent } from "@/lib/security/audit";
@@ -307,6 +308,8 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
   const linksOut = coachLinks.map((l) => ({ id: l.id, status: l.status, canPlan: l.canPlan, scopes: l.scopes, createdAt: l.createdAt, acceptedAt: l.acceptedAt, myRole: l.coachId === userId ? "COACH" : "ATHLETE" }));
   // v3.7 AT1a · reglas de aviso propias (umbrales y mensajes que escribió la usuaria)
   const alertRules = await prisma.athleteRule.findMany({ where, orderBy: { createdAt: "asc" }, select: { key: true, kind: true, enabled: true, params: true, message: true, createdAt: true, updatedAt: true } });
+  // v3.13 E10 · cuotas que apuntó la entrenadora cuando esto era una ficha sin cuenta (siguen siendo un dato sobre la atleta)
+  const claimedFees = await prisma.managedFee.findMany({ where: { userId, claimedAlias: { not: null } }, orderBy: { dueDate: "asc" }, select: { claimedAlias: true, concept: true, amountCents: true, currency: true, dueDate: true, status: true, paidAt: true } });
   const full = {
     exportedAt: new Date().toISOString(),
     format: "lifeos-export/2",
@@ -365,7 +368,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     },
     nutrition: { ownFoods, entries: macros, goals: nutritionGoals, favorites: mealTemplates, hydration, recipes, shopping, mealPlan: mealPlan.map(({ recipe, ...m }) => ({ ...m, recipeName: recipe?.name ?? null })), mealMenus, sweatTests, recurring, fasts, fastSchedule, weightGoal },
     study: { documents: studyDocuments, chatThreads, flashcardDecks, flashcardReviews, classSlots, sessions: studySessions, habits, planBlocks: studyPlanBlocks, grades, assignments, selfTestAttempts, microSessions },
-    coach: { reports: coachReports, links: linksOut, sharedReports },
+    coach: { reports: coachReports, links: linksOut, sharedReports, ...(claimedFees.length ? { feesFromClaimedRecord: claimedFees } : {}) },
     clubs: { memberships: clubMemberships },
     training21: { referenceCurves, physioProtocols, physioReceived },
     calendarFeeds,
@@ -394,17 +397,23 @@ export async function deleteAccount(userId: string, password: string) {
 
 /** Borra la cuenta y sus ficheros sin pedir contraseña (cuentas demo caducadas o borradas por administración). */
 export async function purgeUser(userId: string) {
-  await prisma.$transaction(async (tx) => {
-    // Ejercicios propios usados en sesiones de otros atletas (planificadas por
-    // este coach): pasan al catálogo global para no romper datos ajenos.
-    await tx.exercise.updateMany({
-      where: { userId, sets: { some: { strengthSession: { session: { userId: { not: userId } } } } } },
-      data: { userId: null },
-    });
-    await tx.financialTransaction.deleteMany({ where: { userId } }); // postings en cascada
-    await tx.subscription.deleteMany({ where: { userId } });
-    await tx.trainingSession.deleteMany({ where: { userId } }); // series de fuerza en cascada
-    await tx.user.delete({ where: { id: userId } });
+  await prisma.$transaction((tx) => purgeUserRows(tx, userId));
+  await purgeUserFiles(userId);
+}
+
+/** Ficheros de una cuenta ya borrada: siempre DESPUÉS de confirmar la transacción. */
+export const purgeUserFiles = (userId: string) => rm(path.resolve(env().UPLOAD_DIR, userId), { recursive: true, force: true });
+
+/** Solo las filas, dentro de la transacción de quien llama (borrar una ficha, o reclamarla sin su histórico). */
+export async function purgeUserRows(tx: Prisma.TransactionClient, userId: string) {
+  // Ejercicios propios usados en sesiones de otros atletas (planificadas por
+  // este coach): pasan al catálogo global para no romper datos ajenos.
+  await tx.exercise.updateMany({
+    where: { userId, sets: { some: { strengthSession: { session: { userId: { not: userId } } } } } },
+    data: { userId: null },
   });
-  await rm(path.resolve(env().UPLOAD_DIR, userId), { recursive: true, force: true });
+  await tx.financialTransaction.deleteMany({ where: { userId } }); // postings en cascada
+  await tx.subscription.deleteMany({ where: { userId } });
+  await tx.trainingSession.deleteMany({ where: { userId } }); // series de fuerza en cascada
+  await tx.user.delete({ where: { id: userId } });
 }

@@ -102,6 +102,7 @@ export async function pruneAuditJob(now = new Date()): Promise<number> {
   await prisma.notificationLog.deleteMany({ where: { sentAt: { lt: daysAgo(now, d.NOTIFICATIONS) } } });
   await prisma.sharedReport.deleteMany({ where: { expiresAt: { lt: daysAgo(now, d.EXPIRED_LINKS) } } });
   await prisma.planShare.deleteMany({ where: { expiresAt: { lt: daysAgo(now, d.EXPIRED_LINKS) } } });
+  await prisma.managedClaim.deleteMany({ where: { expiresAt: { lt: daysAgo(now, d.EXPIRED_LINKS) } } });
   await prisma.healthReport.deleteMany({ where: { OR: [{ expiresAt: { lt: daysAgo(now, d.EXPIRED_LINKS) } }, { revokedAt: { lt: daysAgo(now, d.EXPIRED_LINKS) } }] } });
   await prisma.safetyTrip.deleteMany({ where: { endedAt: { lt: daysAgo(now, d.SAFETY_TRIPS) } } });
   await prisma.privacyRequest.deleteMany({ where: { resolvedAt: { lt: daysAgo(now, d.PRIVACY_REQUESTS) } } });
