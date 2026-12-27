@@ -21,7 +21,6 @@ export function StatusLabel({ status, children, className }: { status: Status; c
   );
 }
 
-export const statusBg = (s: Status) => META[s].bg;
 
 export function readinessStatus(score: number | null | undefined): Status | null {
   if (score == null) return null;

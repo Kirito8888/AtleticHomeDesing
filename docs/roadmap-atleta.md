@@ -93,7 +93,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
 
 ### v3.7 · Reglas, lanzamientos y fuerza (migración `20280201080000_v3_7_features`, la crea AT1a)
 
-- [x] **AT1a · Motor de reglas configurable (esquema; Opus).** Hecho el 12/12/2026 (ver `docs/estado.md`).
+- [x] **AT1a · Motor de reglas configurable (esquema; Opus).** Hecho el 12/12/2026 (ver `docs/estado-historico.md`).
   | | |
   |---|---|
   | Tareas | 1) Tabla `AthleteRule` (por usuaria: `key`, `kind`, `enabled`, `params` JSON validado con zod por tipo, `message` propio opcional) y catálogo de **tipos** de regla en código (`lib/rules/catalog.ts`: umbral de dolor por zona, síntoma sí/no, tope de lanzamientos, horas entre sesiones, peso, VFC, monotonía, sueño, vídeo…) **sin valores**. 2) `evaluateRules` pasa a recorrer las reglas activas: cada aviso fijo de hoy (`squeeze*`, `heel`, `elbow`, `feeling-*`, `weight-*`, `fat`, `hrv*`, `throw-*`, `fast-cap`, `jump-cap`, `km-ramp`, `monotony`, `sleep-debt`, `video-*`) es un tipo; **los textos de acción con zonas o cifras salen del código** (texto genérico + `message` propio). 3) Migración de datos según la Puerta 0.2 y quitar `default()` de los umbrales en `prefs.ts` (los campos pasan a `nullable`; `null` = sin regla). 4) `rulesTodayMany` filtra por ámbito (Puerta 0.4) |
@@ -102,7 +102,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Unitarios del evaluador (regla desactivada = sin aviso; sin regla = sin aviso; cada tipo con datos sintéticos); `rules.int.test.ts` adaptado; migración de datos sobre una cuenta con umbrales cambiados y otra sin cambiar; `architecture.test.ts` (nada personal en `catalog.ts`: test que falla si un tipo trae número por defecto) |
   | Terminado = | Con una cuenta nueva no sale **ningún** aviso de reglas; al crear y activar una regla sintética sale; al desactivarla desaparece; una cuenta con un umbral cambiado conserva su aviso tras migrar; la entrenadora sin `COACH_RECOVERY` no ve avisos de dolor |
 
-- [x] **AT1b · Ajustes → Mis reglas (UI, importar/exportar JSON).** Hecho el 12/12/2026 (ver `docs/estado.md`).
+- [x] **AT1b · Ajustes → Mis reglas (UI, importar/exportar JSON).** Hecho el 12/12/2026 (ver `docs/estado-historico.md`).
   | | |
   |---|---|
   | Tareas | 1) Página «Mis reglas»: lista con interruptor, editar parámetros y mensaje, añadir desde el catálogo (vacía). 2) Exportar todas a JSON versionado (`{ format: "atlenza-rules", version: 1, rules: [...] }`) e importar con vista previa (nuevas, cambiadas, inválidas) + «Aceptar». 3) `private/` en `.gitignore` y `docs/formato-reglas-json.md` con un ejemplo sintético. 4) Retirar del formulario antiguo (`rules-form.tsx`) los umbrales que ya son reglas |
@@ -111,7 +111,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Esquema de importación (rechaza claves desconocidas, rangos imposibles); ida y vuelta exportar → importar = mismas reglas; otra cuenta 404; E2E nueva `e2e:reglas` (390 px) |
   | Terminado = | En 390 px creo una regla, la desactivo, exporto, borro y reimporto el JSON y vuelvo a tenerla igual; un JSON con un campo de otra versión se rechaza con un mensaje claro |
 
-- [x] **AT3 · Conteo real de lanzamientos (esquema; Opus).** Hecho el 12/12/2026 (ver `docs/estado.md`).
+- [x] **AT3 · Conteo real de lanzamientos (esquema; Opus).** Hecho el 12/12/2026 (ver `docs/estado-historico.md`).
   | | |
   |---|---|
   | Tareas | 1) `TechnicalAttempt.kind` (completo, aproximación, desde parado, calentamiento…) e `implementWeightG` por intento (opcional; si falta, el de la sesión), más un recuento rápido por tipo en la sesión para quien no anota intento a intento. 2) Una sola función `countThrows(session, prefs)` (pura) que sustituye a las dos `COMPETITION_THROWS` (`rules-service.ts`, `equipment-service.ts`) y aplica **qué cuenta** según la configuración (Puerta 0.7; sin configurar = no hay tope). 3) Tope por sesión y semanal como reglas de AT1 (tipo `throw-cap-session`, `throw-cap-week`), semana lunes-domingo con el día de `Europe/Madrid` (test en el cambio de hora). 4) Vista semanal (`throwWeeks`) con el desglose por tipo |
@@ -129,7 +129,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | `returnStep` con historiales sintéticos (sube, repite, baja, bloqueado); fases antiguas sin campos nuevos siguen funcionando; la entrenadora con `RECOVERY` + `COACH_RECOVERY` ve la fase, sin ellos 403; E2E nueva `e2e:vuelta` |
   | Terminado = | Con un protocolo sintético de 3 fases, tras N sesiones sin dolor me propone subir; con dolor por encima me propone repetir o bajar; con un criterio sin marcar dice «bloqueado: falta X»; nada cambia hasta «Aceptar» |
 
-- [x] **AT4 · Fuerza: RIR y reglas de la RM.** *(hecho 13/12/2026, sin migración; ver `docs/estado.md`)*
+- [x] **AT4 · Fuerza: RIR y reglas de la RM.** *(hecho 13/12/2026, sin migración; ver `docs/estado-historico.md`)*
   | | |
   |---|---|
   | Tareas | 1) `plan-vs-done.ts` compara RIR planificado y real por ejercicio (media de las series efectivas). 2) Regla de AT1 `rir-deviation` (desviación, nº de sesiones seguidas) → **sugerencia de kg para la próxima sesión** de ese ejercicio, como borrador (nunca toca la RM ni el plan). 3) Reglas de la RM configurables: semanas de test (marcadas en el plan o en Ajustes), umbral de cambio (hoy `rmTestThreshold`) y **modo de redondeo** (`nearest` hoy, `down` nuevo) en `roundTo`/`loadToKg`. 4) Texto de «por qué» en cada sugerencia |
@@ -142,7 +142,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
 
 ### v3.8 · Controles diarios (migración `20280301080000_v3_8_features`, la crea AT5)
 
-- [x] **AT5 · Control de la mañana (esquema; Opus).** Hecho el 13/12/2026 (ver `docs/estado.md`).
+- [x] **AT5 · Control de la mañana (esquema; Opus).** Hecho el 13/12/2026 (ver `docs/estado-historico.md`).
   | | |
   |---|---|
   | Tareas | 1) Zonas propias de la usuaria (`BodyZone`: nombre cifrado, lado; máx. 20) y anotación por día (`MorningCheck`, **cifrada**: dolor 0-10 por zona, síntomas sí/no propios, nota). 2) Controles periódicos configurables (qué se pregunta y qué días: p. ej. «solo lunes»), sin valores por defecto; lo antiguo (`squeezePain`, `heelPain`, `elbowSymptoms`) se muestra como zona importada (Puerta 0.3). 3) VFC por series: varias lecturas en la mañana → media, guardada en `hrvRmssdMs` (rMSSD; nunca en `hrvSdnnMs`). 4) Pantalla de < 30 s (todo en una vista, 1 toque por zona) que funciona sin red por la bandeja (`lib/offline/outbox.ts`, con `clientKey`) |
@@ -151,7 +151,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Cifrado (BD sin texto en claro), otra cuenta 404, entrenadora solo con `RECOVERY` + `COACH_RECOVERY`, sin red con dueña; las reglas de AT1 leen las zonas nuevas; E2E nueva `e2e:manana` (cronometra < 30 s con 3 zonas) |
   | Terminado = | A 390 px anoto 3 zonas, un síntoma y 3 lecturas de VFC en < 30 s, también sin red; una regla «zona X > n» de AT1 avisa con mi dato; nada sale a la IA ni al informe |
 
-- [x] **AT6 · Cierre de sesión.** *(hecho 13/12/2026; amplía la migración v3.8 porque el servidor sigue en v3.7; ver `docs/estado.md`)*
+- [x] **AT6 · Cierre de sesión.** *(hecho 13/12/2026; amplía la migración v3.8 porque el servidor sigue en v3.7; ver `docs/estado-historico.md`)*
   | | |
   |---|---|
   | Tareas | 1) Al cerrar: dolor durante (zonas de AT5, 0-10; los `feelings` antiguos se leen igual), sRPE (`sessionRpe`), lanzamientos por tipo (AT3), vídeo contado y RIR real prerrellenado con lo planificado. 2) Dolor «a la hora» y «al día siguiente» con push (`lib/push`, respetando `quietHours`, una vez por sesión con `NotificationLog`) que abre una hoja de 1 toque. 3) Las reglas de AT1 y el escalón de AT2 usan estos tres momentos. 4) Sin red por la bandeja |
@@ -160,7 +160,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Push una vez, en silencio se reintenta, otra cuenta no; RIR prerrellenado igual al plan; E2E nueva `e2e:cierre` |
   | Terminado = | Cierro una sesión en ≤ 5 toques con todo prerrellenado; a la hora y al día siguiente me llega el aviso y anoto el dolor en 1 toque; la regla de AT2 lo tiene en cuenta |
 
-- [x] **AT7a · Domingo: medidas y fotos cifradas.** *(hecho 13/12/2026; amplía la migración v3.8 [Suponiendo: sigue sin desplegarse, como al cerrar AT6]; ver `docs/estado.md`)*
+- [x] **AT7a · Domingo: medidas y fotos cifradas.** *(hecho 13/12/2026; amplía la migración v3.8 [Suponiendo: sigue sin desplegarse, como al cerrar AT6]; ver `docs/estado-historico.md`)*
   | | |
   |---|---|
   | Tareas | 1) Perímetros y suma de pliegues en un registro **cifrado** (los `BodyMeasure` en claro se migran a cifrado y se dejan de escribir en claro). 2) Fotos de progreso cifradas (Puerta 0.5), solo la dueña. 3) Vista del domingo: perímetros, suma de pliegues y tendencia (sin dato = null, nunca 0); el ISAK sigue aparte (`lib/health/isak*`). 4) Exportación solo con `sensitive=1` |
@@ -169,7 +169,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | BD sin valores en claro; otra cuenta y entrenadora 404; `architecture.test.ts` (`lib/ai/**` no lo importa); E2E nueva `e2e:domingo` |
   | Terminado = | Anoto perímetros, pliegues y una foto; en la BD nada está en claro; la tendencia los muestra; la exportación sin `sensitive=1` no los trae |
 
-- [x] **AT7b · Ajuste de kcal por medidas y avisos de peso.** *(hecho 13/12/2026; sin migración; ver `docs/estado.md`)*
+- [x] **AT7b · Ajuste de kcal por medidas y avisos de peso.** *(hecho 13/12/2026; sin migración; ver `docs/estado-historico.md`)*
   | | |
   |---|---|
   | Tareas | 1) Regla opcional de AT1 «ajuste por medidas» (cintura/suma de pliegues/peso) → borrador de cambio de kcal con **«Aceptar»**, dentro de los topes fijos de `goalOffset` (`lib/nutrition/expenditure.ts`) y de las barreras de `weight-goal.ts`. 2) Los avisos `weight-up`, `weight-block`, `weight-min`, `fat` son reglas desactivables (vienen de AT1a). 3) Menores y sin fecha de nacimiento: solo mantener |
@@ -178,7 +178,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
   | Pruebas | Topes y menores; nada cambia sin «Aceptar»; `e2e:gasto` y `e2e:dietas` en verde + caso en `e2e:domingo` |
   | Terminado = | Con medidas sintéticas que lo justifican, aparece un borrador de kcal dentro de los topes; al aceptarlo cambia el objetivo; desactivo los avisos de peso y no vuelven |
 
-- [x] **AT8 · «Hoy» del atleta en una sola pantalla.** *(hecho 14/12/2026; sin migración; ver `docs/estado.md`)*
+- [x] **AT8 · «Hoy» del atleta en una sola pantalla.** *(hecho 14/12/2026; sin migración; ver `docs/estado-historico.md`)*
   | | |
   |---|---|
   | Tareas | 1) «Hoy» reúne: control de la mañana (AT5) si toca, sesión del día con su tope de lanzamientos y escalón (AT2/AT3), avisos de reglas activas, dolor pendiente de AT6 y kcal del día. 2) Una sola acción principal según el momento del día. 3) Sin datos de salud en lo que ve la entrenadora sin consentimiento |
@@ -191,7 +191,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
 
 ### v3.9 · Plan, exportación y competiciones (migración `20280401080000_v3_9_features` solo si hace falta)
 
-- [x] **AT9 · Importar el plan en JSON versionado (Opus).** Hecho el 16/12/2026, sin migración (ver `docs/estado.md`).
+- [x] **AT9 · Importar el plan en JSON versionado (Opus).** Hecho el 16/12/2026, sin migración (ver `docs/estado-historico.md`).
   | | |
   |---|---|
   | Tareas | 1) `docs/formato-plan-json.md`: esquema versionado (`format`, `version`, mesociclo, semanas, días, bloques, filas con %RM o kg, topes de lanzamientos por sesión) con ejemplo sintético; zod en `lib/planning/plan-import/json.ts`. 2) Entra por el mismo camino que PDF y Word (`previewPlanImport` → `commitPlanImport`/`materialize`): vista previa, `PlanMeso.version` y diff por día con la huella que ya existe. 3) Kg recalculados con la RM actual (`loadToKg`) y aviso si cambian respecto a la versión anterior. 4) Errores con ruta del campo (`semanas[2].dias[0]…`) |
@@ -224,7 +224,7 @@ de este fichero. **Ses.** = sesiones estimadas [Probable].
 
 - [x] **AT12 · Medir rendimiento.** (17/12/2026: `scripts/dev/perf.sh`, informe `docs/rendimiento-v3-10.md`.) Tareas: 1) Medir TTFB y tiempo de carga de «Hoy», `/training`, `/recovery` y `/nutrition` a 390 px (script reproducible en `scripts/dev/`, como `docs/ttfb-v2-4.md`). 2) Consultas por página (`prisma` con log en desarrollo) y tamaño de JS por ruta. 3) Informe en `docs/rendimiento-v3-10.md` con los 5 peores. BD: ninguna. Ses.: 1. Pruebas: el script corre dos veces con resultados estables (± 10 %). Terminado = hay una tabla con cifras medidas y los 5 peores puntos con su causa probable.
 - [x] **AT13 · Optimizar solo lo medido.** (17/12/2026: «Hoy» 123 → 96–99 sentencias SSR; zod fuera del JS de las cuatro páginas, −32–35 KB por la red; sin mejora de tiempo medible en el contenedor; prefetch y HTML de `/training` sin tocar. `docs/rendimiento-v3-10.md` § AT13.) Tareas: 1) Atacar solo los puntos de AT12 (índices, consultas N+1, `select`, carga diferida). 2) Volver a medir con el mismo script. BD: índices solo si AT12 lo pide (entonces es migración: decidir con la usuaria si va en un parche). Ses.: 1–2. Pruebas: mismas E2E de las páginas tocadas. Terminado = cada cambio tiene su antes/después en `docs/rendimiento-v3-10.md`; lo que no mejora se revierte.
-- [x] **AT14 · Deuda.** (Hecho 18/12/2026; ver `docs/estado.md`.) Tareas: 1) E2E por versión: `e2e.sh` con grupos `v3.7`, `v3.8`, `v3.9` además de `all`. 2) `npm audit`: ya está en la CI con `--omit=dev --audit-level=high` [Seguro]; decidir el moderado pendiente (`fast-xml-parser`) y documentar la política. 3) Convención de migraciones en `docs/arquitectura.md` (nombre, una por versión, nunca ampliar una desplegada, `IF NOT EXISTS`, prueba con BD vacía) y un test que falle si una migración cerrada cambia de hash. 4) Tests de PDF sin Chromium (`pdf-render`, `study-manual`, informe de nutrición): separar el HTML de la impresión y probarlo sin navegador; el render real queda en E2E. BD: ninguna. Ses.: 1–2. Terminado = `npx vitest run` pasa en un contenedor sin `CHROMIUM_PATH` y la convención está escrita y vigilada por un test.
+- [x] **AT14 · Deuda.** (Hecho 18/12/2026; ver `docs/estado-historico.md`.) Tareas: 1) E2E por versión: `e2e.sh` con grupos `v3.7`, `v3.8`, `v3.9` además de `all`. 2) `npm audit`: ya está en la CI con `--omit=dev --audit-level=high` [Seguro]; decidir el moderado pendiente (`fast-xml-parser`) y documentar la política. 3) Convención de migraciones en `docs/arquitectura.md` (nombre, una por versión, nunca ampliar una desplegada, `IF NOT EXISTS`, prueba con BD vacía) y un test que falle si una migración cerrada cambia de hash. 4) Tests de PDF sin Chromium (`pdf-render`, `study-manual`, informe de nutrición): separar el HTML de la impresión y probarlo sin navegador; el render real queda en E2E. BD: ninguna. Ses.: 1–2. Terminado = `npx vitest run` pasa en un contenedor sin `CHROMIUM_PATH` y la convención está escrita y vigilada por un test.
 - [x] **Cierre v3.10 (18/12/2026, propuesta 3.10.0, sin migración).** Como los anteriores; guía `docs/migracion-v3-9-a-v3-10.md`. **Roadmap AT1–AT14 terminado.**
 
 ## Orden y estimación

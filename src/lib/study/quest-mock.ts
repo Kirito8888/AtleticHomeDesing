@@ -213,8 +213,3 @@ export function itemById(id: string): QuestItem | null {
 /** Banco mock del nivel nº `n` (1…): se reparte por rotación entre los bancos disponibles. */
 export const bankIdFor = (n: number) => BANK[(Math.max(1, n) - 1) % BANK.length].id;
 export const levelItems = (n: number): QuestItem[] => allItems([bankIdFor(n)]);
-export const bankTitle = (lid: string) => LV.get(lid)?.title ?? lid;
-export const bankIcon = (lid: string) => LV.get(lid)?.icon ?? "🎮";
-/** Jefe: mezcla de todos los bancos (6 de teoría + 4 de práctica). */
-export const BOSS_COUNTS = { t: 6, p: 4 } as const;
-export const bossPool = (): QuestItem[] => allItems(BANK.map((l) => l.id));

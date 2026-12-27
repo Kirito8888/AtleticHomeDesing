@@ -60,7 +60,6 @@ export const acceptMenuSchema = z.object({
   days: z.array(z.number().int().min(0).max(MENU_MAX_DAYS - 1)).min(1).max(MENU_MAX_DAYS).optional(),
 });
 
-export const mealLabel = (m: PlanMeal) => PLAN_MEALS[m];
 
 /** Recorre los elementos de un día en el orden de las comidas. */
 export function dayItems(day: MenuPayload["days"][number]): Array<{ meal: PlanMeal; item: PayloadItem }> {

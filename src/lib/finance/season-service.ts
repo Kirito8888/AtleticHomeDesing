@@ -89,14 +89,6 @@ export async function deleteReceipt(userId: string, id: string) {
   await removeSealed(userId, [r.path]);
 }
 
-/** Borra un movimiento y los ficheros de sus justificantes. */
-export async function deleteTransactionWithReceipts(userId: string, id: string) {
-  const files = await prisma.receipt.findMany({ where: { transactionId: id, userId }, select: { path: true } });
-  const { count } = await prisma.financialTransaction.deleteMany({ where: { id, userId } });
-  if (!count) throw new ApiError(404, "Transacción no encontrada");
-  await removeSealed(userId, files.map((f) => f.path));
-}
-
 // 27 · Suscripciones: editar (registra el cambio de precio) y avisos de subida
 export const subscriptionPatchSchema = z.object({ amountCents: z.number().int().positive().max(100_000_00), isActive: z.boolean(), nextChargeDate: isoDate }).partial();
 

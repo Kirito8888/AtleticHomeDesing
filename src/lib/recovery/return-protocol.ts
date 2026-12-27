@@ -61,13 +61,3 @@ export function protocolCapRules(phase: Pick<ProtocolPhase, "name" | "throwCap">
   if (cap?.week) out.push({ key: "return-cap-week", kind: "throw-cap-week", params: { max: cap.week }, message: `Tope semanal de la fase «${phase!.name}» de tu vuelta tras lesión.` });
   return out;
 }
-
-/**
- * Topes que se aplican (puro): con protocolo activo, los de su fase sustituyen a los de AT3 del mismo tipo y se
- * evalúan aunque no haya «qué cuenta» configurado (`countThrows` suma todo: lo más prudente). Lo que la fase no
- * define sigue con la regla de AT3 (y su Puerta 0.7).
- */
-export function effectiveCapHitsInput(ruleCaps: CapRule[], protocolCaps: CapRule[]): { protocol: CapRule[]; rules: CapRule[] } {
-  const overridden = new Set(protocolCaps.map((r) => r.kind));
-  return { protocol: protocolCaps, rules: ruleCaps.filter((r) => !overridden.has(r.kind)) };
-}

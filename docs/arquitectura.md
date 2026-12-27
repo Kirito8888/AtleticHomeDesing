@@ -226,16 +226,16 @@ Escala (27/10/2026): 125 modelos Prisma, 252 rutas `route.ts` y 88 páginas.
 
 ## Auditoría de rendimiento (27/10/2026)
 
-Auditoría **estática** (lectura del código, sin medir): los impactos son estimaciones por forma de la consulta, no tiempos. **Resueltos en Optimización B1 (marcados ✅):** O1, O2, O6, O7, O8 (objetivos/material; resumen diario en v2.8.0 B4), O9 (v2.8.0 B4), O12; el resto sigue sin corregir; el plan de ataque resumido está en [`estado.md`](estado.md) § Plan de Optimización. Los IDs `O1…` son los mismos en ambos documentos. Antes de arreglar cada uno hay que **medir** (contar consultas como en el B5 de la v2.5; TTFB en `ttfb-v2-4.md`).
+Auditoría **estática** (lectura del código, sin medir): los impactos son estimaciones por forma de la consulta, no tiempos. **Resueltos en Optimización B1 (marcados ✅):** O1, O2, O6, O7, O8 (objetivos/material; resumen diario en v2.8.0 B4), O9 (v2.8.0 B4), O12. **Después:** O3, O5, O10, O11, O13, O15, O17 y O18 (revisado en el código el 27/12/2026). Siguen abiertos O14 y O16 en parte y lo que cada fila de la Fase 4 dice que se omitió; el plan de ataque resumido está en [`estado-historico.md`](estado-historico.md) § Plan de Optimización. Los IDs `O1…` son los mismos en ambos documentos. Antes de arreglar cada uno hay que **medir** (contar consultas como en el B5 de la v2.5; TTFB en `ttfb-v2-4.md`).
 
 ### Fase 1 · Backend de alto impacto
 | ID | Dónde | Problema | Arreglo propuesto |
 |---|---|---|---|
 | O1 ✅ | `lib/ai/rag.ts:190-194` | Un `UPDATE` por chunk (en serie, dentro de una transacción de 120 s). Un libro de 15 MB son ~13 000 chunks: miles de idas y vueltas y riesgo de caducar. | Una sola sentencia `UPDATE … FROM unnest(ids, vectores)`; igual para el `createMany` previo. |
 | O2 ✅ | `lib/ai/rag.ts:229-236` | La búsqueda filtra por `userId` y `embedModel` **después** del índice HNSW global; sin `hnsw.iterative_scan` (no figura en el repo) con muchas usuarias puede devolver menos de *k* resultados o ninguno. | En transacción: `SET LOCAL hnsw.iterative_scan = relaxed_order` (y `ef_search`); o copiar `embedModel` a `DocumentChunk` para quitar el `JOIN`. |
-| O3 | `lib/ai/provider.ts:175-211` | El SDK de Gemini (`generateContent`, `embedContent`) no tiene tiempo límite; `postJson` sí (90 s). Una llamada colgada bloquea la petición o el único trabajador de ingesta hasta 15 min. | `httpOptions.timeout` / señal de aborto en el SDK. |
+| O3 ✅ (120 s, `TIMEOUT_MS`) | `lib/ai/provider.ts:175-211` | El SDK de Gemini (`generateContent`, `embedContent`) no tiene tiempo límite; `postJson` sí (90 s). Una llamada colgada bloquea la petición o el único trabajador de ingesta hasta 15 min. | `httpOptions.timeout` / señal de aborto en el SDK. |
 | O4 ✅ | `account/restore.ts:96-103`, `strava/service.ts:128-140`, `recovery/hrv-import-service.ts:24-32`, `training/service.ts:446-527` | Cada sesión creada rehace la serie de carga desde su fecha hasta hoy y luego `refreshReadiness` **día a día** (3 lecturas + 1 escritura por día, releyendo 60 días de base). Restaurar, importar Strava o un CSV de VFC multiplica sesiones × días. | Parámetro «sin recalcular» en el bucle y **un solo** recálculo desde la fecha más antigua; `refreshReadiness` en lote (leer todo una vez, calcular en memoria, escribir en bloque); upsert masivo en la VFC. |
-| O5 | `finance/bank-import-service.ts:79-97` | `createTransaction` por cada línea del extracto: ~6 consultas por línea (cuentas por defecto, recuentos, creación anidada); los duplicados se detectan capturando P2002. | Resolver cuentas y propiedad una vez, prefiltrar hashes (como ya hace `previewStatement`) y crear en lote en una `$transaction`. |
+| O5 ✅ (v2.7.0 B3) | `finance/bank-import-service.ts:79-97` | `createTransaction` por cada línea del extracto: ~6 consultas por línea (cuentas por defecto, recuentos, creación anidada); los duplicados se detectan capturando P2002. | Resolver cuentas y propiedad una vez, prefiltrar hashes (como ya hace `previewStatement`) y crear en lote en una `$transaction`. |
 
 ### Fase 2 · Portada y vistas de uso diario
 | ID | Dónde | Problema | Arreglo propuesto |
@@ -250,19 +250,19 @@ La migración `v2_5_features` ya añadió `@@index([userId])` en nueve modelos (
 
 | ID | Modelo / consulta | Índice |
 |---|---|---|
-| O10 | `SessionComment`: `athleteId IN` (`coach/overview.ts:26`), `athleteId OR authorId` (`account/service.ts:169`) | `@@index([athleteId])`, `@@index([authorId])` |
-| O11 | `SecurityEvent` / `NotificationLog`: limpieza horaria por fecha (`scheduler.ts:95-96`) hoy recorre la tabla entera | `@@index([createdAt])`, `@@index([sentAt])` |
+| O10 ✅ (v2.9 B1) | `SessionComment`: `athleteId IN` (`coach/overview.ts:26`), `athleteId OR authorId` (`account/service.ts:169`) | `@@index([athleteId])`, `@@index([authorId])` |
+| O11 ✅ (v2.9 B1) | `SecurityEvent` / `NotificationLog`: limpieza horaria por fecha (`scheduler.ts:95-96`) hoy recorre la tabla entera | `@@index([createdAt])`, `@@index([sentAt])` |
 | O12 ✅ | `DocumentChunk`: `to_tsvector('spanish', content)` calculado por fila en cada consulta (`rag.ts:240-248`), sin GIN | Columna generada `tsv` + índice GIN |
-| O13 | `FoodProduct`: `contains` insensible (`ILIKE '%w%'`, `nutrition/service.ts:44-49`) que los btree no sirven | `pg_trgm` GIN en `name` y `brand` (requiere la extensión) |
-| O14 | `PersonalRecord` (`training/service.ts:345,366`), `TrashItem(deletedAt)`, `TrainingCycle(parentId)`, `FinancialTransaction(tripId/subscriptionId)`, `Subscription(accountId)`, `TrainingSession(userId, startedAt)` | Uno por consulta; prioridad baja |
+| O13 ✅ (v2.9 B1) | `FoodProduct`: `contains` insensible (`ILIKE '%w%'`, `nutrition/service.ts:44-49`) que los btree no sirven | `pg_trgm` GIN en `name` y `brand` (requiere la extensión) |
+| O14 *(quedan estos; `PersonalRecord` y `TrashItem` ya tienen índice)* | `TrainingCycle(parentId)`, `FinancialTransaction(tripId/subscriptionId)`, `Subscription(accountId)`, `TrainingSession(userId, startedAt)` | Uno por consulta; prioridad baja |
 
 ### Fase 4 · Menores y de frontend
 | ID | Dónde | Nota |
 |---|---|---|
-| O15 | `components/study/micro-steps-panel.tsx:93-105` | Un `setInterval` de 1 s hace `setNow` en un componente padre de ~260 líneas: todo el panel se repinta cada segundo. Mover la cuenta atrás a un hijo `<Countdown>` que posea el intervalo (`pomodoro.tsx:89` y `rest-timer.tsx:134`, 250 ms, son más pequeños). |
-| O16 | ~162 `router.refresh()` en ~50 componentes | Cada mutación vuelve a pedir el árbol de la página. Revalidación dirigida u estado local optimista para cambios pequeños. |
-| O17 | `study/pdf-render.ts:11-44` | Una cola global: un PDF a la vez para todas, y el manual de 4 pasadas se intercala con los de otras. Pool de 2–3 contextos y pasadas del mismo manual juntas; `doc.destroy()` en `pageTexts`. |
-| O18 | `ai/llm.ts:20-43`, `guard.ts:13-15`, `rag.ts:280-303` | Cada llamada a la IA relee y descifra la credencial (`askStudyQuestion`: 3 lecturas, 2 descifrados). Resolver el cliente una vez por petición. |
+| O15 ✅ (Optimización B2) | `components/study/micro-steps-panel.tsx:93-105` | Un `setInterval` de 1 s hace `setNow` en un componente padre de ~260 líneas: todo el panel se repinta cada segundo. Mover la cuenta atrás a un hijo `<Countdown>` que posea el intervalo (`pomodoro.tsx:89` y `rest-timer.tsx:134`, 250 ms, son más pequeños). |
+| O16 *(hecho en Finanzas y Nutrición, v2.11 B3; hoy hay 218 usos en total)* | ~162 `router.refresh()` en ~50 componentes | Cada mutación vuelve a pedir el árbol de la página. Revalidación dirigida u estado local optimista para cambios pequeños. |
+| O17 ✅ (v2.11 B3: cola acotada, no pool) | `study/pdf-render.ts:11-44` | Una cola global: un PDF a la vez para todas, y el manual de 4 pasadas se intercala con los de otras. Pool de 2–3 contextos y pasadas del mismo manual juntas; `doc.destroy()` en `pageTexts`. |
+| O18 ✅ (v2.7.0 B1) | `ai/llm.ts:20-43`, `guard.ts:13-15`, `rag.ts:280-303` | Cada llamada a la IA relee y descifra la credencial (`askStudyQuestion`: 3 lecturas, 2 descifrados). Resolver el cliente una vez por petición. |
 | O19 *(omitido en v2.11 B4-A: sin embeddings con IA local)* | `rag.ts:227`→`240`, `provider.ts:206-211` | La búsqueda por texto espera al embedding aunque solo necesita la etiqueta (`Promise.all`); los lotes de 100 embeddings van en serie (concurrencia 2–4). |
 | O20 *(hecho en v2.11 B4-A)* | `study-quest.ts:23-36`, `flashcards.ts:43-50`, `study-adapt.ts:64-70` | Cargan todos los chunks para quedarse con una muestra (`sampleChunks`); muestrear en SQL. |
 | O21 *(hecho en v2.11 B4-A)* | `admin/metrics.ts:98-106` | `flushMetrics` (cada 5 min) hace un upsert por (minuto, ruta) de toda la ventana de 60 min aunque no haya cambiado. Volcar solo lo modificado, en un `INSERT … ON CONFLICT`. |

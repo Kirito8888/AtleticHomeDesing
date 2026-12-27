@@ -88,7 +88,6 @@ export function combineChecks(checks: AllergenCheck[]): AllergenCheck {
   return { contains: [...contains], traces: [...traces].filter((t) => !contains.has(t)), unknown };
 }
 
-export const hasWarning = (c: AllergenCheck) => c.contains.length > 0 || c.traces.length > 0;
 
 /** Frase corta para el aviso. */
 export function warningText(c: AllergenCheck): string | null {

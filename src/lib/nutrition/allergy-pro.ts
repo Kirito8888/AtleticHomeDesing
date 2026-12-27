@@ -21,12 +21,6 @@ export async function proAllergies(user: CurrentUser, clientId: string) {
   return { shared: true as const, ...parseStored(row?.data) };
 }
 
-/** Etiquetas de la clienta para la profesional (vacío si no las comparte). */
-export async function proTagsOf(user: CurrentUser, clientId: string): Promise<{ shared: boolean; tags: string[] }> {
-  const a = await proAllergies(user, clientId);
-  return a.shared ? { shared: true, tags: a.items.map((i) => i.tag) } : { shared: false, tags: [] };
-}
-
 export function assertShared(a: { shared: boolean }) {
   if (!a.shared) throw new ApiError(403, "Esta persona no comparte sus alergias contigo");
 }

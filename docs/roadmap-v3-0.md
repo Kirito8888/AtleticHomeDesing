@@ -36,7 +36,7 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 
 ### Núcleo mínimo de v3.0
 
-#### C · Avisos de autoría y uso no comercial — HECHO (14/11/2026, ver `docs/estado.md`)
+#### C · Avisos de autoría y uso no comercial — HECHO (14/11/2026, ver `docs/estado-historico.md`)
 | | |
 |---|---|
 | Tareas | 1) `README.md`: el banner actual pasa a «© 2026 David Ornelas Luna · proyecto personal para uso personal y no comercial · todos los derechos reservados» (V3-L01). 2) `LICENSE`: cabecera informativa con la misma frase y la marca **«Pendiente de revisión legal»**, sin tocar las cláusulas 2–3. 3) Pie de una línea en `(app)/layout.tsx` y en el layout de `(auth)` con enlace a `/legal/aviso` (V3-L02 prioridad 1). 4) Alinear `/legal/aviso`, `/legal/condiciones`, `terms-gate.tsx` y `/about` (versión, autoría, licencia, terceros) con la frase, sin contradecir la licencia |
@@ -46,7 +46,7 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Terminado = | La frase idéntica en README, LICENSE, pie, aviso legal, condiciones y `/about`; sin dominio, correo ni nombre de servidor en el pie |
 | Por qué primero | Lo pidió la usuaria como bloque inicial; es barato y fija el texto que reutilizan T y N (exportaciones) |
 
-#### D · Seguridad 1: autenticación y límites de tasa — HECHO (14/11/2026, ver `docs/estado.md`)
+#### D · Seguridad 1: autenticación y límites de tasa — HECHO (14/11/2026, ver `docs/estado-historico.md`)
 | | |
 |---|---|
 | Tareas | 1) **V3-S01 (Alta):** 2FA (TOTP o llave de acceso) obligatoria para ADMIN y COACH con gracia y aviso persistente; tras la gracia, sin 2FA solo se puede ir a configurarla. 2) **V3-S02 (Media):** `clientIp` con nº de proxies de confianza por variable; sin cabecera, IP del socket; aviso en `doctor.sh --env` si la web no está tras el proxy previsto. 3) **V3-S05 (Baja):** fallar al arrancar fuera de desarrollo si falta `AUTH_SECRET`; quitar el `"dev"` por defecto. 4) **V3-S07 (Info):** el clic de notificación en `sw.js` rechaza `//` y `\` (sube la versión de caché del SW) |
@@ -192,7 +192,7 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | BD | No [Seguro] |
 | Ses. | 1 [Probable] |
 
-#### P · Asistencia a eventos del club (V3-N04, parte A) — HECHO 25/11/2026 (ver `docs/estado.md`; la migración se llama `v3_2_features`)
+#### P · Asistencia a eventos del club (V3-N04, parte A) — HECHO 25/11/2026 (ver `docs/estado-historico.md`; la migración se llama `v3_2_features`)
 | | |
 |---|---|
 | Tareas | 1) **Esquema:** evento de club (fecha, título, lugar opcional) y respuesta por miembro (sí/no/quizá) enlazados a `OrgMember`; **crea `v3_0_features`** (`snapshot.sh` antes). 2) API con aislamiento por club (miembro solo ve su club; entrenadora solo los suyos). 3) UI: lista de eventos, responder en 1 toque, resumen de asistencia. 4) Cuota del evento como «pagada/pendiente» con `OrgFee` (**sin cobro ni chat**) |
@@ -200,14 +200,14 @@ Columnas: **BD** = ¿toca `prisma/schema.prisma`? · **Ses.** = sesiones estimad
 | Ses. | 2 [Probable] |
 | Por qué / descartes | Impacto medio, patrón Spond. **Fuera:** cobros (intermediario y normativa financiera) y chat (moderación y menores) |
 
-#### Q · Recordatorios de asistencia (V3-N04, parte B) — HECHO 25/11/2026 (ver `docs/estado.md`; sin migración)
+#### Q · Recordatorios de asistencia (V3-N04, parte B) — HECHO 25/11/2026 (ver `docs/estado-historico.md`; sin migración)
 | | |
 |---|---|
 | Tareas | 1) Recordatorio push/Telegram a quien no ha respondido (cola pg-boss, con tope). 2) Resumen para la entrenadora. 3) Pruebas de menores y ámbitos (art. 18). 4) Entrada en el `.ics` **sin** datos de salud |
 | BD | [Probable] No (si P ya creó el modelo) |
 | Ses. | 1 [Probable] |
 
-### Cierre de v3.0 — HECHO como 3.0.0-preview (18/11/2026, ver `docs/estado.md`; núcleo C–T cerrado, tramo movible I–Q pendiente → v3.1)
+### Cierre de v3.0 — HECHO como 3.0.0-preview (18/11/2026, ver `docs/estado-historico.md`; núcleo C–T cerrado, tramo movible I–Q pendiente → v3.1)
 `e2e.sh all` (con `e2e:a11y` nueva y lanzado también en fin de semana), `test-migration.sh` si hay `v3_0_features` (antes `snapshot.sh --before 20270701080000_v2_9_features`), Semgrep, licencias, `npm audit --omit=dev`, CHANGELOG, guía de usuaria, `docs/migracion-v2-11-a-v3-0.md`, `doctor.sh` (`EXPECTED_MIGRATION`, rutas nuevas como `/legal/accesibilidad`) y `selftest.sh`, `package.json` al número que decida la usuaria, PR. Después: la usuaria fusiona, despliega con `update.sh` y resube los adjuntos del Gem.
 
 ## Orden recomendado y estimación total

@@ -209,11 +209,3 @@ export async function planWarnings(userId: string, entryIds: string[]): Promise<
   }
   return out;
 }
-
-/** Aviso de una receta de la dueña (para usarla o planificarla). */
-export async function recipeWarning(userId: string, recipe: { id: string; items: unknown }): Promise<string | null> {
-  const tags = await profileTagsOf(userId);
-  if (!tags.length) return null;
-  const c = (await checkRecipes(tags, [recipe])).get(recipe.id);
-  return c ? warningText(c) : null;
-}

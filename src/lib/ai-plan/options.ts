@@ -194,9 +194,3 @@ export function spacesOf(r: Pick<PlanRequest, "weekdays" | "dayLocations" | "day
 export function spacesLabel(spaces: readonly Location[]): string {
   return spaces.map((l) => LOCATIONS[l]).join(" + ");
 }
-
-/** Sitio de cada día de la semana elegido. */
-export function locationOf(r: Pick<PlanRequest, "weekdays" | "dayLocations">, weekday: number): Location | null {
-  const i = r.weekdays.indexOf(weekday);
-  return i >= 0 ? r.dayLocations[i] : null;
-}
