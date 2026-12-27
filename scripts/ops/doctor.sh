@@ -13,6 +13,8 @@
 #   COOKIE_SESION      cookie de una sesión válida (solo el valor o «nombre=valor»): comprueba también las rutas internas
 #   DB_CONTAINER / WEB_CONTAINER   contenedores (lifeos-db-1 / lifeos-web-1)
 #   DOCTOR_SKIP_AUDIT=1  no ejecuta audit-server.sh (lo más lento)
+#   DOCTOR_SCAN_DIRS   carpetas (separadas por «:») donde buscar volcados en claro y claves privadas age, además del
+#                      repositorio y BACKUP_DIR (por defecto /var/backups, /root, /home/*, $HOME y /tmp; 3 niveles)
 # Códigos de salida: 0 = sin errores (los avisos no cuentan) · 1 = algún ERROR · 2 = uso incorrecto.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 2
@@ -399,6 +401,71 @@ sql() {
 # sangra la salida de un script delegado
 indent() { sed 's/^/     │ /'; }
 
+# ¿Es un volcado de PostgreSQL legible? Se mira el contenido, no solo el nombre (hay muchos .sql que no son copias).
+es_volcado() {
+  case "$1" in
+    *.gz|*.gz.partial) grep -aqE 'PGDMP|PostgreSQL database (cluster )?dump' < <(gzip -dc < "$1" 2>/dev/null | head -c 1024 | tr -d '\0') ;;
+    *) grep -aqE '^PGDMP|PostgreSQL database (cluster )?dump' < <(head -c 1024 "$1" 2>/dev/null | tr -d '\0') ;;
+  esac
+}
+# lista FICHERO...: rutas sangradas (10 como mucho).
+lista() {
+  local i=0 f
+  for f in "$@"; do
+    i=$((i + 1)); [ "$i" -le 10 ] || { echo "     │ … y $(($# - 10)) más"; break; }
+    printf '     │ %s\n' "$f"
+  done
+}
+
+# Volcados de la BD sin cifrar y claves privadas age en el servidor. Solo lee; de la clave solo se dice en qué fichero está.
+check_secretos_en_disco() {
+  local root d f q parcial=0 dirs=() todas=() dumps=() claves=()
+  root="$(pwd -P)"
+  d="$(val BACKUP_DIR)"
+  case "$d" in ''|/*) ;; *) d="$root/${d#./}" ;; esac
+  dirs=("$root" "$d")
+  if [ -n "${DOCTOR_SCAN_DIRS:-}" ]; then IFS=: read -r -a todas <<<"$DOCTOR_SCAN_DIRS"
+  else todas=(/var/backups /root /home/* "${HOME:-}" /tmp); fi
+  dirs+=("${todas[@]}"); todas=()
+  for d in "${dirs[@]}"; do
+    if [ -z "$d" ] || [ ! -d "$d" ]; then continue; fi
+    if q="$(cd "$d" 2>/dev/null && pwd -P)" && [ -r "$q" ]; then todas+=("$q"); else parcial=1; fi
+  done
+
+  # node_modules, .git y las cachés se saltan. -xdev: no se entra en otros discos montados dentro.
+  local poda=(-type d \( -name node_modules -o -name .git -o -name .next -o -name .cache \) -prune -o)
+  while IFS= read -r -d '' f; do
+    if [ ! -r "$f" ]; then parcial=1; continue; fi
+    if es_volcado "$f"; then dumps+=("$f"); fi
+  done < <(find "${todas[@]}" -xdev -maxdepth 3 "${poda[@]}" -type f \( -name '*.dump' -o -name '*.dump.*' -o -name '*.dmp' -o -name '*.pgdump' -o -name '*.sql' -o -name '*.sql.*' -o -name '*.backup' -o -name '*.bak' \) ! -name '*.age' ! -name '*.sha256' -size +0 -print0 2>"$TMP/find1" | sort -zu)
+  while IFS= read -r -d '' f; do claves+=("$f")
+  done < <({ find "${todas[@]}" -xdev -maxdepth 3 "${poda[@]}" -type f -size -128k -print0 2>"$TMP/find2"; [ ! -f "$ENV_FILE" ] || printf '%s\0' "$(realpath "$ENV_FILE")"; } \
+    | sort -zu | xargs -0 -r grep -alZE 'AGE-SECRET-KEY-(PQ-)?1[0-9A-Z]{20,}' 2>"$TMP/grep")
+  if [ -s "$TMP/find1" ] || [ -s "$TMP/find2" ] || [ -s "$TMP/grep" ]; then parcial=1; fi
+
+  if [ "${#dumps[@]}" -gt 0 ]; then
+    lista "${dumps[@]}"
+    printf -v q '%q' "${dumps[0]}"
+    aviso "${#dumps[@]} volcado(s) de la base de datos SIN cifrar (arriba)." "llevan datos de salud y finanzas: quien los lea no necesita ninguna clave. Los pre-update-*.dump salen así si falta age o BACKUP_AGE_RECIPIENT." \
+      "sudo apt-get install -y age   # y BACKUP_AGE_RECIPIENT=age1… en $ENV_FILE: las siguientes salen cifradas" \
+      "age -r CLAVE_PUBLICA_age1 -o $q.age $q && shred -u $q   # cifra y borra el original (uno a uno)"
+  elif [ "$parcial" = 0 ]; then ok "Sin volcados de la base de datos en claro."; fi
+
+  if [ "${#claves[@]}" -gt 0 ]; then
+    lista "${claves[@]}"
+    printf -v q '%q' "${claves[0]}"
+    aviso "Clave PRIVADA age en ${#claves[@]} fichero(s) del servidor (arriba)." "quien entre en el servidor puede descifrar todas las copias: el cifrado deja de proteger." \
+      "# 1) ANTES de borrar: comprueba en tu ordenador que la tienes en dos sitios y que abre una copia. Sin ella las copias no se recuperan." \
+      "shred -u $q   # 2) solo si el fichero contiene únicamente la clave; si no (historial, .env), quita esa línea"
+  elif [ "$parcial" = 0 ]; then ok "Sin claves privadas age en el servidor."; fi
+
+  if [ "$parcial" = 1 ] && [ "$(id -u)" = 0 ]; then
+    echo "     (búsqueda parcial de volcados en claro y claves age: algún fichero no se pudo leer o cambió mientras tanto; repítela)"
+  elif [ "$parcial" = 1 ]; then
+    echo "     (búsqueda parcial de volcados en claro y claves age: hay carpetas o ficheros que este usuario no puede leer; completa: sudo bash scripts/ops/doctor.sh --ops)"
+  fi
+}
+
 check_ops() {
   titulo "3. Operación"
   load_env
@@ -475,6 +542,8 @@ check_ops() {
       *) fallo "verify-hito-0.sh informa de errores (arriba)." "Chromium, IA local o base de datos." "bash scripts/ops/verify-hito-0.sh   # salida completa" ;;
     esac
   fi
+
+  check_secretos_en_disco
 
   # Disco
   local pct dir
