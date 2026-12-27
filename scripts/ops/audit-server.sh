@@ -334,7 +334,8 @@ organizacion() {
     printf '%s\n' "$FILES" | while IFS= read -r f; do ls -l "$f" 2>/dev/null | awk '{print $1, $3, $NF}'; done
   else printf 'Ningún fichero .env encontrado en /opt /srv /home /root (profundidad 4).\n'; fi
   close
-  OPENENV="$(tmo find /opt /srv /home /root -maxdepth 4 -name node_modules -prune -o -type f \( -name '.env' -o -name '.env.*' -o -name '*.env' \) -perm /007 -print 2>/dev/null | wc -l)"
+  # .env.example es una plantilla sin secretos (va en el repo): no cuenta, igual que en secure-env-permissions.sh
+  OPENENV="$(tmo find /opt /srv /home /root -maxdepth 4 -name node_modules -prune -o -type f \( -name '.env' -o -name '.env.*' -o -name '*.env' \) ! -name '.env.example' -perm /007 -print 2>/dev/null | wc -l)"
   [ "${OPENENV:-0}" -gt 0 ] && warn "$OPENENV fichero(s) .env legible(s) por cualquier usuario (conviene 600)."
 
   h3 'Tareas programadas'

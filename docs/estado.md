@@ -3,8 +3,8 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (27/12/2026)
-- **`main` está en v3.16.0** (bloque V1, vídeo de lanzamientos; PR #290), sin desplegar todavía. Número propuesto [Suponiendo]; lo decide la usuaria.
-- **Servidor:** v3.15.1 desplegada (27/12/2026, comprobada por la usuaria: «todo OK»). Todas las cuentas vuelven a aceptar las condiciones y a dar el consentimiento de salud.
+- **`main` está en v3.16.0** (bloque V1, vídeo de lanzamientos; PR #290). Número propuesto [Suponiendo]; lo decide la usuaria.
+- **Servidor:** v3.16.0 desplegada (27/12/2026; `doctor` con 0 errores, proxy a 64 MB, copias sin vídeos). Vídeo de lanzamientos comprobado por la usuaria en iPhone con iOS 27.
 - **Última migración:** `20280701080000_v3_16_features`, cerrada con hash. No hay ninguna abierta.
 - **Limpieza (27/12/2026):** documentación y código muerto; sin versión asignada.
 
@@ -13,7 +13,6 @@
 - **Vídeo de lanzamientos:** V1 hecho (recortar, guardar y ver). Fuera, sin autorizar: comparar dos vídeos, líneas y ángulos, compartir, detección automática. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)
-- **Antes de desplegar v3.16:** límite del proxy a 64 MB (`docs/migracion-v3-15-a-v3-16.md` § 1). Después, probar el vídeo en el iPhone (§ 4): nada de esto se ha probado en Safari.
 - Resubir los adjuntos del Gem (`docs/gemini-gem.md`).
 - **Abogado:** menores de 14 a 17, menús sin titulación, notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
 - Copias fuera del servidor (`BACKUP_REMOTE`) y clave privada age guardada en dos sitios fuera de él.
