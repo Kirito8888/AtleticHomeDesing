@@ -23,6 +23,7 @@ import { runSafetyJob } from "@/lib/health/safety-service";
 import { flushMetrics, pruneMetrics } from "@/lib/admin/metrics";
 import { runWatchJob } from "@/lib/admin/watch";
 import { withJobLock } from "@/lib/job-lock";
+import { purgeOrphanThrowVideos } from "@/lib/training/throw-video-service";
 import { purgeOrphanPain } from "@/lib/recovery/session-pain-service";
 import { sealLegacyBodyMeasures } from "@/lib/recovery/body-measures-service";
 import { runSessionPainFollowUp } from "@/lib/recovery/session-pain-followup";
@@ -116,6 +117,7 @@ export async function pruneAuditJob(now = new Date()): Promise<number> {
   await pruneMetrics(now.getTime());
   await purgeTrash(now);
   await purgeOrphanPain(now);
+  await purgeOrphanThrowVideos(now);
   // v3.8 AT7a · cifra las medidas antiguas que sigan en claro (idempotente: solo filas con `data`)
   if (dataKeyConfigured()) await sealLegacyBodyMeasures().catch((err) => log.error("cifrado de medidas antiguas", { job: "body-measures", err }));
   return count;

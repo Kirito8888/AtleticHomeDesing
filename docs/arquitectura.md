@@ -141,6 +141,7 @@ flowchart LR
   - **24/12/2026 (v3.10.3):** dos altas nuevas de producción (`es-toolkit` GHSA-mc5p-3gj7-h877, `mysql2` GHSA-f763-mv98-7rv9) rompían la CI: `es-toolkit` 1.54.0 (solo lock) y override de `mysql2` a 3.27.0; producción vuelve a 0. Desarrollo: 1 alta en `parse5` (GHSA-wp8c-jm64-5g84, DoS), sin tocar: no llega a producción ni a la imagen.
   - **26/12/2026 (v3.13.1):** `parse5` 8.1.1 (solo lock, con `entities` 9.0.0; desarrollo, aprobado por la usuaria): `npm audit` a 0 también en desarrollo.
   - **27/12/2026 (v3.15.1):** menores de Dependabot #280 (Next 16.5.3, `fflate` 0.8.4…) y `@simplewebauthn/{server,browser}` 14.2.0 (#265); 0 avisos. Imagen: parches del día en las tres propias y Trivy sobre todas.
+  - **27/12/2026 (v3.16.0):** alta de `mediabunny` 1.66.8 (MPL-2.0, versión fija, aprobada por la usuaria) para cortar vídeo en el navegador sin recodificar. Descartadas: `ffmpeg.wasm` (GPL, 125 MB) y `mp4box` (habría que montar el corte a mano). Si se modifica su código, hay que publicar esos cambios.
 
 ## Migraciones (convención, AT14)
 

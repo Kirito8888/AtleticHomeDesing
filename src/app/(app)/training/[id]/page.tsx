@@ -34,6 +34,8 @@ import { CommentThread } from "@/components/training/comment-thread";
 import { sessionThread } from "@/lib/training/comments-service";
 import { rulesToday } from "@/lib/rules/alerts-service";
 import { throwCapForSession } from "@/lib/rules/rules-service";
+import { ThrowVideo } from "@/components/training/throw-video";
+import { sessionVideos } from "@/lib/training/throw-video-service";
 import { THROW_KIND_LABEL, THROW_KINDS } from "@/lib/training/throw-count";
 
 const METHOD_LABEL: Record<string, string> = {
@@ -65,6 +67,14 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
   // Avisos de «Mis reglas» solo en la sesión planificada de hoy.
   const todayIso = toIsoDay(today());
   const alerts = s.status === "PLANNED" && toIsoDay(s.date) === todayIso ? await rulesToday(user.id, todayIso) : [];
+
+  // v3.16 V1 · vídeos de sus intentos (solo la dueña: esta página filtra por su id)
+  const videos = await sessionVideos(user.id, s.id);
+  const videoOf = new Map(videos.flatMap((v) => (v.attemptId ? [[v.attemptId, v] as const] : [])));
+  // «Sin intento»: también si apunta a uno que ya no existe (sesión editada con una versión anterior a la 3.16)
+  const attemptIds = new Set(s.technical?.attempts.map((a) => a.id));
+  const loose = videos.filter((v) => !v.attemptId || !attemptIds.has(v.attemptId));
+  const freeAttempts = (s.technical?.attempts ?? []).filter((a) => !videoOf.has(a.id)).map((a) => ({ id: a.id, label: `Intento ${a.order}${a.isFoul ? " · nulo" : a.markM != null ? ` · ${formatNum(a.markM, 2)} m` : ""}` }));
 
   const { vbtLossMax } = await getPrefs(user.id);
   const pvd = plan && s.status === "COMPLETED" && s.strength ? await sessionPlanVsDone(user.id, s.id, rmCtx ?? undefined) : null;
@@ -323,7 +333,22 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
                     {a.releaseNotes ? <li>Suelta/vuelo: {a.releaseNotes}</li> : null}
                   </ul>
                 ) : null}
+                {s.status === "COMPLETED" || videoOf.has(a.id) ? <ThrowVideo attemptId={a.id} label={`intento ${a.order}`} video={videoOf.get(a.id) ?? null} /> : null}
               </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {loose.length ? (
+        <Card className="gap-2 py-4" data-testid="loose-videos">
+          <CardHeader className="px-4">
+            <CardTitle className="text-base">Vídeos sin intento</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 px-4">
+            <p className="text-sm text-muted-foreground">Su intento se quitó al editar la sesión. Asígnalos a otro o bórralos.</p>
+            {loose.map((v, i) => (
+              <ThrowVideo key={v.id} attemptId={null} label={`vídeo suelto ${i + 1}`} video={v} free={freeAttempts} />
             ))}
           </CardContent>
         </Card>

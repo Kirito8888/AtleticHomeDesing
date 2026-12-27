@@ -281,7 +281,8 @@ function dayData(d: ParsedDay) {
 /** Quita del calendario lo que creó un día: su sesión si sigue planificada y su competición. */
 async function detach(tx: Tx, userId: string, d: { sessionId: string | null; eventId: string | null }): Promise<number> {
   let removed = 0;
-  if (d.sessionId) removed = (await tx.trainingSession.deleteMany({ where: { id: d.sessionId, userId, status: "PLANNED" } })).count;
+  // v3.16 · una sesión con vídeos de lanzamientos no se retira aunque haya vuelto a «planificada»
+  if (d.sessionId && !(await tx.throwVideo.count({ where: { userId, sessionId: d.sessionId } }))) removed = (await tx.trainingSession.deleteMany({ where: { id: d.sessionId, userId, status: "PLANNED" } })).count;
   if (d.eventId) await tx.calendarEvent.deleteMany({ where: { id: d.eventId, userId } });
   return removed;
 }
@@ -323,6 +324,7 @@ export async function materialize(tx: Tx, userId: string, mesoId: string) {
   const sessions = new Map(
     (await tx.trainingSession.findMany({ where: { userId, id: { in: ids } }, select: { id: true, status: true } })).map((s) => [s.id, s.status]),
   );
+  const withVideo = new Set((await tx.throwVideo.findMany({ where: { userId, sessionId: { in: ids } }, select: { sessionId: true } })).map((v) => v.sessionId));
   const eventIds = meso.days.flatMap((d) => (d.eventId ? [d.eventId] : []));
   const events = new Set((await tx.calendarEvent.findMany({ where: { userId, id: { in: eventIds } }, select: { id: true } })).map((e) => e.id));
 
@@ -359,7 +361,7 @@ export async function materialize(tx: Tx, userId: string, mesoId: string) {
         eventId = null;
       }
     } else {
-      if (status === "PLANNED") {
+      if (status === "PLANNED" && !withVideo.has(sessionId!)) {
         await tx.trainingSession.delete({ where: { id: sessionId! } });
         sessionId = null;
         r.sessionsRemoved++;

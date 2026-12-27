@@ -2,6 +2,18 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.16.0 — Vídeo de lanzamientos (27/12/2026)
+
+**Con migración** (`20280701080000_v3_16_features`, solo añade una tabla), sin variables nuevas. **`TERMS_VERSION` sube a `2026-12-28`.** Guía: `docs/migracion-v3-15-a-v3-16.md` (**hay que subir el límite del proxy a 64 MB**).
+
+- **Vídeo en cada intento de técnica:** eliges un vídeo del móvil, marcas inicio y fin, y se sube solo ese trozo. El corte se hace en tu navegador sin recodificar: mismos fps y calidad, también con el HEVC del iPhone. Si no se puede cortar, no se sube nada.
+- **Visor** a 1×, ½, ¼ y ⅛, y fotograma a fotograma con los tiempos reales del vídeo.
+- **Límites:** un vídeo por intento, 60 MB por trozo y 1 GB por persona, con contador.
+- **Privado:** cifrado en disco, sin sonido, y solo lo ves tú. Ni entrenadora, ni club, ni enlaces, ni IA.
+- **Fuera de las copias de seguridad.** Si falta tras restaurar, sale «vídeo no disponible».
+- **Editar una sesión no pierde ni cambia el vídeo:** los intentos conservan su identificador. Si quitas el intento, el vídeo queda «sin intento» para asignarlo o borrarlo.
+- **Dependencia nueva:** `mediabunny` 1.66.8 (MPL-2.0), que solo se descarga al abrir un vídeo.
+
 ## v3.15.1 — Imagen con parches al día y dependencias (27/12/2026)
 
 Parche sin migración, rutas ni variables nuevas; `TERMS_VERSION` sin cambios.

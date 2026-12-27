@@ -21,6 +21,7 @@ import { recordConsent } from "@/lib/privacy/service";
 import { toIsoDay } from "@/lib/dates";
 import { EXPORT_MODULE_KEYS, type ExportSelection, shapeExport } from "./export-modules";
 import { exportBiomarkers } from "@/lib/health/biomarker-service";
+import { exportThrowVideos } from "@/lib/training/throw-video-service";
 import { exportMeasures, exportProgressPhotos } from "@/lib/recovery/body-measures-service";
 import { exportMorning } from "@/lib/recovery/morning-service";
 import { exportSessionPain } from "@/lib/recovery/session-pain-service";
@@ -333,6 +334,8 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       prehabRoutines,
       routines,
       alertRules,
+      // v3.16 V1 · solo los datos de cada clip; el vídeo se descarga aparte
+      throwVideos: await exportThrowVideos(userId),
     },
     recovery: { metrics: recoveryMetrics, injuries, returnProtocols, menstrualCycle: cycle, womenHealth: women ? { settings: women.settings, logs: women.logs } : null,
       bodyMeasures,

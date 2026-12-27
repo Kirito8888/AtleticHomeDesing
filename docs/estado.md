@@ -3,16 +3,17 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (27/12/2026)
-- **`main` está en v3.15.1**, con los PR #287 y #288 fusionados. Número propuesto [Suponiendo]; lo decide la usuaria.
+- **`main` está en v3.15.1**; **v3.16.0 en PR** (bloque V1, vídeo de lanzamientos). Número propuesto [Suponiendo]; lo decide la usuaria.
 - **Servidor:** v3.15.1 desplegada (27/12/2026, comprobada por la usuaria: «todo OK»). Todas las cuentas vuelven a aceptar las condiciones y a dar el consentimiento de salud.
-- **Última migración:** `20280601080000_v3_13_features`, cerrada con hash. No hay ninguna abierta.
+- **Última migración:** `20280701080000_v3_16_features`, cerrada con hash. No hay ninguna abierta.
 - **Limpieza (27/12/2026):** documentación y código muerto; sin versión asignada.
 
 ## Siguiente bloque
 - **Nada comprometido.** Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
-- **Propuesta sin autorizar:** vídeo de lanzamientos (cámara lenta, comparar dos, líneas y ángulos). `TechnicalAttempt.videoUrl` existe y ninguna pantalla lo usa. Antes de programar hay que decidir tope de espacio, cifrado, copias y consentimiento de menores.
+- **Vídeo de lanzamientos:** V1 hecho (recortar, guardar y ver). Fuera, sin autorizar: comparar dos vídeos, líneas y ángulos, compartir, detección automática. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)
+- **Antes de desplegar v3.16:** límite del proxy a 64 MB (`docs/migracion-v3-15-a-v3-16.md` § 1). Después, probar el vídeo en el iPhone (§ 4): nada de esto se ha probado en Safari.
 - Resubir los adjuntos del Gem (`docs/gemini-gem.md`).
 - **Abogado:** menores de 14 a 17, menús sin titulación, notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
 - Copias fuera del servidor (`BACKUP_REMOTE`) y clave privada age guardada en dos sitios fuera de él.
@@ -29,7 +30,7 @@
 - Índices de O14 que faltan: `TrainingCycle(parentId)`, `FinancialTransaction(tripId/subscriptionId)`, `Subscription(accountId)`, `TrainingSession(userId, startedAt)`. Sin lentitud medida: van en la migración que haga falta por otro motivo.
 - Ficheros largos, a partir cuando toque trabajar en ellos: `settings/page.tsx`, `finance-forms.tsx`, `training/service.ts`.
 - `unpdf` pide Node ≥ 24 y se usa Node 22 (fin de mantenimiento 30/04/2027; plan en `docs/arquitectura.md`).
-- `jump-scan.ts` y `jump-detect.ts`: retirados de la pantalla (C1), sin uso; decidir con el vídeo de lanzamientos.
+- `jump-scan.ts` y `jump-detect.ts`: retirados de la pantalla (C1), sin uso; decidir si se hace la detección automática (V1 no los toca).
 
 ## Decisiones vigentes
 - PWA, sin app Android/iOS. Sin Stripe, sin email (Telegram + push), sin chat, sin conexión bancaria. BEDCA fuera por licencia.

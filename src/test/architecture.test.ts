@@ -143,6 +143,25 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(readFileSync("src/lib/recovery/body-measures-service.ts", "utf8")).not.toMatch(/data:\s*\{\s*girths/);
   });
 
+  it("v3.16 V1: los vídeos de lanzamientos solo los tocan su servicio, sus rutas, la sesión de la dueña y el mantenimiento (ni IA, ni informe, ni .ics, ni entrenadora, club, fichas o enlaces)", () => {
+    const read = () => 'import { readThrowVideo } from "@/lib/training/throw-video-service";';
+    expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1))).toEqual(["src/lib/training/throw-video-service"]);
+    const ALLOWED = [
+      /^src\/lib\/training\/throw-video/,
+      /^src\/lib\/training\/service\.ts$/, // al editar, suelta los de intentos que ya no están (no lee el contenido)
+      /^src\/lib\/planning\/plan-import\/service\.ts$/, // no retira una sesión con vídeos (solo los cuenta)
+      /^src\/lib\/account\/(service|trash)\.ts$/,
+      /^src\/lib\/(security\/rotate|admin\/ops|scheduler)\.ts$/,
+      /^src\/app\/api\/training\/throw-videos\//,
+      /^src\/app\/\(app\)\/training\/\[id\]\/page\.tsx$/,
+      /^src\/components\/training\/throw-video/,
+      /^src\/test\/isolation-owned-routes\.ts$/, // solo el nombre de la ruta
+      /^src\/generated\/prisma\//,
+    ];
+    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /training\/throw-video|throwVideo\b|throw-videos/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+  });
+
   it("pilla un import de lib/recovery/session-pain (v3.8 AT6: dolor por sesión cifrado, sin IA)", () => {
     const read = () => 'import { savePain } from "@/lib/recovery/session-pain-service";\nimport { followUpDue } from "@/lib/recovery/session-pain";';
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/recovery/session-pain", "src/lib/recovery/session-pain-service"]);

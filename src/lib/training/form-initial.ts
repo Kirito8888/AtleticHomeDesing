@@ -169,6 +169,7 @@ export function sessionToFormInitial(s: StoredSession, overrides: Partial<Sessio
       // Ids negativos: no chocan con los que genera el cliente (1, 2, 3…).
       attempts: t.attempts.map((a, i) => ({
         id: -(i + 1),
+        ...("id" in a && typeof a.id === "string" ? { savedId: a.id } : {}),
         markM: a.markM,
         isFoul: a.isFoul,
         rating: a.rating,

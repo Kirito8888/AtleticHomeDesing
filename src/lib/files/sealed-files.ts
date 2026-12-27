@@ -1,6 +1,7 @@
 import "server-only";
 
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { ApiError } from "@/lib/api";
@@ -42,4 +43,91 @@ export async function readSealed(userId: string, rel: string) {
 
 export async function removeSealed(userId: string, rels: string[]) {
   for (const rel of rels) if (rel) await rm(userFile(userId, rel), { force: true });
+}
+
+const IV = 12;
+const HEAD = 28; // iv (12) + etiqueta (16), el mismo formato que `sealBytes`
+const CHUNK = 1024 * 1024;
+const keyBuf = (k: string) => Buffer.from(k, "base64");
+
+/**
+ * v3.16 V1 · Cifra mientras llega (clips de hasta 60 MB): en memoria solo hay un trozo. Mismo formato que `sealBytes`, así
+ * que lo abren `readSealed` y la rotación. Se escribe en `.part` y se renombra al final; si algo falla no queda nada.
+ * `check` recibe los primeros bytes (≥ 16 si los hay) y lanza si el tipo no vale.
+ */
+export async function writeSealedStream(userId: string, rel: string, body: AsyncIterable<Uint8Array>, opts: { maxBytes: number; tooBig: () => Error; check: (head: Buffer) => void }): Promise<number> {
+  const file = userFile(userId, rel);
+  const iv = randomBytes(IV);
+  const cipher = createCipheriv("aes-256-gcm", keyBuf(dataKey()), iv);
+  await mkdir(path.dirname(file), { recursive: true });
+  const part = `${file}.part`;
+  const fh = await open(part, "w", 0o600);
+  let total = 0;
+  try {
+    let head: Buffer | null = Buffer.alloc(0);
+    let pos = HEAD;
+    const put = async (b: Uint8Array) => {
+      const ct = cipher.update(b);
+      for (let off = 0; off < ct.length; ) off += (await fh.write(ct, off, ct.length - off, pos + off)).bytesWritten;
+      pos += ct.length;
+    };
+    for await (const c of body) {
+      total += c.length;
+      if (total > opts.maxBytes) throw opts.tooBig();
+      if (head) {
+        head = Buffer.concat([head, c]);
+        if (head.length < 16) continue;
+        opts.check(head);
+        await put(head);
+        head = null;
+      } else await put(c);
+    }
+    if (head) {
+      opts.check(head);
+      await put(head);
+    }
+    cipher.final();
+    await fh.write(Buffer.concat([iv, cipher.getAuthTag()]), 0, HEAD, 0);
+    await fh.close();
+    await rename(part, file);
+    return total;
+  } catch (err) {
+    await fh.close().catch(() => undefined);
+    await rm(part, { force: true });
+    throw err;
+  }
+}
+
+/** Como `readSealed`, pero descifra por trozos sobre un solo búfer (un clip grande no ocupa tres veces su tamaño). */
+export async function readSealedLarge(userId: string, rel: string): Promise<Buffer<ArrayBuffer>> {
+  const fh = await open(userFile(userId, rel), "r");
+  try {
+    const size = (await fh.stat()).size - HEAD;
+    if (size < 0) throw new Error("Fichero cifrado incompleto");
+    const head = Buffer.alloc(HEAD);
+    await fh.read(head, 0, HEAD, 0);
+    const out = Buffer.from(new ArrayBuffer(size));
+    const chunk = Buffer.alloc(CHUNK);
+    let last: unknown;
+    for (const k of [dataKey(), previousDataKey()]) {
+      if (!k) continue;
+      const d = createDecipheriv("aes-256-gcm", keyBuf(k), head.subarray(0, IV));
+      d.setAuthTag(head.subarray(IV));
+      for (let off = 0; off < size; ) {
+        const { bytesRead } = await fh.read(chunk, 0, Math.min(CHUNK, size - off), HEAD + off);
+        if (!bytesRead) throw new Error("Fichero cifrado incompleto");
+        d.update(chunk.subarray(0, bytesRead)).copy(out, off);
+        off += bytesRead;
+      }
+      try {
+        d.final(); // sin la etiqueta correcta no se devuelve nada
+        return out;
+      } catch (err) {
+        last = err;
+      }
+    }
+    throw last;
+  } finally {
+    await fh.close();
+  }
 }

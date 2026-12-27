@@ -78,7 +78,7 @@ Una copia que nunca se ha restaurado no es una copia. Ensáyalo con `--restore-t
 8. **Arranca y comprueba:** `docker compose --env-file .env.production start web`; entra como administradora → *Ajustes → Estado del servidor* (BD OK, última migración correcta) y revisa que están sus últimas sesiones.
 9. **Apunta** qué pasó y la hora de la copia usada (se pierde lo posterior a ella).
 
-Los apuntes subidos (volumen `uploads`) **no** van en estos scripts: los cubre el servicio `backup` ([manual § 8](../manual_docker_debian.md#8-operación-diaria)).
+Los apuntes subidos (volumen `uploads`) **no** van en estos scripts: los cubre el servicio `backup`, **salvo los vídeos de lanzamientos (`throws/`), que no se copian en ningún sitio** ([manual § 8](../manual_docker_debian.md#8-operación-diaria)).
 
 ## Simulacro trimestral de restauración
 Una copia sin restaurar con regularidad no es una copia (V3-S12). Cada trimestre (primer lunes de enero, abril, julio y octubre) se ensaya la restauración **sin tocar la base real**. Este procedimiento está documentado; la ejecución es tiempo de la usuaria y **no se ha ejecutado** todavía.

@@ -49,7 +49,15 @@ fi
 age -r "$BACKUP_AGE_RECIPIENT" -o "$DIR/db-$STAMP.dump.age.part" "$TMP/db.dump"
 mv "$DIR/db-$STAMP.dump.age.part" "$DIR/db-$STAMP.dump.age"
 if [ -d "$UPLOADS" ]; then
-  tar czf - -C "$UPLOADS" . | age -r "$BACKUP_AGE_RECIPIENT" -o "$DIR/uploads-$STAMP.tgz.age.part"
+  # v3.16 · Los vídeos de lanzamientos (<usuaria>/throws/) no entran en las copias: ocupan hasta 1 GB por persona. El tar de
+  # la imagen es el de GNU (el de BusyBox puede no entender --exclude); si aun así se cuela uno, la copia no se da por buena.
+  tar cvzf - -C "$UPLOADS" --exclude='./*/throws' . 2>"$TMP/uploads.list" | age -r "$BACKUP_AGE_RECIPIENT" -o "$DIR/uploads-$STAMP.tgz.age.part"
+  if [ ! -s "$TMP/uploads.list" ] || grep -q '^\./[^/]*/throws' "$TMP/uploads.list"; then
+    rm -f "$DIR/uploads-$STAMP.tgz.age.part"
+    log "FALLO: la copia de ficheros está vacía o lleva vídeos"
+    psql -q -d "$PGDATABASE" -c "insert into \"BackupRun\" (id, ok, detail) values (md5(random()::text || clock_timestamp()::text), false, 'copia de ficheros con vídeos o vacía')" >/dev/null 2>&1 || true
+    exit 1
+  fi
   mv "$DIR/uploads-$STAMP.tgz.age.part" "$DIR/uploads-$STAMP.tgz.age"
 fi
 

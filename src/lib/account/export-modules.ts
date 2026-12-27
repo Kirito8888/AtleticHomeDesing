@@ -26,7 +26,7 @@ export const EXPORT_MODULES: readonly ExportModule[] = [
   {
     key: "training",
     label: "Entreno",
-    includes: ["Sesiones, series, intervalos y marcas", "Umbrales, cargas diarias, ejercicios propios y plantillas", "Tests físicos, 1RM y material", "Entrenos del reloj (bandeja de Apple) y tu token de envío (sin su clave)", "Curvas y protocolos propios de fisioterapia"],
+    includes: ["Sesiones, series, intervalos y marcas", "Umbrales, cargas diarias, ejercicios propios y plantillas", "Tests físicos, 1RM y material", "Entrenos del reloj (bandeja de Apple) y tu token de envío (sin su clave)", "Curvas y protocolos propios de fisioterapia", "Vídeos de lanzamientos (solo datos: el vídeo se descarga desde su sesión)"],
     sections: ["training", "training21", "appleFitness"],
   },
   {
