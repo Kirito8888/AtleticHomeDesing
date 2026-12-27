@@ -108,7 +108,7 @@ Valores a revisar:
 | `TOTP_ENCRYPTION_KEY` | El generado arriba. Cifra los secretos de la verificación en dos pasos. **Guárdalo con tus copias**: si se pierde, quien tenga 2FA tendrá que desactivarla con `npm run user -- disable-2fa` |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Notificaciones push (opcional). `VAPID_SUBJECT=mailto:tu@email`. Si cambian las claves, cada dispositivo debe volver a activar las notificaciones |
 | `WEB_LOG_DRIVER` | `journald` en Debian (lo necesita fail2ban, § 6); `json-file` en Docker Desktop |
-| `BACKUP_AGE_RECIPIENT` | Clave **pública** de age para el servicio de copias (§ 8). Opcional |
+| `BACKUP_AGE_RECIPIENT` | Clave **pública** de age para las copias (§ 8). Sin ella no funcionan el servicio `backup`, `backup-lifeos.sh` ni `update.sh` |
 | `WEB_BIND` / `WEB_PORT` | `127.0.0.1` / `3000` (detrás de Caddy) |
 | `GEMINI_API_KEY` | Tu clave (opcional) |
 | `GEMINI_CHAT_MODEL` | Modelo de chat disponible en tu cuenta de Google AI |
@@ -280,7 +280,7 @@ cd /opt/lifeos
 ```
 
 Hace, en orden:
-1. Copia de la BD, en `./backups-pre-update/` (cifrada si `BACKUP_AGE_RECIPIENT` está definido y tienes `age`).
+1. Copia de la BD, en `./backups-pre-update/`, cifrada. Desde la v3.16.1 necesita `BACKUP_AGE_RECIPIENT` y `age` instalado en el servidor (`sudo apt-get install -y age`, § 8): si falta algo, **se para antes de cambiar nada**. En una urgencia, `./scripts/update.sh --sin-cifrar` copia en claro; borra después esa copia con `shred -u`.
 2. Guarda la imagen actual como `lifeos-web:previous`.
 3. `git pull` de `main`.
 4. Construye la imagen nueva **con la web vieja aún funcionando**.
@@ -862,7 +862,23 @@ Copia diaria automática a las 03:30, conservando 14 días (`crontab -e`):
 
 Guarda también una copia **fuera del servidor** (`rclone`, `rsync` a otra máquina…): al estar cifradas, puedes subirlas a cualquier nube. Guarda aparte `.env.production` (también cifrado: `age -R backup.pub .env.production > env.age`). Sin `AUTH_SECRET` las sesiones se invalidan; sin `POSTGRES_PASSWORD` no podrás conectar con el volumen existente.
 
-> Las copias antiguas en claro (`db-*.dump` sin `.age`) bórralas cuando tengas la primera cifrada: `rm /var/backups/lifeos/*.dump`.
+> Las copias antiguas en claro (`db-*.dump` sin `.age`) bórralas cuando tengas la primera cifrada: `shred -u /var/backups/lifeos/*.dump`.
+
+**Con el script `backup-lifeos.sh`** (otra forma de hacerlo desde el cron; detalle en [docs/servidor-backups.md](docs/servidor-backups.md)): lee la clave pública de `.env.production` y, desde la v3.16.1, **falla si no la encuentra o si falta `age`**, en vez de copiar en claro.
+
+```bash
+bash scripts/ops/backup-lifeos.sh --dry-run      # comprueba clave, contenedor y destino sin copiar
+bash scripts/ops/backup-lifeos.sh                # copia cifrada
+bash scripts/ops/backup-lifeos.sh --sin-cifrar   # en claro, a propósito: bórrala al terminar (shred -u)
+```
+
+#### ¿Queda algo sin cifrar en el servidor?
+
+```bash
+sudo bash scripts/ops/doctor.sh --ops
+```
+
+Avisa si encuentra volcados de la base de datos en claro o una clave **privada** de age, y dice en qué fichero. No borra nada. Antes de borrar una clave privada, comprueba en tu ordenador que la tienes guardada en dos sitios y que abre una copia: sin ella no se recupera ninguna.
 
 ### Restaurar
 

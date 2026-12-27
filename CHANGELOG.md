@@ -2,6 +2,15 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.16.1 — Copias del servidor siempre cifradas (27/12/2026)
+
+Parche sin migración, rutas ni variables nuevas; `TERMS_VERSION` sin cambios. Solo cambian scripts del servidor.
+
+- **`backup-lifeos.sh` ya no copia en claro por descuido:** si no encuentra la clave pública (`BACKUP_AGE_RECIPIENT`, en el entorno o en `.env.production`) o falta `age`, falla y lo anota. Para copiar sin cifrar a propósito: `--sin-cifrar`. **Si tu cron copiaba sin clave, deja de copiar hasta que la pongas:** pruébalo con `--dry-run`.
+- **`update.sh` hace lo mismo:** si no puede cifrar la copia previa, se para antes de cambiar nada. En una urgencia, `--sin-cifrar`. La primera actualización a esta versión aún usa el `update.sh` antiguo; el bloqueo empieza en la siguiente.
+- **`doctor.sh --ops` avisa** de volcados de la base de datos sin cifrar y de claves privadas age guardadas en el servidor. No borra nada ni enseña la clave.
+- **Manual:** se retira el consejo de verificar las copias desde el cron, que obligaba a dejar la clave privada en el servidor.
+
 ## v3.16.0 — Vídeo de lanzamientos (27/12/2026)
 
 **Con migración** (`20280701080000_v3_16_features`, solo añade una tabla), sin variables nuevas. **`TERMS_VERSION` sube a `2026-12-28`.** Guía: `docs/migracion-v3-15-a-v3-16.md` (**hay que subir el límite del proxy a 64 MB**).

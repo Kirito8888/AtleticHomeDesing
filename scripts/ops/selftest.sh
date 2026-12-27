@@ -29,6 +29,23 @@ STUB
 chmod +x "$T/bin/docker"
 export PATH="$T/bin:$PATH"
 export BACKUP_DIR="$T/backups"
+# age SIMULADO: cifrar (-r CLAVE [-o F]) antepone FAKEAGE; «descifra» (-d -i ID F) si el fichero empieza por FAKEAGE y la identidad dice OK
+cat > "$T/bin/age" <<'STUB'
+#!/usr/bin/env bash
+if [ "$1" = -r ]; then
+  if [ $# = 2 ]; then echo FAKEAGE; cat; exit 0; fi
+  [ "$3" = -o ] || exit 2
+  { echo FAKEAGE; cat; } > "$4"; exit 0
+fi
+[ "$1" = -d ] || exit 2
+id="$3"; f="$4"
+grep -qx OK "$id" || exit 1
+[ "$(head -n 1 "$f")" = FAKEAGE ] || exit 1
+tail -n +2 "$f"
+STUB
+chmod +x "$T/bin/age"
+# Sin depender del entorno ni del .env.production de quien lanza la prueba
+unset BACKUP_AGE_RECIPIENT; NOENV="$T/no-existe.env"
 ok() { printf 'OK   %s\n' "$1"; }
 bad() { printf 'FALLA %s\n' "$1" >&2; exit 1; }
 OUTALL="$T/out.txt"; : > "$OUTALL"
@@ -37,12 +54,35 @@ for s in backup-lifeos verify-backup secure-env-permissions; do
   bash -n "$HERE/$s.sh" && bash "$HERE/$s.sh" --help >>"$OUTALL" 2>&1 && ok "$s: sintaxis y --help"
 done
 
-bash "$HERE/backup-lifeos.sh" --dry-run >>"$OUTALL" 2>&1 && ok "backup --dry-run"
+# ── v3.16.1 · sin clave pública no hay copia (salvo --sin-cifrar) ──
+BK="$HERE/backup-lifeos.sh"; PUB="age1claveficticiadeprueba"
+export FAKE_PSQL_IN="$T/bk-in.txt"; : > "$FAKE_PSQL_IN"
+if ENV_FILE="$NOENV" bash "$BK" --dry-run >"$T/b0.txt" 2>&1; then bad "backup --dry-run aceptó no tener clave"; else ok "backup --dry-run sin clave → falla"; fi
+[ ! -s "$FAKE_PSQL_IN" ] || bad "el dry-run fallido anotó en BackupRun"
+if ENV_FILE="$NOENV" bash "$BK" >"$T/b1.txt" 2>&1; then bad "backup sin BACKUP_AGE_RECIPIENT copió igual"; fi
+grep -q 'falta BACKUP_AGE_RECIPIENT' "$T/b1.txt" && grep -q -- '--sin-cifrar' "$T/b1.txt" && [ ! -e "$BACKUP_DIR" ] && ok "backup sin clave → falla, explica la salida y no escribe nada" || bad "backup sin clave → falla, explica la salida y no escribe nada"
+grep -q 'insert into "BackupRun"' "$FAKE_PSQL_IN" && grep -q ' false, ' "$FAKE_PSQL_IN" && ok "backup sin clave: el fallo queda anotado en BackupRun" || bad "backup sin clave: el fallo queda anotado en BackupRun"
+unset FAKE_PSQL_IN
+printf 'BACKUP_AGE_RECIPIENT=   # sin rellenar\n' > "$T/vacia.env"
+if ENV_FILE="$T/vacia.env" bash "$BK" >"$T/b2.txt" 2>&1; then bad "backup aceptó la clave vacía de ENV_FILE"; else grep -q 'falta BACKUP_AGE_RECIPIENT' "$T/b2.txt" && ok "backup con la clave vacía en .env.production → falla" || bad "backup con la clave vacía en .env.production → falla"; fi
+printf 'BACKUP_AGE_RECIPIENT=AGE-SECRET-KEY-NO-DEBE-SALIR\n' > "$T/privada.env"
+if ENV_FILE="$T/privada.env" bash "$BK" >"$T/b3.txt" 2>&1; then bad "backup aceptó una clave privada"; else grep -q 'nunca la privada' "$T/b3.txt" && ! grep -q 'NO-DEBE-SALIR' "$T/b3.txt" && ok "backup con la clave privada → falla sin imprimirla" || bad "backup con la clave privada → falla sin imprimirla"; fi
+mkdir -p "$T/sinage"; for c in bash dirname date sha256sum gzip sed tail tr awk cut cat; do ln -s "$(command -v "$c")" "$T/sinage/$c"; done; ln -s "$T/bin/docker" "$T/sinage/docker"
+if BACKUP_AGE_RECIPIENT="$PUB" PATH="$T/sinage" bash "$BK" >"$T/b4.txt" 2>&1; then bad "backup sin age copió igual"; else grep -q 'falta el programa age' "$T/b4.txt" && ok "backup con clave pero sin age → falla" || bad "backup con clave pero sin age → falla"; fi
+[ ! -e "$BACKUP_DIR" ] || bad "una copia rechazada creó el destino"
+# la clave sale de .env.production (comillas, CR y comentario incluidos) y el entorno manda sobre el fichero
+printf 'BACKUP_AGE_RECIPIENT="%s"  # pública\r\n' "$PUB" > "$T/clave.env"
+BACKUP_DIR="$T/cifradas" ENV_FILE="$T/clave.env" bash "$BK" >>"$OUTALL" 2>&1
+ENC="$(ls "$T"/cifradas/lifeos-db-2*)"; ENC="${ENC%%$'\n'*}"
+case "$ENC" in *.sql.gz.age) [ "$(head -n 1 "$ENC")" = FAKEAGE ] && [ -f "$ENC.sha256" ] && [ "$(stat -c %a "$ENC")" = 600 ] && ok "backup con la clave de .env.production → cifrada (.age, 600, sha256)" || bad "backup con la clave de .env.production → cifrada (.age, 600, sha256)" ;; *) bad "la copia no salió cifrada: $ENC" ;; esac
+BACKUP_AGE_RECIPIENT="$PUB" ENV_FILE="$T/privada.env" bash "$BK" --dry-run >"$T/b5.txt" 2>&1 && grep -q 'cifrado: age' "$T/b5.txt" && ok "backup: la clave del entorno manda sobre .env.production" || bad "backup: la clave del entorno manda sobre .env.production"
+ENV_FILE="$T/clave.env" bash "$BK" --dry-run --sin-cifrar >"$T/b6.txt" 2>&1 && grep -q 'quedaría en claro' "$T/b6.txt" && ok "backup --dry-run --sin-cifrar lo avisa" || bad "backup --dry-run --sin-cifrar lo avisa"
 [ ! -e "$BACKUP_DIR" ] || bad "el dry-run creó el destino"
+# De aquí en adelante, copias en claro a propósito: se comprueba gzip, sha256 y contenido
 
 # copia vieja que debe rotar y una reciente que debe quedar
 mkdir -p "$BACKUP_DIR"; : > "$BACKUP_DIR/lifeos-db-VIEJA.sql.gz"; touch -d '20 days ago' "$BACKUP_DIR/lifeos-db-VIEJA.sql.gz"
-bash "$HERE/backup-lifeos.sh" >>"$OUTALL" 2>&1 && ok "backup real (exit 0)"
+ENV_FILE="$NOENV" bash "$BK" --sin-cifrar >"$T/b7.txt" 2>&1 && grep -q 'copia SIN cifrar' "$T/b7.txt" && ok "backup --sin-cifrar (exit 0, con aviso)"
 NEW="$(ls "$BACKUP_DIR"/lifeos-db-2*.sql.gz)"
 [ -f "$NEW.sha256" ] && ( cd "$BACKUP_DIR" && sha256sum -c --status "$(basename "$NEW").sha256" ) && ok "sha256 válido"
 [ "$(stat -c %a "$NEW")" = 600 ] && [ "$(stat -c %a "$BACKUP_DIR")" = 700 ] && ok "permisos 600/700"
@@ -54,17 +94,7 @@ bash "$HERE/verify-backup.sh" --dry-run >>"$OUTALL" 2>&1 && ok "verify --dry-run
 printf 'X' >> "$NEW"
 if bash "$HERE/verify-backup.sh" "$NEW" >>"$OUTALL" 2>&1; then bad "verify aceptó una copia corrupta"; else ok "verify rechaza copia corrupta"; fi
 
-# ── v3.10.2 · formato del servicio de compose: db-*.dump.age (pg_dump -Fc + age), sin .sha256, con un age SIMULADO ──
-cat > "$T/bin/age" <<'STUB'
-#!/usr/bin/env bash
-# age simulado: «descifra» si el fichero empieza por FAKEAGE y la identidad dice OK
-[ "$1" = -d ] || exit 2
-id="$3"; f="$4"
-grep -qx OK "$id" || exit 1
-[ "$(head -n 1 "$f")" = FAKEAGE ] || exit 1
-tail -n +2 "$f"
-STUB
-chmod +x "$T/bin/age"
+# ── v3.10.2 · formato del servicio de compose: db-*.dump.age (pg_dump -Fc + age), sin .sha256, con el age simulado ──
 CD="$T/compose-backups"; mkdir -p "$CD"
 printf 'FAKEAGE\nPGDMP-sintetico\n' > "$CD/db-2026-12-20_0330.dump.age"; touch -d '1 day ago' "$CD/db-2026-12-20_0330.dump.age"
 printf 'FAKEAGE\nPGDMP-sintetico\n' > "$CD/db-2026-12-21_0330.dump.age"
@@ -209,8 +239,8 @@ FAKE_PSQL_OUT="0 0 " bash "$CB" >"$T/cb4.txt" 2>&1 && bad "no avisó sin copias"
 FAKE_PSQL_FAIL=1 bash "$CB" >"$T/cb5.txt" 2>&1 && bad "no avisó con la BD ilegible" || grep -q 'No se pudo leer' "$T/cb5.txt" && ok "check-backups: BD ilegible → aviso"
 # backup-lifeos.sh anota la ejecución
 export FAKE_PSQL_IN="$T/psql-in.txt"; : > "$FAKE_PSQL_IN"
-bash "$HERE/backup-lifeos.sh" >>"$OUTALL" 2>&1 && grep -q 'insert into "BackupRun"' "$FAKE_PSQL_IN" && grep -q ' true, ' "$FAKE_PSQL_IN" && ok "backup real anota BackupRun (ok)"
-: > "$FAKE_PSQL_IN"; bash "$HERE/backup-lifeos.sh" --dry-run >>"$OUTALL" 2>&1; [ ! -s "$FAKE_PSQL_IN" ] && ok "backup --dry-run no anota nada"
+BACKUP_AGE_RECIPIENT="$PUB" bash "$HERE/backup-lifeos.sh" >>"$OUTALL" 2>&1 && grep -q 'insert into "BackupRun"' "$FAKE_PSQL_IN" && grep -q ' true, ' "$FAKE_PSQL_IN" && ok "backup real anota BackupRun (ok)"
+: > "$FAKE_PSQL_IN"; BACKUP_AGE_RECIPIENT="$PUB" bash "$HERE/backup-lifeos.sh" --dry-run >>"$OUTALL" 2>&1; [ ! -s "$FAKE_PSQL_IN" ] && ok "backup --dry-run no anota nada"
 unset FAKE_PSQL_IN
 
 # verify-hito-0.sh: solo lectura y con la IA local apagada avisa en amarillo pero sale con 0
@@ -285,11 +315,61 @@ FAKE_HTTP_MAP='/api/shared/plan/no-existe/ics=401' "${DX[@]}" --web >"$T/d6f.txt
 FAKE_HTTP_MAP='/api/health=000' "${DX[@]}" --web >"$T/d7.txt" 2>&1 || true; grep -q 'no responde' "$T/d7.txt" && ok "doctor --web: sin respuesta → ERROR y no sigue"
 # --all con docker simulado: termina, solo lee (queue-failed sin acciones) y no filtra secretos
 export FAKE_PSQL_IN="$T/doctor-in.txt"; : > "$FAKE_PSQL_IN"
+export DOCTOR_SCAN_DIRS="$T/no-existe"
 DOCTOR_SKIP_AUDIT=1 "${DX[@]}" --all >"$T/d8.txt" 2>&1 </dev/null || true; grep -q '== Resumen ==' "$T/d8.txt" && grep -q '1. Entorno' "$T/d8.txt" && grep -q '2. Web' "$T/d8.txt" && grep -q '3. Operación' "$T/d8.txt" && ok "doctor --all: ejecuta entorno, web y operación hasta el resumen"
 ! grep -qiE 'update pgboss|delete from|insert into' "$FAKE_PSQL_IN" && ok "doctor --all: no escribe en la base de datos"
 DOCTOR_SKIP_AUDIT=1 env ENV_FILE="$DENV" DOCTOR_BASE_URL=http://127.0.0.1:3999 bash "$DR" --no-color >"$T/d9.txt" 2>&1 </dev/null || true; grep -q '== Resumen ==' "$T/d9.txt" && grep -q '3. Operación' "$T/d9.txt" && ok "doctor sin flags ni terminal = --all"
 ! grep -q "$DSECRET" "$T/d8.txt" "$T/d9.txt" && ok "doctor --all: ningún valor del .env en la salida"
 unset FAKE_PSQL_IN
+# v3.16.1 · volcados en claro y claves privadas age. Se usa una copia de los scripts en una carpeta propia: el resultado no depende de este equipo.
+RP="$T/repo"; mkdir -p "$RP/scripts" "$T/casa/.config" "$T/copias srv"; cp -r "$HERE" "$RP/scripts/ops"
+KEYTXT="AGE-SECRET-KEY-1$(printf 'Q%.0s' {1..58})"
+sed '$a BACKUP_DIR="'"$T/copias srv"'"' "$DENV" > "$RP/.env.production"; chmod 600 "$RP/.env.production"
+doc_ops() { DOCTOR_SKIP_AUDIT=1 DOCTOR_SCAN_DIRS="$T/casa:$T/no-existe" env -u ENV_FILE bash "$RP/scripts/ops/doctor.sh" --ops --no-color </dev/null >"$1" 2>&1 || true; }
+# nada que avisar: copia cifrada, .sql de un proyecto, .dump vacío, clave pública y un texto que solo nombra la clave
+printf 'FAKEAGE\nPGDMP\n' > "$T/copias srv/db-2026-12-20_0330.dump.age"; printf 'select 1;\n' > "$T/casa/consulta.sql"; : > "$T/casa/vacio.dump"
+printf 'age1publica\n' > "$RP/backup.pub"; printf 'guarda tu AGE-SECRET-KEY-1... fuera\n' > "$T/casa/notas.txt"
+doc_ops "$T/s1.txt"; grep -q 'Sin volcados de la base de datos en claro' "$T/s1.txt" && grep -q 'Sin claves privadas age' "$T/s1.txt" && ok "doctor --ops: sin volcados ni claves → OK (sin falsos positivos)" || bad "doctor --ops: sin volcados ni claves → OK (sin falsos positivos)"
+# los tres formatos: pg_dump -Fc en BACKUP_DIR (ruta con espacio), .sql.gz y .sql; y una clave privada
+mkdir -p "$RP/backups-pre-update"; printf 'PGDMP\001\016\000' > "$RP/backups-pre-update/pre-update-2026-12-20_0000.dump"
+printf -- '--\n-- PostgreSQL database dump\n--\n' | tee "$T/casa/a-mano.sql" | gzip > "$T/copias srv/lifeos-db-20261220T040000Z.sql.gz"
+printf '# created: x\n%s\n' "$KEYTXT" > "$T/casa/.config/clave.txt"
+( cd "$RP" && find . "$T/casa" "$T/copias srv" -type f -exec sha256sum {} + | sort ) > "$T/antes.sum"
+doc_ops "$T/s2.txt"
+grep -q '3 volcado(s) de la base de datos SIN cifrar' "$T/s2.txt" && grep -q 'pre-update-2026-12-20_0000.dump$' "$T/s2.txt" && grep -q 'copias srv/lifeos-db-20261220T040000Z.sql.gz$' "$T/s2.txt" && grep -q 'casa/a-mano.sql$' "$T/s2.txt" && ok "doctor --ops: avisa de volcados en claro (-Fc, .sql.gz y .sql)" || bad "doctor --ops: avisa de volcados en claro (-Fc, .sql.gz y .sql)"
+! grep -qE 'consulta.sql|vacio.dump' "$T/s2.txt" || bad "doctor marcó un .sql normal o un fichero vacío"
+grep -q 'Clave PRIVADA age en 1 fichero' "$T/s2.txt" && grep -q 'casa/.config/clave.txt$' "$T/s2.txt" && ok "doctor --ops: avisa de una clave privada age" || bad "doctor --ops: avisa de una clave privada age"
+! grep -q "$KEYTXT" "$T/s2.txt" && ok "doctor --ops: no imprime la clave privada" || bad "doctor --ops: no imprime la clave privada"
+( cd "$RP" && find . "$T/casa" "$T/copias srv" -type f -exec sha256sum {} + | sort ) | cmp -s - "$T/antes.sum" && ok "doctor --ops: no toca volcados ni claves" || bad "doctor --ops: no toca volcados ni claves"
+printf 'BACKUP_AGE_RECIPIENT=%s\n' "$KEYTXT" >> "$RP/.env.production"; doc_ops "$T/s3.txt"
+grep -q 'Clave PRIVADA age en 2 fichero' "$T/s3.txt" && ! grep -q "$KEYTXT" "$T/s3.txt" && ok "doctor --ops: ve la clave privada puesta por error en .env.production" || bad "doctor --ops: ve la clave privada puesta por error en .env.production"
+cat "$T/s1.txt" "$T/s2.txt" "$T/s3.txt" >> "$OUTALL"
+# v3.16.1 · update.sh: sin poder cifrar la copia previa se para antes de tocar nada. Copia propia, con git y docker simulados
+# (docker solo sabe volcar; lo demás falla, así que la actualización no pasa de la copia).
+UR="$T/upd"; UB="$T/ubin"; mkdir -p "$UR/scripts" "$UB"; cp "$HERE/../update.sh" "$UR/scripts/"
+printf '#!/usr/bin/env bash\necho "git $*" >> "$ULOG"; echo 0123456789abcdef\n' > "$UB/git"
+printf '#!/usr/bin/env bash\necho "docker $*" >> "$ULOG"\ncase "$*" in *pg_dump*) echo PGDMP-x ;; *) exit 1 ;; esac\n' > "$UB/docker"
+printf '#!/bin/sh\nexit 0\n' > "$UB/sleep"; chmod +x "$UB"/*; export ULOG="$T/ulog"
+upd() { : > "$ULOG"; UENV="$1"; UOUT="$2"; shift 2; ENV_FILE="$UENV" UPDATE_HEALTH_TIMEOUT=1 PATH="${UPATH:-$UB:$PATH}" bash "$UR/scripts/update.sh" --no-pull "$@" </dev/null >"$UOUT" 2>&1; }
+parada() { [ ! -s "$ULOG" ] && [ ! -e "$UR/backups-pre-update" ]; }
+if upd "$T/vacia.env" "$T/u1.txt"; then bad "update.sh siguió sin clave"; fi
+grep -q 'Falta BACKUP_AGE_RECIPIENT' "$T/u1.txt" && grep -q -- '--sin-cifrar' "$T/u1.txt" && parada && ok "update.sh sin clave → se para sin tocar nada" || bad "update.sh sin clave → se para sin tocar nada"
+if upd "$T/privada.env" "$T/u2.txt"; then bad "update.sh aceptó una clave privada"; fi
+grep -q 'nunca la privada' "$T/u2.txt" && ! grep -q 'NO-DEBE-SALIR' "$T/u2.txt" && parada && ok "update.sh con la clave privada → se para sin imprimirla" || bad "update.sh con la clave privada → se para sin imprimirla"
+rm "$T/sinage/docker"; ln -s "$UB/docker" "$T/sinage/docker"; ln -s "$UB/git" "$T/sinage/git"; for c in grep mkdir; do ln -s "$(command -v "$c")" "$T/sinage/$c"; done
+if UPATH="$T/sinage" upd "$T/clave.env" "$T/u3.txt"; then bad "update.sh siguió sin age"; fi
+grep -q 'Falta el programa age' "$T/u3.txt" && parada && ok "update.sh sin age → se para sin tocar nada" || bad "update.sh sin age → se para sin tocar nada"
+if upd "$T/clave.env" "$T/u4.txt" --sin-cifra; then bad "update.sh aceptó una opción mal escrita"; fi
+grep -q 'Opción desconocida' "$T/u4.txt" && parada && ok "update.sh rechaza una opción desconocida" || bad "update.sh rechaza una opción desconocida"
+upd "$T/clave.env" "$T/u5.txt" || true
+UD="$(find "$UR/backups-pre-update" -type f)"; case "$UD" in *.dump.age) [ "$(head -n 1 "$UD")" = FAKEAGE ] && ok "update.sh con clave → copia previa cifrada" || bad "update.sh: la copia .age no pasó por age" ;; *) bad "update.sh no cifró la copia previa: $UD" ;; esac
+rm -r "$UR/backups-pre-update"; upd "$T/vacia.env" "$T/u6.txt" --sin-cifrar || true
+UD="$(find "$UR/backups-pre-update" -type f)"; case "$UD" in *.dump) [ "$(stat -c %a "$UD")" = 600 ] && grep -q 'copia SIN cifrar' "$T/u6.txt" && ok "update.sh --sin-cifrar → en claro (600) y con aviso" || bad "update.sh --sin-cifrar: permisos o aviso" ;; *) bad "update.sh --sin-cifrar no copió: $UD" ;; esac
+if [ "$(id -u)" = 0 ] && id nobody >/dev/null 2>&1 && command -v runuser >/dev/null; then
+  chmod 755 "$T"; chmod 700 "$T/copias srv"
+  runuser -u nobody -- env PATH="$PATH" HOME=/nonexistent DOCTOR_SKIP_AUDIT=1 DOCTOR_SCAN_DIRS="$T/casa" bash "$RP/scripts/ops/doctor.sh" --ops --no-color </dev/null >"$T/s4.txt" 2>&1 || true
+  grep -q 'búsqueda parcial' "$T/s4.txt" && ok "doctor --ops: sin permisos para leer todo, lo dice" || bad "doctor --ops: sin permisos para leer todo, lo dice"
+fi
 cat "$T/d1.txt" "$T/d2.txt" "$T/d8.txt" >> "$OUTALL"
 
 if grep -q "$FAKEPW" "$OUTALL"; then bad "aparece la contraseña ficticia en la salida"; fi

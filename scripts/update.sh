@@ -4,6 +4,10 @@
 #   ./scripts/update.sh              # rama main
 #   BRANCH=otra ./scripts/update.sh
 #   ./scripts/update.sh --no-pull    # reconstruye el código actual (sin git pull)
+#   ./scripts/update.sh --sin-cifrar # copia previa EN CLARO a propósito (urgencias): cífrala o bórrala después
+#
+# La copia previa va cifrada con age: sin BACKUP_AGE_RECIPIENT (entorno o ENV_FILE) o sin el programa `age`
+# se para antes de tocar nada, salvo con --sin-cifrar.
 #
 # Imagen de CI (workflow «Imagen»): define en el ENV_FILE
 #   WEB_IMAGE_REPO=ghcr.io/USUARIO/REPO   (minúsculas; la de migraciones es <REPO>-migrate)
@@ -32,15 +36,36 @@ HEALTH_TIMEOUT="${UPDATE_HEALTH_TIMEOUT:-180}"
 BACKUP_DIR="${UPDATE_BACKUP_DIR:-./backups-pre-update}"
 BUILD_TIMEOUT="${UPDATE_BUILD_TIMEOUT:-1800}"
 MIN_FREE_MB="${UPDATE_MIN_FREE_MB:-1500}"
-PULL=1
-[ "${1:-}" = "--no-pull" ] && PULL=0
+PULL=1; PLAIN=0
 
 dc() { docker compose --env-file "$ENV_FILE" "$@"; }
 log() { printf '\033[1m[update]\033[0m %s\n' "$*"; }
 die() { printf '\033[31m[update] %s\033[0m\n' "$*" >&2; exit 1; }
 envval() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' || true; }
 
+for a in "$@"; do
+  case "$a" in
+    --no-pull) PULL=0 ;;
+    --sin-cifrar) PLAIN=1 ;;
+    *) die "Opción desconocida: $a (admite --no-pull y --sin-cifrar)" ;;
+  esac
+done
+
 [ -f "$ENV_FILE" ] || die "No existe $ENV_FILE"
+[ -r "$ENV_FILE" ] || die "Este usuario no puede leer $ENV_FILE"
+
+# Cifrado de la copia previa: se comprueba lo primero, antes de copiar, descargar o parar nada.
+RECIPIENT=""
+if [ "$PLAIN" = 0 ]; then
+  # Sin comillas, CR ni comentario final (una clave age no lleva espacios).
+  RECIPIENT="$(printf '%s' "${BACKUP_AGE_RECIPIENT:-$(envval BACKUP_AGE_RECIPIENT)}" | tr -d "\"'\r" | awk '{print $1}')"
+  case "$RECIPIENT" in
+    age1*) ;;
+    ''|'#'*) die "Falta BACKUP_AGE_RECIPIENT (clave pública age1…) en $ENV_FILE: no hago la copia previa en claro. No se ha cambiado nada. Defínela (manual_docker_debian.md § 8) o, si es urgente, repite con --sin-cifrar" ;;
+    *) die "BACKUP_AGE_RECIPIENT debe ser una clave pública age1… (nunca la privada). No se ha cambiado nada" ;;
+  esac
+  command -v age >/dev/null 2>&1 || die "Falta el programa age para cifrar la copia previa (sudo apt-get install -y age). No se ha cambiado nada. Si es urgente, repite con --sin-cifrar"
+fi
 if [ "$PULL" = 1 ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   die "Hay cambios locales en ficheros del repositorio (git status). Guárdalos o descártalos antes de actualizar."
 fi
@@ -108,17 +133,16 @@ up_web() {
 PREV_COMMIT="$(git rev-parse HEAD)"
 STAMP="$(date +%F_%H%M)"
 
-# 1. Copia de la BD (cifrada si hay clave pública y age instalado)
+# 1. Copia de la BD (cifrada; en claro solo con --sin-cifrar)
 mkdir -p "$BACKUP_DIR"
-RECIPIENT="${BACKUP_AGE_RECIPIENT:-$(envval BACKUP_AGE_RECIPIENT)}"
 PGUSER_="$(envval POSTGRES_USER)"; PGDB_="$(envval POSTGRES_DB)"
-if [ -n "$RECIPIENT" ] && command -v age >/dev/null; then
+if [ "$PLAIN" = 0 ]; then
   OUT="$BACKUP_DIR/pre-update-$STAMP.dump.age"
   dc exec -T db pg_dump -U "${PGUSER_:-lifeos}" -d "${PGDB_:-lifeos}" -Fc | age -r "$RECIPIENT" > "$OUT"
 else
   OUT="$BACKUP_DIR/pre-update-$STAMP.dump"
   (umask 077; dc exec -T db pg_dump -U "${PGUSER_:-lifeos}" -d "${PGDB_:-lifeos}" -Fc > "$OUT")
-  log "AVISO: copia SIN cifrar (define BACKUP_AGE_RECIPIENT e instala age). Bórrala cuando ya no la necesites."
+  log "AVISO: copia SIN cifrar por --sin-cifrar. Bórrala cuando ya no la necesites: shred -u $OUT"
 fi
 [ -s "$OUT" ] || die "La copia previa está vacía: no continúo"
 log "Copia previa: $OUT"

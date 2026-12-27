@@ -5,7 +5,7 @@ En el servidor no hace falta el repo: copia `scripts/ops` a una carpeta aparte (
 
 | Script | Para qué |
 |---|---|
-| `backup-lifeos.sh` | `pg_dump` desde el contenedor `lifeos-db-1` → gzip → (age) → `.sha256` → rotación a 14 días; anota la ejecución en `BackupRun` (mejor esfuerzo: nunca cambia el resultado de la copia) |
+| `backup-lifeos.sh` | `pg_dump` desde el contenedor `lifeos-db-1` → gzip → age (**obligatorio** salvo `--sin-cifrar`) → `.sha256` → rotación a 14 días; anota la ejecución en `BackupRun` (mejor esfuerzo: nunca cambia el resultado de la copia) |
 | `verify-backup.sh` | Comprueba una copia sin tocar la BD activa; con `--restore-test` la restaura en una BD temporal |
 | `secure-env-permissions.sh` | Deja los `.env*` en modo 600 (solo informa hasta que se pasa `--apply`) |
 | `check-backups.sh` | Solo lectura: avisa si el servicio `backup` no está activo ni hay cron con `backup-lifeos`, o si la última copia buena (tabla `BackupRun`) es más vieja que `BACKUP_MAX_AGE_H` (36 h) o fue fallida. Salida 0 = al día, 1 = aviso. Lo llama `scripts/update.sh` al final, sin fallar ni revertir por su culpa |
@@ -19,24 +19,37 @@ Todos aceptan `--help`; `backup-lifeos.sh`, `verify-backup.sh` y `secure-env-per
 Pueden convivir (el servicio corre a las 03:30 de Madrid; el cron de abajo a las 04:00 UTC).
 
 ## Cifrado (importante)
-Un volcado en claro contiene datos de salud. Define `BACKUP_AGE_RECIPIENT` con tu clave **pública** `age1…` (la privada se guarda fuera del servidor):
-la copia sale como `.sql.gz.age`. Sin esa variable el script avisa y deja el `.sql.gz` sin cifrar, solo legible por su dueño (600, carpeta 700).
+Un volcado en claro contiene datos de salud. Desde la v3.16.1, `backup-lifeos.sh` **no copia si no puede cifrar**:
+
+- Busca la clave **pública** `age1…` en `BACKUP_AGE_RECIPIENT` del entorno y, si no está, en `.env.production` (`ENV_FILE` si está en otro sitio). La privada se guarda fuera del servidor.
+- Sin clave, o sin el programa `age` (`sudo apt-get install -y age`), sale con código ≠ 0, no escribe ninguna copia ni rota las viejas, y anota el fallo en `BackupRun`: lo ves en «Estado del servidor» y en `check-backups.sh`.
+- Para copiar en claro a propósito: `bash scripts/ops/backup-lifeos.sh --sin-cifrar`. Sale un `.sql.gz` (600, carpeta 700) aunque haya clave. Bórralo con `shred -u` al terminar; no lo pongas en el cron.
+
+**Si tu cron copiaba sin clave, deja de copiar al actualizar.** Compruébalo antes con `bash scripts/ops/backup-lifeos.sh --dry-run`, que falla por el mismo motivo.
+
+### Qué vigila `doctor.sh`
+`sudo bash scripts/ops/doctor.sh --ops` avisa si encuentra, en el repositorio, `BACKUP_DIR`, `/var/backups`, `/root`, `/home/*` y `/tmp` (3 niveles; `DOCTOR_SCAN_DIRS` cambia las carpetas de fuera del repositorio):
+
+- **Volcados de la BD en claro** (`pg_dump -Fc`, `.sql` y `.sql.gz`; mira el contenido, no solo el nombre). También los `pre-update-*.dump` antiguos: desde la v3.16.1 `update.sh` tampoco copia en claro salvo con `--sin-cifrar`. Cífralos y borra el original: `age -r <CLAVE_PÚBLICA> -o F.age F && shred -u F`.
+- **Una clave privada age.** Con ella en el servidor, el cifrado no protege. **Antes de borrarla**, comprueba en tu ordenador que la tienes en dos sitios y que abre una copia: sin ella las copias no se recuperan.
+
+Solo lee: no borra ni cifra nada, y nunca imprime la clave. Sin `sudo` la búsqueda es parcial y lo dice. No ve volcados en otras carpetas o más profundos, ni comprimidos con algo que no sea gzip.
 
 ## Instalación
 ```sh
 sudo mkdir -p /var/backups/lifeos && sudo chown "$USER": /var/backups/lifeos && chmod 700 /var/backups/lifeos
 bash scripts/ops/backup-lifeos.sh --dry-run      # revisa contenedor, destino y qué rotaría
 ```
-El usuario que lo ejecute debe poder usar `docker` (grupo `docker` o root). Variables: `BACKUP_CONTAINER` (`lifeos-db-1`), `BACKUP_DIR` (`/var/backups/lifeos`), `BACKUP_KEEP_DAYS` (14), `BACKUP_AGE_RECIPIENT`.
+El usuario que lo ejecute debe poder usar `docker` (grupo `docker` o root). Variables: `BACKUP_CONTAINER` (`lifeos-db-1`), `BACKUP_DIR` (`/var/backups/lifeos`), `BACKUP_KEEP_DAYS` (14), `BACKUP_AGE_RECIPIENT` (obligatoria), `ENV_FILE` (`.env.production`).
 
 ## Programar en crontab (diaria 04:00 UTC)
 `crontab -e` del usuario con acceso a Docker:
 ```cron
 CRON_TZ=UTC
-0 4 * * * cd <RUTA_DEL_DESPLIEGUE> && BACKUP_AGE_RECIPIENT=age1…tuClavePública… bash scripts/ops/backup-lifeos.sh >> /var/backups/lifeos/backup.log 2>&1
-30 4 * * 0 cd <RUTA_DEL_DESPLIEGUE> && bash scripts/ops/verify-backup.sh --restore-test >> /var/backups/lifeos/verify.log 2>&1
+0 4 * * * cd <RUTA_DEL_DESPLIEGUE> && bash scripts/ops/backup-lifeos.sh >> /var/backups/lifeos/backup.log 2>&1
 ```
-(La segunda línea verifica cada domingo la copia más reciente; si es `.age` añade `BACKUP_AGE_IDENTITY=<RUTA>/clave-privada.txt`, que debe estar accesible solo para esa tarea.)
+La clave pública sale de `.env.production`; el usuario del cron debe poder leerlo (si no, pon `BACKUP_AGE_RECIPIENT=age1…` delante de `bash`; es pública).
+**No programes `verify-backup.sh` en el cron:** para abrir una copia cifrada tendrías que dejar la clave privada en el servidor. Verifícala a mano (abajo) o usa el servicio `backup`, que prueba cada copia antes de cifrarla.
 `check-backups.sh` reconoce el cron si la línea contiene `backup-lifeos` (crontab del usuario o `/etc/cron.d`). Variables: `BACKUP_CONTAINER`, `ENV_FILE` (`.env.production`), `BACKUP_MAX_AGE_H` (36).
 `flock` interno evita solapes. Si una copia falla, el script sale con código ≠ 0 y **no rota** nada: revisa el log.
 
@@ -45,6 +58,7 @@ CRON_TZ=UTC
 bash scripts/ops/backup-lifeos.sh
 ls -lh /var/backups/lifeos/
 bash scripts/ops/check-backups.sh                 # ¿están funcionando las copias? (solo lee)
+# Las dos siguientes, con copias .age, necesitan BACKUP_AGE_IDENTITY=<RUTA_CLAVE_PRIVADA> delante (tráela solo para esto y bórrala)
 bash scripts/ops/verify-backup.sh                 # la más reciente: sha256, gzip y contenido (o descifrado y catálogo si es db-*.dump.age)
 bash scripts/ops/verify-backup.sh --restore-test  # además la restaura en una BD temporal que se borra sola
 ```
@@ -63,7 +77,7 @@ Una copia que nunca se ha restaurado no es una copia. Ensáyalo con `--restore-t
 2. **Copia fuera del servidor:** si el disco falló, trae antes la copia de la otra máquina y su `.sha256` (misma carpeta).
 3. **Para solo la app** (no la BD): `docker compose --env-file .env.production stop web`.
 4. **Red de seguridad:** guarda lo que haya ahora aunque esté roto:
-   `docker exec lifeos-db-1 sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /var/backups/lifeos/antes-de-restaurar.dump`
+   `docker exec lifeos-db-1 sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' | age -r <CLAVE_PÚBLICA> -o /var/backups/lifeos/antes-de-restaurar.dump.age`
 5. **Base vacía:**
    ```sh
    docker exec lifeos-db-1 sh -c 'dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
