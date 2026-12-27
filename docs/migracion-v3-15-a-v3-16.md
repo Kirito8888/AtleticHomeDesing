@@ -21,6 +21,8 @@ sudo systemctl reload caddy
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
+- **Nginx Proxy Manager:** en el panel, *Proxy Host* de Atlenza → **Edit** → **Advanced**. Si ya hay un `client_max_body_size`, cámbialo a `64m`; no añadas otro. Sin esa línea vale el límite general del panel: compruébalo con `docker exec <CONTENEDOR> nginx -T | grep client_max_body_size`.
+
 ## 2. Comprobar el espacio en disco
 
 Cada persona puede ocupar hasta 1 GB en el volumen `uploads`.

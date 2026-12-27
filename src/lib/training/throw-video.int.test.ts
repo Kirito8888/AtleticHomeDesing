@@ -105,8 +105,10 @@ describe.skipIf(!HAS_DB)("vídeos de lanzamientos (BD real)", () => {
     expect(await svc.videoUsage(me)).toMatchObject({ usedBytes: 1024 * MB - 1000, trashBytes: 1024 * MB - 1000 });
     const s2 = await mkSession([9]);
     await expect(add(s2.attempts[0].id)).rejects.toThrow(/papelera/);
-    // al vaciar la papelera (8 días) se borran filas y ficheros
-    await trash.purgeTrash(new Date(Date.now() + 8 * 864e5));
+    // al vaciar la papelera (8 días) se borran filas y ficheros. Se envejece lo propio en vez de adelantar el reloj: la
+    // limpieza recorre todas las cuentas y se llevaría la papelera de los tests que corren a la vez
+    await prisma.trashItem.updateMany({ where: { userId: me }, data: { deletedAt: new Date(Date.now() - 8 * 864e5) } });
+    await trash.purgeTrash();
     expect(await prisma.throwVideo.count({ where: { userId: me } })).toBe(0);
     expect(await disk()).toBe(0);
     expect(await prisma.throwVideo.count({ where: { id: filler.id } })).toBe(0);
@@ -239,11 +241,11 @@ describe.skipIf(!HAS_DB)("vídeos de lanzamientos (BD real)", () => {
   it("importar un plan no retira una sesión con vídeo; la limpieza diaria solo borra lo suelto de verdad", async () => {
     const s = await mkSession([50]);
     const v = await add(s.attempts[0].id);
-    const late = new Date(Date.now() + 9 * 864e5);
-    await svc.purgeOrphanThrowVideos(late);
+    await prisma.throwVideo.update({ where: { id: v.id }, data: { createdAt: new Date(Date.now() - 9 * 864e5) } });
+    await svc.purgeOrphanThrowVideos();
     expect(await svc.sessionVideos(me, s.id)).toHaveLength(1);
     await prisma.trainingSession.delete({ where: { id: s.id } });
-    await svc.purgeOrphanThrowVideos(late);
+    await svc.purgeOrphanThrowVideos();
     expect(await prisma.throwVideo.count({ where: { id: v.id } })).toBe(0);
   });
 
