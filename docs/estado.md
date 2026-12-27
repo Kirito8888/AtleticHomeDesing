@@ -4,7 +4,7 @@
 
 ## Dónde estamos (27/12/2026)
 - **`main` está en v3.15.1**, con los PR #287 y #288 fusionados. Número propuesto [Suponiendo]; lo decide la usuaria.
-- **Servidor:** v3.15.1 desplegada (27/12/2026, dicho por la usuaria; falta el resultado de `doctor.sh --all`). Todas las cuentas vuelven a aceptar las condiciones y a dar el consentimiento de salud.
+- **Servidor:** v3.15.1 desplegada (27/12/2026, comprobada por la usuaria: «todo OK»). Todas las cuentas vuelven a aceptar las condiciones y a dar el consentimiento de salud.
 - **Última migración:** `20280601080000_v3_13_features`, cerrada con hash. No hay ninguna abierta.
 - **Limpieza (27/12/2026):** documentación y código muerto; sin versión asignada.
 
@@ -13,7 +13,7 @@
 - **Propuesta sin autorizar:** vídeo de lanzamientos (cámara lenta, comparar dos, líneas y ángulos). `TechnicalAttempt.videoUrl` existe y ninguna pantalla lo usa. Antes de programar hay que decidir tope de espacio, cifrado, copias y consentimiento de menores.
 
 ## Pendientes de la usuaria (no de código)
-- Pasar `bash scripts/ops/doctor.sh --all` tras el despliegue, probar una descarga en Administración → Copias y resubir los adjuntos del Gem (`docs/gemini-gem.md`).
+- Resubir los adjuntos del Gem (`docs/gemini-gem.md`).
 - **Abogado:** menores de 14 a 17, menús sin titulación, notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
 - Copias fuera del servidor (`BACKUP_REMOTE`) y clave privada age guardada en dos sitios fuera de él.
 - Prueba con lector de pantalla (hasta entonces `/legal/accesibilidad` no se marca «conforme»).
