@@ -2,6 +2,15 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.17.0 — Comparar dos vídeos de lanzamientos (27/12/2026)
+
+**Con migración** (`20280801080000_v3_17_features`, solo añade dos columnas), sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-16-a-v3-17.md`.
+
+- **Comparar vídeos** (`/training/videos`, desde Entreno o desde «Comparar» en un intento): dos vídeos tuyos a la vez, de la misma sesión o de distintas, con fecha, marca, peso y tipo de lanzamiento, y filtro por implemento.
+- **Alineados en la suelta:** la marcas una vez en cada vídeo, junto con los fps de grabación, y queda guardada. La sincronía va por tiempo real: un 60 fps y un 240 fps (también si el iPhone lo convirtió a cámara lenta) sueltan a la vez.
+- **Un solo control:** reproducir, 1×, 0,5×, 0,25× y 0,1×, paso a paso y ajuste del desfase a mano. Si el móvil no puede con dos vídeos, avanzan a saltos sin separarse.
+- Solo lo ve la dueña. La comparación no se guarda.
+
 ## v3.16.1 — Copias del servidor siempre cifradas (27/12/2026)
 
 Parche sin migración, rutas ni variables nuevas; `TERMS_VERSION` sin cambios. Solo cambian scripts del servidor.

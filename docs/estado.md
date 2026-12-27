@@ -3,15 +3,16 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (27/12/2026)
+- **v3.17.0 en PR** (bloque V2, comparar vídeos; migración `20280801080000_v3_17_features`, cerrada). Número propuesto [Suponiendo]. **Sin probar en iPhone:** dos HEVC a 240 fps a la vez (guía en `docs/migracion-v3-16-a-v3-17.md`).
 - **`main` está en v3.16.0** (bloque V1, vídeo de lanzamientos; PR #290). Número propuesto [Suponiendo]; lo decide la usuaria.
 - **v3.16.1 en PR** (parche sin migración, número propuesto [Suponiendo]): `backup-lifeos.sh` y `update.sh` no copian sin clave age salvo `--sin-cifrar`; `doctor.sh --ops` avisa de volcados en claro y claves privadas age. Sin E2E: solo cambian scripts del servidor.
 - **Servidor:** v3.16.0 desplegada (27/12/2026; `doctor` con 0 errores, proxy a 64 MB, copias sin vídeos). Vídeo de lanzamientos comprobado por la usuaria en iPhone con iOS 27.
-- **Última migración:** `20280701080000_v3_16_features`, cerrada con hash. No hay ninguna abierta.
+- **Última migración:** `20280801080000_v3_17_features`, cerrada con hash. No hay ninguna abierta.
 - **Limpieza (27/12/2026):** documentación y código muerto; sin versión asignada.
 
 ## Siguiente bloque
 - **Nada comprometido.** Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
-- **Vídeo de lanzamientos:** V1 hecho (recortar, guardar y ver). Fuera, sin autorizar: comparar dos vídeos, líneas y ángulos, compartir, detección automática. `TechnicalAttempt.videoUrl` sigue sin uso.
+- **Vídeo de lanzamientos:** V1 (recortar, guardar y ver) y V2 (comparar dos) hechos. Fuera, sin autorizar: superponer, líneas y ángulos, compartir, detección automática. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)
 - Al desplegar v3.16.1: `backup-lifeos.sh --dry-run` si usas su cron (sin clave ya no copia), `age` instalado y `BACKUP_AGE_RECIPIENT` puesto (si no, el siguiente `update.sh` se para) y `sudo bash scripts/ops/doctor.sh --ops`; cifrar o borrar lo que salga.

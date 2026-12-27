@@ -155,6 +155,7 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
       /^src\/app\/api\/training\/throw-videos\//,
       /^src\/app\/\(app\)\/training\/\[id\]\/page\.tsx$/,
       /^src\/components\/training\/throw-video/,
+      /^src\/app\/\(app\)\/training\/videos\//, // v3.17 V2: comparar, solo la dueña
       /^src\/test\/isolation-owned-routes\.ts$/, // solo el nombre de la ruta
       /^src\/generated\/prisma\//,
     ];

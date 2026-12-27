@@ -223,6 +223,19 @@ describe.skipIf(!HAS_DB)("vídeos de lanzamientos (BD real)", () => {
     expect((await list.POST(req(`/api/training/throw-videos?attemptId=${s.attempts[0].id}&durationMs=10`, "POST", mp4(100), "text/html"), {} as never)).status).toBe(415);
   });
 
+  it("v3.17 V2: suelta y fps solo de un vídeo propio y dentro del vídeo; salen en la lista y en la exportación", async () => {
+    const s = await mkSession([61.5]);
+    const { id } = await add(s.attempts[0].id);
+    await expect(svc.markThrowVideo(other, id, { releaseS: 1, captureFps: 240 })).rejects.toMatchObject({ status: 404 });
+    await expect(svc.markThrowVideo(coach, id, { releaseS: 1, captureFps: 240 })).rejects.toMatchObject({ status: 404 });
+    await expect(svc.markThrowVideo(me, id, { releaseS: 9, captureFps: 240 })).rejects.toMatchObject({ status: 400 });
+    await svc.markThrowVideo(me, id, { releaseS: 1.5, captureFps: 240 });
+    expect((await svc.comparableVideos(me)).find((v) => v.id === id)).toMatchObject({ markM: 61.5, weightG: 800, kind: "FULL", releaseS: 1.5, captureFps: 240 });
+    expect((await svc.comparableVideos(other)).map((v) => v.id)).not.toContain(id);
+    expect((await svc.exportThrowVideos(me)).find((v) => v.id === id)).toMatchObject({ releaseS: 1.5, captureFps: 240 });
+    await svc.deleteThrowVideo(me, id);
+  });
+
   it("si falta el fichero (copia restaurada): «no disponible» sin error, y la revisión de integridad no da aviso por él", async () => {
     const { checkIntegrity } = await import("@/lib/admin/ops");
     const s = await mkSession([50]);

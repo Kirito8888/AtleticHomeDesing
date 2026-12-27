@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -65,6 +66,13 @@ export function ThrowVideo({ attemptId, label, video, free = [] }: { attemptId: 
         {video?.available ? (
           <Button type="button" size="sm" variant="outline" className="min-h-11" aria-label={`Ver vídeo, ${label}`} onClick={() => setOpen("view")}>
             Ver vídeo ({formatNum(video.durationMs / 1000, 1)} s · {formatNum(mb(video.bytes))} MB)
+          </Button>
+        ) : null}
+        {video?.available ? (
+          <Button size="sm" variant="ghost" className="min-h-11" asChild>
+            <Link href={`/training/videos?a=${video.id}`} aria-label={`Comparar, ${label}`}>
+              Comparar
+            </Link>
           </Button>
         ) : null}
         {attemptId ? (

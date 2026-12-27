@@ -2597,6 +2597,10 @@ model ThrowVideo {
   mime        String
   bytes       Int
   durationMs  Int
+  /// v3.17 V2 · segundo del fichero en el que suelta el implemento (null = sin marcar)
+  releaseS    Float?
+  /// v3.17 V2 · fps con los que se grabó (null = sin confirmar); el fichero puede ir a menos (cámara lenta convertida)
+  captureFps  Float?
   /// null = subida a medias (reserva de espacio); se limpia sola
   readyAt     DateTime?
   /// En la papelera con su sesión: no se ve, pero sigue contando en el espacio
