@@ -3,7 +3,7 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (27/12/2026)
-- **`main` está en v3.15.1**; **v3.16.0 en PR** (bloque V1, vídeo de lanzamientos). Número propuesto [Suponiendo]; lo decide la usuaria.
+- **`main` está en v3.16.0** (bloque V1, vídeo de lanzamientos; PR #290), sin desplegar todavía. Número propuesto [Suponiendo]; lo decide la usuaria.
 - **Servidor:** v3.15.1 desplegada (27/12/2026, comprobada por la usuaria: «todo OK»). Todas las cuentas vuelven a aceptar las condiciones y a dar el consentimiento de salud.
 - **Última migración:** `20280701080000_v3_16_features`, cerrada con hash. No hay ninguna abierta.
 - **Limpieza (27/12/2026):** documentación y código muerto; sin versión asignada.
@@ -53,6 +53,7 @@
 - `v25c` calculaba el lunes en UTC y fallaba los domingos entre ~23:00 y 24:00 UTC (ya es lunes en Madrid): arreglado con la fecha de Madrid; `v20b` ya usa también la fecha de Madrid (v2.6.1).
 - **No desplegar `main` a mitad de versión:** la migración de la versión se regenera con el mismo nombre y Prisma no la reaplica (v2.5: servidores que actualizaron antes del 25/10 no tienen `StudyModule` y Estudio falla; reparación en `docs/migracion-v2-4-a-v2-5.md`).
 - La BD `lifeos` del contenedor puede no tener `StudyModule` si se migró antes de regenerar la migración (`migrate status` dice «al día»): usar BD aparte (`create database …` + `migrate deploy` + `db seed`).
+- Un test nunca adelanta el reloj en una limpieza global (`purgeTrash`, `purgeOrphan…`): borra lo de los tests en paralelo. Se envejecen las filas propias.
 - En tests de BD, fechas relativas a hoy cuando el código filtra por `now`. Un detector de fugas por número no debe leer marcas de tiempo.
 - Si se actualiza zod, relanzar `e2e:noeval` (usa `jitless` por la CSP). Lanzar las E2E también en sábado o domingo antes de cerrar versión (`docs/como-trabajar.md`).
 - Un trabajo fallido de la cola se lee con `scripts/ops/queue-failed.sh` antes de suponer la causa.
