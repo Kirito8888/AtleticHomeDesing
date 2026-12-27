@@ -33,6 +33,7 @@ export BACKUP_DIR="$T/backups"
 cat > "$T/bin/age" <<'STUB'
 #!/usr/bin/env bash
 if [ "$1" = -r ]; then
+  if [ $# = 2 ]; then echo FAKEAGE; cat; exit 0; fi
   [ "$3" = -o ] || exit 2
   { echo FAKEAGE; cat; } > "$4"; exit 0
 fi
@@ -343,6 +344,27 @@ grep -q 'Clave PRIVADA age en 1 fichero' "$T/s2.txt" && grep -q 'casa/.config/cl
 printf 'BACKUP_AGE_RECIPIENT=%s\n' "$KEYTXT" >> "$RP/.env.production"; doc_ops "$T/s3.txt"
 grep -q 'Clave PRIVADA age en 2 fichero' "$T/s3.txt" && ! grep -q "$KEYTXT" "$T/s3.txt" && ok "doctor --ops: ve la clave privada puesta por error en .env.production" || bad "doctor --ops: ve la clave privada puesta por error en .env.production"
 cat "$T/s1.txt" "$T/s2.txt" "$T/s3.txt" >> "$OUTALL"
+# v3.16.1 · update.sh: sin poder cifrar la copia previa se para antes de tocar nada. Copia propia, con git y docker simulados
+# (docker solo sabe volcar; lo demás falla, así que la actualización no pasa de la copia).
+UR="$T/upd"; UB="$T/ubin"; mkdir -p "$UR/scripts" "$UB"; cp "$HERE/../update.sh" "$UR/scripts/"
+printf '#!/usr/bin/env bash\necho "git $*" >> "$ULOG"; echo 0123456789abcdef\n' > "$UB/git"
+printf '#!/usr/bin/env bash\necho "docker $*" >> "$ULOG"\ncase "$*" in *pg_dump*) echo PGDMP-x ;; *) exit 1 ;; esac\n' > "$UB/docker"
+printf '#!/bin/sh\nexit 0\n' > "$UB/sleep"; chmod +x "$UB"/*; export ULOG="$T/ulog"
+upd() { : > "$ULOG"; UENV="$1"; UOUT="$2"; shift 2; ENV_FILE="$UENV" UPDATE_HEALTH_TIMEOUT=1 PATH="${UPATH:-$UB:$PATH}" bash "$UR/scripts/update.sh" --no-pull "$@" </dev/null >"$UOUT" 2>&1; }
+parada() { [ ! -s "$ULOG" ] && [ ! -e "$UR/backups-pre-update" ]; }
+if upd "$T/vacia.env" "$T/u1.txt"; then bad "update.sh siguió sin clave"; fi
+grep -q 'Falta BACKUP_AGE_RECIPIENT' "$T/u1.txt" && grep -q -- '--sin-cifrar' "$T/u1.txt" && parada && ok "update.sh sin clave → se para sin tocar nada" || bad "update.sh sin clave → se para sin tocar nada"
+if upd "$T/privada.env" "$T/u2.txt"; then bad "update.sh aceptó una clave privada"; fi
+grep -q 'nunca la privada' "$T/u2.txt" && ! grep -q 'NO-DEBE-SALIR' "$T/u2.txt" && parada && ok "update.sh con la clave privada → se para sin imprimirla" || bad "update.sh con la clave privada → se para sin imprimirla"
+rm "$T/sinage/docker"; ln -s "$UB/docker" "$T/sinage/docker"; ln -s "$UB/git" "$T/sinage/git"; for c in grep mkdir; do ln -s "$(command -v "$c")" "$T/sinage/$c"; done
+if UPATH="$T/sinage" upd "$T/clave.env" "$T/u3.txt"; then bad "update.sh siguió sin age"; fi
+grep -q 'Falta el programa age' "$T/u3.txt" && parada && ok "update.sh sin age → se para sin tocar nada" || bad "update.sh sin age → se para sin tocar nada"
+if upd "$T/clave.env" "$T/u4.txt" --sin-cifra; then bad "update.sh aceptó una opción mal escrita"; fi
+grep -q 'Opción desconocida' "$T/u4.txt" && parada && ok "update.sh rechaza una opción desconocida" || bad "update.sh rechaza una opción desconocida"
+upd "$T/clave.env" "$T/u5.txt" || true
+UD="$(find "$UR/backups-pre-update" -type f)"; case "$UD" in *.dump.age) [ "$(head -n 1 "$UD")" = FAKEAGE ] && ok "update.sh con clave → copia previa cifrada" || bad "update.sh: la copia .age no pasó por age" ;; *) bad "update.sh no cifró la copia previa: $UD" ;; esac
+rm -r "$UR/backups-pre-update"; upd "$T/vacia.env" "$T/u6.txt" --sin-cifrar || true
+UD="$(find "$UR/backups-pre-update" -type f)"; case "$UD" in *.dump) [ "$(stat -c %a "$UD")" = 600 ] && grep -q 'copia SIN cifrar' "$T/u6.txt" && ok "update.sh --sin-cifrar → en claro (600) y con aviso" || bad "update.sh --sin-cifrar: permisos o aviso" ;; *) bad "update.sh --sin-cifrar no copió: $UD" ;; esac
 if [ "$(id -u)" = 0 ] && id nobody >/dev/null 2>&1 && command -v runuser >/dev/null; then
   chmod 755 "$T"; chmod 700 "$T/copias srv"
   runuser -u nobody -- env PATH="$PATH" HOME=/nonexistent DOCTOR_SKIP_AUDIT=1 DOCTOR_SCAN_DIRS="$T/casa" bash "$RP/scripts/ops/doctor.sh" --ops --no-color </dev/null >"$T/s4.txt" 2>&1 || true

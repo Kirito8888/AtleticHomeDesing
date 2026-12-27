@@ -30,7 +30,7 @@ Un volcado en claro contiene datos de salud. Desde la v3.16.1, `backup-lifeos.sh
 ### Qué vigila `doctor.sh`
 `sudo bash scripts/ops/doctor.sh --ops` avisa si encuentra, en el repositorio, `BACKUP_DIR`, `/var/backups`, `/root`, `/home/*` y `/tmp` (3 niveles; `DOCTOR_SCAN_DIRS` cambia las carpetas de fuera del repositorio):
 
-- **Volcados de la BD en claro** (`pg_dump -Fc`, `.sql` y `.sql.gz`; mira el contenido, no solo el nombre). También los `pre-update-*.dump` que deja `update.sh` si falta `age` o la clave. Cífralos y borra el original: `age -r <CLAVE_PÚBLICA> -o F.age F && shred -u F`.
+- **Volcados de la BD en claro** (`pg_dump -Fc`, `.sql` y `.sql.gz`; mira el contenido, no solo el nombre). También los `pre-update-*.dump` antiguos: desde la v3.16.1 `update.sh` tampoco copia en claro salvo con `--sin-cifrar`. Cífralos y borra el original: `age -r <CLAVE_PÚBLICA> -o F.age F && shred -u F`.
 - **Una clave privada age.** Con ella en el servidor, el cifrado no protege. **Antes de borrarla**, comprueba en tu ordenador que la tienes en dos sitios y que abre una copia: sin ella las copias no se recuperan.
 
 Solo lee: no borra ni cifra nada, y nunca imprime la clave. Sin `sudo` la búsqueda es parcial y lo dice. No ve volcados en otras carpetas o más profundos, ni comprimidos con algo que no sea gzip.

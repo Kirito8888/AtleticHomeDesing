@@ -446,7 +446,7 @@ check_secretos_en_disco() {
   if [ "${#dumps[@]}" -gt 0 ]; then
     lista "${dumps[@]}"
     printf -v q '%q' "${dumps[0]}"
-    aviso "${#dumps[@]} volcado(s) de la base de datos SIN cifrar (arriba)." "llevan datos de salud y finanzas: quien los lea no necesita ninguna clave. Los pre-update-*.dump salen así si falta age o BACKUP_AGE_RECIPIENT." \
+    aviso "${#dumps[@]} volcado(s) de la base de datos SIN cifrar (arriba)." "llevan datos de salud y finanzas: quien los lea no necesita ninguna clave. Suelen venir de una copia a mano, de --sin-cifrar o de un update.sh anterior a v3.16.1." \
       "sudo apt-get install -y age   # y BACKUP_AGE_RECIPIENT=age1… en $ENV_FILE: las siguientes salen cifradas" \
       "age -r CLAVE_PUBLICA_age1 -o $q.age $q && shred -u $q   # cifra y borra el original (uno a uno)"
   elif [ "$parcial" = 0 ]; then ok "Sin volcados de la base de datos en claro."; fi
