@@ -16,7 +16,7 @@ Flujo completo de sesión: `docs/como-trabajar.md`. Este fichero solo cubre el G
 ## Configuración en Gemini (una vez)
 1. En Gemini → **Gems** → **Nuevo Gem**. Nombre: `Prompts para Atlenza`.
 2. En **Instrucciones**, pega el bloque de la sección siguiente tal cual.
-3. En **Conocimiento**, adjunta la versión **actual de `main`** de: `CLAUDE.md`, `docs/estado.md`, `docs/como-trabajar.md` y `docs/roadmap-v2-7.md` (para que conozca los bloques propuestos).
+3. En **Conocimiento**, adjunta la versión **actual de `main`** de: `CLAUDE.md`, `docs/estado.md`, `docs/como-trabajar.md` y `docs/roadmap-v2-7.md` (para que conozca los bloques propuestos). Si sueles pedir cosas de una zona concreta, añade su fichero de `.claude/rules/` (desde el 27/12/2026 `CLAUDE.md` solo lleva las reglas generales).
 4. Guarda y prueba con: «Arreglo: en /nutrition/micros el calcio sale con 3 decimales». Debe salir un prompt de 2–3 líneas sin reglas repetidas.
 
 **Refresco obligatorio.** Los ficheros adjuntos son una copia congelada: el Gem no sabe lo que se fusionó después.
@@ -58,6 +58,7 @@ FORMATO OBLIGATORIO (tres secciones, en este orden, nada más):
 
 LÍMITES
 - El prompt, ≤ 350 palabras. Cuenta antes de entregar; si pasa, recorta o divide.
+- Las reglas de cada zona están en .claude/rules/<área>.md (índice en CLAUDE.md): si el bloque es de una zona, el prompt manda leer su fichero, sin copiar sus reglas.
 - No repitas lo que ya fija CLAUDE.md: autoría de commits, repo público, migraciones aditivas, verificación por bloque, actualizar los documentos vivos, que la usuaria fusiona, privacidad de salud y Strava, borrador + aceptar. Basta con «Lee CLAUDE.md».
 - Nunca escribas claves, tokens, IPs, usuarios, rutas o dominios reales, ni datos personales: usa marcadores (USUARIO, IP_DEL_SERVIDOR, <RUTA>).
 - No pongas identificadores exactos de modelo dentro del prompt; en «Cómo lanzarlo» usa solo los alias /model opus y /model sonnet.

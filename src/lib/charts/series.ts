@@ -5,12 +5,11 @@
  * `lib/ai/**` no importa nada de `lib/charts` (`architecture.ts`).
  */
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
-import { NUTRIENT_KEYS, type NutrientKey, nutrientDef } from "@/lib/nutrition/nutrients";
+import { NUTRIENT_KEYS, type NutrientKey } from "@/lib/nutrition/nutrients";
 
 export const CHART_RANGES = [7, 30, 90, 180, 365] as const;
 export type ChartRange = (typeof CHART_RANGES)[number];
 export const DEFAULT_RANGE: ChartRange = 30;
-export const DEFAULT_SERIES = ["macros", "weight", "sleep"] as const;
 export const MAX_RANGE_DAYS = 366;
 export const MAX_SELECTED = 24;
 
@@ -56,13 +55,6 @@ export const panelNutrient = (id: string): NutrientKey | null => {
 
 /** Orden canónico de los paneles: fijos del catálogo y luego nutrientes en el orden del catálogo de nutrientes. */
 const ORDER = [...FIXED_IDS, ...NUTRIENT_KEYS.map(nutrientPanelId)];
-
-export function panelLabel(id: string): string {
-  const fixed = FIXED_PANELS.find((p) => p.id === id);
-  if (fixed) return fixed.label;
-  const k = panelNutrient(id);
-  return k ? nutrientDef(k).label : id;
-}
 
 /** Selección guardada → ids válidos, sin repetir, en orden del catálogo (no en el de la selección: el orden no cambia con los clics). */
 export function sanitizeSelection(raw: unknown): string[] {

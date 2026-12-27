@@ -49,7 +49,8 @@ Instrucciones, ficheros que adjuntar y refresco tras cada versión: `docs/gemini
 
 ## Versiones y documentos (regla fija)
 - **Parche** = arreglo sin función nueva · **menor** = bloque o función pequeña · **mayor** = cambio estructural o hito grande. `package.json` se sube al cerrar la versión; el número lo decide la usuaria.
-- **Tras cada cambio** se actualizan `CLAUDE.md`, `docs/estado.md` y este fichero (si les afecta), en el mismo commit. Pídelo en el encargo: «Al acabar: actualiza los tres documentos».
+- **Dónde va cada cosa (27/12/2026):** `CLAUDE.md` = reglas de todo el repo; `.claude/rules/<área>.md` = reglas de una zona (Claude las carga solo al leer sus ficheros); `docs/estado.md` = lo vigente, ≤ 80 líneas; `docs/estado-historico.md` = detalle de cada bloque hecho. En un bloque nuevo, el encargo puede nombrar el área: «Lee CLAUDE.md, docs/estado.md y .claude/rules/fichas.md».
+- **Tras cada cambio** se actualizan `CLAUDE.md`, `docs/estado.md` y este fichero (si les afecta), en el mismo commit. Las reglas de un área van en su fichero de `.claude/rules/`, no en `CLAUDE.md`. Pídelo en el encargo: «Al acabar: actualiza los documentos».
 
 ## Qué modelo
 | Tarea | Modelo |

@@ -69,7 +69,6 @@ export const DIET_TEMPLATES: DietTemplate[] = [
   },
 ];
 
-export const isDietId = (x: unknown): x is DietId => DIET_TEMPLATES.some((t) => t.id === x);
 export const dietTemplate = (id: DietId): DietTemplate => DIET_TEMPLATES.find((t) => t.id === id)!;
 
 /** `macroPlan` resultante: los 7 días iguales (1 = lunes … 7 = domingo). */

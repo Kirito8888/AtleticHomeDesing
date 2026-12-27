@@ -76,7 +76,7 @@ describe.skipIf(!HAS_DB)("finanzas y demo v1.7 (BD real)", () => {
     expect(v).toMatchObject({ spentCents: 17_50, incomeCents: 40_00 });
   });
 
-  it("justificantes: firma real, cifrados, solo su dueño, y se borran con el movimiento", async () => {
+  it("justificantes: firma real, cifrados, solo su dueño, y se borran con su fichero", async () => {
     const txId = await expense(userId, "Inscripción", 15_00, "2026-10-01");
     await expect(svc.addReceipt(userId, txId, Buffer.from("<html>"))).rejects.toThrow(/PDF/);
     await expect(svc.addReceipt(other, txId, PDF)).rejects.toThrow(/no encontrado/i);
@@ -84,7 +84,8 @@ describe.skipIf(!HAS_DB)("finanzas y demo v1.7 (BD real)", () => {
     expect((await svc.readReceipt(userId, r.id)).bytes.equals(PDF)).toBe(true);
     await expect(svc.readReceipt(other, r.id)).rejects.toThrow(/no encontrado/i);
     expect(await readdir(path.join(dir, userId, "receipts"))).toEqual([`${r.id}.pdf.enc`]);
-    await svc.deleteTransactionWithReceipts(userId, txId);
+    await expect(svc.deleteReceipt(other, r.id)).rejects.toThrow(/no encontrado/i);
+    await svc.deleteReceipt(userId, r.id);
     expect(await readdir(path.join(dir, userId, "receipts"))).toEqual([]);
     expect(await prisma.receipt.count({ where: { userId } })).toBe(0);
   });

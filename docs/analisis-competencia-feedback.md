@@ -106,27 +106,27 @@ Leyenda: **Impacto** A/M/B · **Esfuerzo** S (≤ 1 bloque pequeño) / M (1 bloq
 | N10 | Atajos de categorías frecuentes en `QuickTransaction` | Benchmark Monefy | B | S | No | — | [Probable] |
 | N11 | Sugerir fecha de examen desde `ClassSlot` EXAM | Falta B15 | B | S | No | — | [Seguro] |
 
-### 3.2 Optimizaciones (contraste con el Plan de Optimización de `docs/estado.md`)
+### 3.2 Optimizaciones · estado al 27/12/2026 (contraste con el Plan de Optimización de `docs/estado-historico.md`)
 | Fase | ID | Estado tras v2.6 | Nota |
 |---|---|---|---|
 | 1 · backend alto | O1 embeddings con `unnest` | Hecho (B1) | — |
 | 1 | O2 `hnsw.iterative_scan` | Hecho (B1) | Rama activa solo ejercitada en CI (pgvector ≥ 0.8) |
-| 1 | O3 timeout del SDK de Gemini | **Pendiente** | Prioritario: el paquete de estudio hace llamadas largas en cola |
+| 1 | O3 timeout del SDK de Gemini | Hecho (120 s en `provider.ts`) | Prioritario: el paquete de estudio hace llamadas largas en cola |
 | 1 | O4 recalcular carga una vez + `refreshReadiness` en lote | Hecho (v2.7.0 B2) | Consultas medidas en `docs/estado.md`; Strava difiere ≤ 0,01 de la cadena antigua (redondeo) |
-| 1 | O5 extracto bancario en lote | **Pendiente** | ~6 consultas por línea |
+| 1 | O5 extracto bancario en lote | Hecho (v2.7.0 B3) | ~6 consultas por línea |
 | 2 · portada | O6 `dueCounts` | Hecho (B1) | — |
 | 2 | O7 `budgetsStatus` | Hecho (B1) | — |
-| 2 | O8 objetivos/material/resumen diario | **Parcial** | Falta el resumen diario |
-| 2 | O9 `/study` sin `router.refresh()` cada 3 s | **Parcial** | Pestañas diferidas hechas (B2); el sondeo cada 3 s sigue |
-| 3 · índices | O10 `SessionComment(athleteId/authorId)` | **Pendiente** | Migración aditiva de la versión |
-| 3 | O11 `SecurityEvent(createdAt)`, `NotificationLog(sentAt)` | **Pendiente** | Ídem |
+| 2 | O8 objetivos/material/resumen diario | Hecho (v2.8.0 B4) | — |
+| 2 | O9 `/study` sin `router.refresh()` cada 3 s | Hecho (v2.8.0 B4) | — |
+| 3 · índices | O10 `SessionComment(athleteId/authorId)` | Hecho (v2.9 B1) | Migración aditiva de la versión |
+| 3 | O11 `SecurityEvent(createdAt)`, `NotificationLog(sentAt)` | Hecho (v2.9 B1) | Ídem |
 | 3 | O12 `tsvector` + GIN | Hecho (B1) | — |
-| 3 | O13 `pg_trgm` en `FoodProduct` | **Pendiente** | Requiere extensión: comprobar en producción |
+| 3 | O13 `pg_trgm` en `FoodProduct` | Hecho (v2.9 B1) | Requiere extensión: comprobar en producción |
 | 3 | O14 resto de índices | **Pendiente** | Prioridad baja |
 | 4 · menores | O15 cuenta atrás en hijo | Hecho (B2) | — |
-| 4 | O16 `router.refresh()` (162 usos) | **Pendiente** | Hacer por zonas, no de golpe |
-| 4 | O17 cola de PDF | **Pendiente** | Hoy un render a la vez |
-| 4 | O18–O25 (cliente IA por petición, concurrencia de embeddings, muestreo en SQL, `flushMetrics`, sumas en JS, caché de prompts, cuota sin bloqueo) | **Pendiente** | Agrupar en un bloque si sobra tiempo |
+| 4 | O16 `router.refresh()` (162 usos) | Parcial (Finanzas y Nutrición, v2.11 B3) | Hacer por zonas, no de golpe |
+| 4 | O17 cola de PDF | Hecho (v2.11 B3) | Cola acotada, un manual a la vez |
+| 4 | O18–O25 (cliente IA por petición, concurrencia de embeddings, muestreo en SQL, `flushMetrics`, sumas en JS, caché de prompts, cuota sin bloqueo) | En su mayoría hecho | Estado por fila en `docs/arquitectura.md` § Auditoría |
 
 **Recomendación** [Probable]: Fase 1 restante (O3, O4, O5) antes que cualquier novedad de IA (N2, N4), porque O3 protege justo lo que más se va a usar; Fase 3 (O10, O11, O13) en la **misma** migración de la versión que N3, para no abrir dos; O9 junto con N4 (misma pantalla). **Medir antes y después** como pide el plan: hoy todas las cifras salen de la forma de la consulta, no de tiempos.
 

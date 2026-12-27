@@ -91,7 +91,6 @@ export function sweatRate(t: Pick<SweatTest, "minutes" | "preKg" | "postKg" | "f
 }
 
 // 20 · Calendario de suplementos (sin dosis) ----------------------------------------------------
-export const supplementDaysSchema = z.object({ days: z.array(z.number().int().min(1).max(7)).max(7) });
 
 /** Semana: qué toca cada día según `days` (1 = lunes) y si está marcado; cumplimiento de la semana. */
 export function supplementWeek(supps: Array<{ id: string; name: string; days: number[]; startedOn: string | null; endedOn: string | null }>, logs: Array<{ supplementId: string; date: string }>, weekStart: string) {

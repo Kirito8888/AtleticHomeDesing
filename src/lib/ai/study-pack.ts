@@ -11,7 +11,6 @@ import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { prisma } from "@/lib/prisma";
 import { activeKinds, allocate, LEVEL_QUESTIONS, parseFormat, type Kind } from "@/lib/study/exam-format";
-import { requireModule } from "@/lib/study/modules-service";
 import { fakeBatchJson, fakeSummaryJson } from "@/lib/study/pack-fake";
 import { batchToItems, gameBatchSchema, sanitizeBatch, sanitizeSummary, summarySchema, type GameBatch, type Summary } from "@/lib/study/pack-schema";
 import { batchPrompt, emptyNote, PACK_SYSTEM, retryNote, sourceHash, splitParts, summaryPrompt } from "@/lib/study/pack-prompts";
@@ -346,10 +345,4 @@ export async function packItems(userId: string, topicId: string): Promise<QuestI
     const b = gameBatchSchema.safeParse(raw);
     return b.success ? batchToItems(b.data, topicId) : [];
   });
-}
-
-export async function assertTopicOfModule(userId: string, moduleId: string, topicId: string) {
-  await requireModule(userId, moduleId);
-  const t = await prisma.studyTopic.findFirst({ where: { id: topicId, moduleId, userId }, select: { id: true } });
-  if (!t) throw new ApiError(404, "Ese tema no existe en esta asignatura.");
 }
