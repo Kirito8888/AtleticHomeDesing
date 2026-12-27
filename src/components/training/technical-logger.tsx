@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 export interface Attempt {
   /** Id local estable: los inputs de marca no son controlados y deben sobrevivir a borrados. */
   id: number;
+  /** v3.16 V1 · id en la base de datos si ya estaba guardado: viaja al editar para que su vídeo siga en su intento. */
+  savedId?: string;
   markM: number | null;
   isFoul: boolean;
   rating: number | null;
@@ -101,6 +103,7 @@ export function technicalPayload(t: TechnicalState) {
     videoHeadOk: t.videoTotal ? Math.min(t.videoHeadOk ?? 0, t.videoTotal) : null,
     quickCounts: quickCountsPayload(t.quickCounts),
     attempts: t.attempts.map((a) => ({
+      ...(a.savedId ? { id: a.savedId } : {}),
       kind: JUMPS.has(t.event) ? null : (a.kind ?? "FULL"),
       implementWeightG: IMPLEMENTS[t.event] && a.implementWeightG && a.implementWeightG !== t.implementWeightG ? a.implementWeightG : null,
       markM: a.isFoul ? null : a.markM,

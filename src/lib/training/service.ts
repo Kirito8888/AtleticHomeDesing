@@ -120,6 +120,21 @@ export async function createTrainingSession(
 
   const session = await prisma
     .$transaction(async (tx) => {
+    // v3.16 V1 · Los intentos conservan su id al recrearse. Solo se aceptan ids que ya eran de esta sesión (editar) o que
+    // vienen de su copia en la papelera y están libres (`opts.id`); cualquier otro se ignora y el intento nace con id nuevo.
+    const keepIds = new Set<string>();
+    if (opts.replace) {
+      await tx.$executeRaw`select pg_advisory_xact_lock(hashtext(${`throw-video:${userId}`}))`;
+      for (const a of await tx.technicalAttempt.findMany({ where: { technicalSession: { sessionId: opts.replace.id } }, select: { id: true } })) keepIds.add(a.id);
+    } else if (opts.id && technical) {
+      const asked = technical.attempts.flatMap((a) => (a.id ? [a.id] : []));
+      const taken = new Set((await tx.technicalAttempt.findMany({ where: { id: { in: asked } }, select: { id: true } })).map((a) => a.id));
+      for (const id of asked) if (!taken.has(id)) keepIds.add(id);
+    }
+    const attemptRows = (technical?.attempts ?? []).map(({ id, ...a }, i) => {
+      const keep = id != null && keepIds.delete(id); // una sola vez: un id repetido no choca
+      return { ...a, ...(keep ? { id } : {}), order: i + 1 };
+    });
     if (opts.replace) {
       // Editar = sustituir conservando el id: el detalle (series, intentos,
       // intervalos) se recrea entero y las marcas de esta sesión se recalculan.
@@ -192,7 +207,7 @@ export async function createTrainingSession(
                 videoHeadOk: technical.videoHeadOk ?? null,
                 quickCounts: technical.quickCounts && Object.values(technical.quickCounts).some((n) => n) ? technical.quickCounts : Prisma.DbNull,
                 bestMarkM,
-                attempts: { create: technical.attempts.map((a, i) => ({ ...a, order: i + 1 })) },
+                attempts: { create: attemptRows },
               },
             }
           : undefined,
@@ -225,6 +240,12 @@ export async function createTrainingSession(
           : undefined,
       },
     });
+
+    // El vídeo de un intento que ya no está queda «sin intento» en la sesión: ni se borra ni pasa a otro.
+    if (opts.replace) {
+      const kept = attemptRows.flatMap((a) => ("id" in a && a.id ? [a.id] : []));
+      await tx.throwVideo.updateMany({ where: { userId, sessionId: opts.replace.id, attemptId: { not: null, notIn: kept } }, data: { attemptId: null } });
+    }
 
     const prs = counts
       ? await detectPersonalRecords(tx, userId, created.id, date, {

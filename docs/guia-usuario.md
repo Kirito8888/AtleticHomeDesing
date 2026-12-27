@@ -214,6 +214,20 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.16
+
+**Vídeo de tus lanzamientos.** En una sesión de técnica ya hecha, cada intento tiene «Añadir vídeo»:
+
+1. Elige el vídeo, muévete con la barra o los botones y pulsa «Marcar inicio» y «Marcar fin».
+2. Pulsa «Cortar y subir». Solo se sube ese trozo, sin sonido.
+3. Con «Ver vídeo» lo pasas a cámara lenta o fotograma a fotograma.
+
+- **Si grabaste a cámara lenta y salen 30 fps,** el iPhone lo ha convertido. En Fotos: Compartir → Guardar en Archivos, y elígelo desde Archivos.
+- **Guarda el original:** los vídeos no entran en las copias de seguridad.
+- Caben 60 MB por trozo y 1 GB en total. Lo que está en la papelera también cuenta, hasta 7 días.
+- Si quitas un intento con vídeo, el vídeo no se borra: queda abajo, en «Vídeos sin intento».
+- Solo lo ves tú. Si sale otra persona, pídele permiso.
+
 ## Novedades de la v3.15
 
 - **Tus datos de salud, solo si dices que sí.** Al entrar verás las condiciones nuevas con un apartado opcional para la salud. Si no lo marcas, la app te lo pedirá cuando vayas a guardar el primer dato. Sin aceptarlo puedes usar todo lo demás.

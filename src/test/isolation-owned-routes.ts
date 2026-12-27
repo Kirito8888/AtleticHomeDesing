@@ -70,5 +70,7 @@ export const OWNED_ROUTES = [
   "training/templates/[id]",
   "training/templates/[id]/copy",
   "training/tests/[id]",
+  // v3.16 V1 · vídeos de lanzamientos
+  "training/throw-videos/[id]",
   "training/tests/fv/[id]",
 ] as const;

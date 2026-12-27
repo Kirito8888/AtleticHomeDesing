@@ -169,6 +169,7 @@ model User {
   prehabLogs             PrehabLog[]
   bodyMeasures           BodyMeasure[]
   progressPhotos         ProgressPhoto[]
+  throwVideos            ThrowVideo[]
   supplements            Supplement[]
   appointments           Appointment[]
   recipes                Recipe[]
@@ -2584,6 +2585,30 @@ model BodyMeasure {
 
 /// v3.8 AT7a · Foto de progreso del domingo (Puerta 0.5): el fichero va cifrado en disco (`writeSealed`);
 /// en claro solo el domingo de la semana, el tipo y la ruta. Solo la dueña: nunca la entrenadora, la IA ni el informe.
+/// v3.16 V1 · Clip de un intento técnico, ya cortado en el navegador. Fichero cifrado en UPLOAD_DIR/<usuario>/throws (fuera
+/// de las copias). Sin relación con `TrainingSession` ni `TechnicalAttempt`: editar una sesión los borra y recrea, y una
+/// cascada se llevaría el vídeo. `attemptId` null = «sin intento» (nunca se adivina a cuál iba).
+model ThrowVideo {
+  id          String    @id @default(cuid())
+  userId      String
+  sessionId   String
+  attemptId   String?   @unique
+  path        String
+  mime        String
+  bytes       Int
+  durationMs  Int
+  /// null = subida a medias (reserva de espacio); se limpia sola
+  readyAt     DateTime?
+  /// En la papelera con su sesión: no se ve, pero sigue contando en el espacio
+  trashItemId String?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sessionId])
+  @@index([trashItemId])
+}
+
 model ProgressPhoto {
   id        String   @id @default(cuid())
   userId    String

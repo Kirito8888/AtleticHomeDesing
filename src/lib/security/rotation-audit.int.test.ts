@@ -109,7 +109,7 @@ describe.skipIf(!HAS_DB)("seguridad v1.7 (BD real)", () => {
       vi.resetModules();
       const { reencryptAll } = await import("./rotate");
       const r = await reencryptAll();
-      expect(r["justificantes en la papelera"]?.rotated).toBeGreaterThanOrEqual(1);
+      expect(r["ficheros en la papelera"]?.rotated).toBeGreaterThanOrEqual(1);
 
       const { openBytes } = await import("./secret-box");
       const blob = await readFile(join(dir, userId, rel));

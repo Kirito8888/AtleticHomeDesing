@@ -200,7 +200,7 @@ jobs:
           - shard: "2/3"
             suites: "v20a v20c v21a v22b v24b v25c v25f v25j v25l v25n v26pack a11y"
           - shard: "3/3"
-            suites: "salud salto v20e v21b v21c v22a v23a v23d v25d v25g v25i v25k v25m v25o"
+            suites: "salud salto v20e v21b v21c v22a v23a v23d v25d v25g v25i v25k v25m v25o video"
     env:
       DATABASE_URL: postgresql://lifeos:lifeos@localhost:5432/lifeos?schema=public
       AUTH_SECRET: ci-only-not-a-secret
@@ -362,7 +362,12 @@ jobs:
           path: sbom.cdx.json
       - name: Copia cifrada y restauración real
         run: |
+          # v3.16: un vídeo y una foto en el volumen; la copia lleva la foto y no el vídeo
+          docker compose --env-file .env.production exec -T web node -e "const f=require('fs');for(const d of ['throws','photos']){f.mkdirSync('/app/uploads/ci/'+d,{recursive:true});f.writeFileSync('/app/uploads/ci/'+d+'/x.enc','x')}"
           docker compose --env-file .env.production --profile backup run --rm --build backup /usr/local/bin/backup.sh
+          sudo age -d -i /tmp/age.key backups/uploads-*.tgz.age | tar tzf - > /tmp/uploads.list
+          grep -q 'ci/photos/x.enc' /tmp/uploads.list
+          if grep 'throws' /tmp/uploads.list; then exit 1; fi
           sudo age -d -i /tmp/age.key backups/db-*.dump.age > /tmp/db.dump
           docker compose --env-file .env.production exec -T db createdb -U lifeos restored
           docker compose --env-file .env.production exec -T db pg_restore -U lifeos --no-owner -d restored < /tmp/db.dump

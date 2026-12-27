@@ -48,7 +48,10 @@ export function sessionInputFromSnapshot(s: Row, exerciseId: (set: Row) => strin
     discipline: s.discipline ?? null,
     ...(full ? { cycleId: s.cycleId ?? null, startedAt: s.startedAt ? new Date(s.startedAt as string).toISOString() : null, manualTss: s.tssMethod === "MANUAL" ? s.tss : null } : {}),
     ...(track ? { track: { ...pick(track, Prisma.TrackSessionScalarFieldEnum, ["sessionId"]), intervals: arr(track.intervals).map((i) => pick(i, Prisma.TrackIntervalScalarFieldEnum, ["trackSessionId"])) } } : {}),
-    ...(tech ? { technical: { ...pick(tech, Prisma.TechnicalSessionScalarFieldEnum, ["sessionId", "bestMarkM", "conditions"]), attempts: arr(tech.attempts).map((a) => pick(a, Prisma.TechnicalAttemptScalarFieldEnum, ["technicalSessionId", "order"])) } } : {}),
+    ...(tech ? { technical: { ...pick(tech, Prisma.TechnicalSessionScalarFieldEnum, ["sessionId", "bestMarkM", "conditions"]), attempts: arr(tech.attempts)
+              .toSorted((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0))
+              // v3.16 · desde la papelera el intento vuelve con su id (su vídeo cuelga de él)
+              .map((a) => ({ ...pick(a, Prisma.TechnicalAttemptScalarFieldEnum, ["technicalSessionId", "order"]), ...(full ? { id: a.id } : {}) })) } } : {}),
     ...(str ? { strength: { bodyWeightKg: str.bodyWeightKg ?? null, sets } } : {}),
   };
   return { date: input.date, parsed: createSessionSchema.safeParse(JSON.parse(JSON.stringify(input, (_k, v) => (v === null ? undefined : v)))) };

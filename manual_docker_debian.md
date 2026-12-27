@@ -163,7 +163,7 @@ sudo tee /etc/caddy/Caddyfile > /dev/null <<'EOF'
 lifeos.tudominio.es {
     encode zstd gzip
     request_body {
-        max_size 20MB          # subida de apuntes (límite de la app: 15 MB)
+        max_size 64MB          # vídeos de lanzamientos (límite de la app: 60 MB por trozo)
     }
     reverse_proxy 127.0.0.1:3000
 }
@@ -185,7 +185,7 @@ sudo ufw enable
 
 Comprueba `https://lifeos.tudominio.es`, crea tu cuenta (la primera; después el registro se cierra solo si `ALLOW_REGISTRATION=false`) y, desde el móvil, usa **"Añadir a pantalla de inicio" / "Instalar app"**.
 
-**Alternativa con nginx** (si ya lo usas): `proxy_pass http://127.0.0.1:3000;` con `client_max_body_size 20m;` y `proxy_set_header Host $host; X-Forwarded-Proto $scheme; X-Forwarded-For $proxy_add_x_forwarded_for;`, y certificado con `certbot --nginx`. Nginx Proxy Manager y Caddy ya envían `X-Forwarded-For`.
+**Alternativa con nginx** (si ya lo usas): `proxy_pass http://127.0.0.1:3000;` con `client_max_body_size 64m;` y `proxy_set_header Host $host; X-Forwarded-Proto $scheme; X-Forwarded-For $proxy_add_x_forwarded_for;`, y certificado con `certbot --nginx`. Nginx Proxy Manager y Caddy ya envían `X-Forwarded-For`.
 
 > **Límite de intentos por IP:** la app toma la IP del cliente de la entrada de `X-Forwarded-For` que corresponde a `TRUSTED_PROXY_HOPS` (por defecto 1 = la **última**, la que añade tu proxy; con 0 no se fía de ninguna cabecera). Por eso la app **no** debe ser accesible sin pasar por el proxy: deja `WEB_BIND=127.0.0.1` (o, con Nginx Proxy Manager en Docker, sin publicar el puerto).
 
@@ -849,8 +849,8 @@ cd /opt/lifeos
 # Base de datos (formato custom) → cifrada
 dc exec -T db pg_dump -U lifeos -d lifeos -Fc | age -R backup.pub > /var/backups/lifeos/db-$(date +%F).dump.age
 
-# Apuntes subidos → cifrados
-docker run --rm -v lifeos_uploads:/data:ro alpine tar czf - -C /data . \
+# Ficheros subidos → cifrados (sin los vídeos de lanzamientos, que no entran en las copias)
+docker run --rm -v lifeos_uploads:/data:ro debian:stable-slim tar czf - -C /data --exclude='./*/throws' . \
   | age -R backup.pub > /var/backups/lifeos/uploads-$(date +%F).tgz.age
 ```
 

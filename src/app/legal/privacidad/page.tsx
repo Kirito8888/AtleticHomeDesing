@@ -35,6 +35,9 @@ export default async function PrivacyPolicy() {
         <li>
           Estadística de uso (qué rutas de la app abres): se guarda solo en este servidor para saber qué usas; base: interés legítimo (art. 6.1.f). Está activada por defecto y la desactivas en Ajustes → Uso; también puedes oponerte.
         </li>
+        <li>
+          Vídeos de tus lanzamientos: solo si los subes, para revisar tu técnica. Base: art. 6.1.b. Se guarda solo el trozo que marcas (más, como mucho, un instante anterior que no se ve al reproducirlo), sin sonido y cifrado. Solo los ves tú: nunca tu entrenador/a, tu club, la IA, los informes, los enlaces ni el calendario. Si en el vídeo sale otra persona, pídele permiso antes de subirlo; si es menor de 14 años, a su familia.
+        </li>
         <li>Importaciones (archivos de actividad, Strava, extractos bancarios) y lo que anota tu entrenador/a: proceden de ti o de quien te entrena (art. 14).</li>
         <li>
           Si una profesional te atiende, puede tomar notas privadas sobre ti. Van cifradas, solo las ve ella y no salen en tu descarga: si quieres saber qué dicen, pídeselo (art. 15).
@@ -70,6 +73,7 @@ export default async function PrivacyPolicy() {
       <ul>
         <li>Lo que anotas: mientras tengas cuenta; lo borras cuando quieras, y al borrar la cuenta se borra todo.</li>
         <li>Registro de seguridad: {d.AUDIT} días (por defecto {RETENTION_DEFAULTS.AUDIT}). Salidas de «Entreno sola»: {d.SAFETY_TRIPS} días. Enlaces caducados: {d.EXPIRED_LINKS} días.</li>
+        <li>Vídeos de tus lanzamientos: mientras los guardes. Los de una sesión borrada se quedan 7 días en la papelera. No entran en las copias de seguridad: si el servidor falla, se pierden.</li>
         <li>Copias de seguridad cifradas: diarias de las últimas semanas y una mensual durante un año; tras borrar la cuenta, desaparece de ellas al rotar.</li>
       </ul>
       <h2>Tus derechos</h2>
@@ -79,7 +83,7 @@ export default async function PrivacyPolicy() {
       </p>
       <h2>Seguridad</h2>
       <p>
-        Conexión cifrada (HTTPS), datos de salud cifrados (AES-256-GCM), contraseñas con Argon2id, verificación en dos pasos y llaves de acceso, registro de actividad encadenado, copias cifradas verificadas a diario y aviso de brechas a la AEPD en 72 horas cuando corresponda.
+        Conexión cifrada (HTTPS), datos de salud, fotos y vídeos cifrados (AES-256-GCM), contraseñas con Argon2id, verificación en dos pasos y llaves de acceso, registro de actividad encadenado, copias cifradas verificadas a diario y aviso de brechas a la AEPD en 72 horas cuando corresponda.
       </p>
       <h2>Edad</h2>
       <p>Hay que tener 14 años o más (art. 7 LOPDGDD). Con menos no se puede usar Atlenza.</p>

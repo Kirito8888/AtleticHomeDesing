@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api";
 import { removeSealed } from "@/lib/files/sealed-files";
 import { prisma } from "@/lib/prisma";
 import { createTrainingSession, deleteTrainingSession } from "@/lib/training/service";
+import { trashSessionVideos, untrashVideos } from "@/lib/training/throw-video-service";
 
 import { SESSION_SNAPSHOT_INCLUDE, sessionInputFromSnapshot } from "./session-snapshot";
 
@@ -21,8 +22,21 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
 export async function trashSession(userId: string, id: string) {
   const s = await prisma.trainingSession.findFirst({ where: { id, userId }, include: SESSION_SNAPSHOT_INCLUDE });
   if (!s) throw new ApiError(404, "Sesión no encontrada");
-  const item = await prisma.trashItem.create({ data: { userId, kind: "SESSION", label: `${s.title ?? "Sesión"} · ${fmt(s.date)}`, data: json(s) }, select: { id: true } });
-  await deleteTrainingSession(userId, id);
+  const item = await prisma.$transaction(async (tx) => {
+    const t = await tx.trashItem.create({ data: { userId, kind: "SESSION", label: `${s.title ?? "Sesión"} · ${fmt(s.date)}`, data: json(s) }, select: { id: true } });
+    await trashSessionVideos(tx, userId, id, t.id); // v3.16 V1
+    return t;
+  });
+  try {
+    await deleteTrainingSession(userId, id);
+  } catch (err) {
+    // La sesión sigue viva: sus vídeos vuelven con ella (si no, a los 7 días se borrarían)
+    if (await prisma.trainingSession.count({ where: { id, userId } })) {
+      await untrashVideos(userId, item.id);
+      await prisma.trashItem.delete({ where: { id: item.id } });
+    }
+    throw err;
+  }
   return item;
 }
 
@@ -108,7 +122,10 @@ export async function restoreTrash(userId: string, id: string) {
   const item = await prisma.trashItem.findFirst({ where: { id, userId } });
   if (!item) throw new ApiError(404, "No está en la papelera");
   const data = item.data as Row;
-  if (item.kind === "SESSION") await restoreSession(userId, data);
+  if (item.kind === "SESSION") {
+    await restoreSession(userId, data);
+    await untrashVideos(userId, id);
+  }
   else if (item.kind === "MEAL") await restoreMeal(userId, data);
   else if (item.kind === "MEALS") await restoreMeals(userId, item.data as unknown as Row[]);
   else await restoreTransaction(userId, data);
@@ -126,6 +143,7 @@ export async function purgeTrash(now = new Date()) {
   const old = await prisma.trashItem.findMany({ where: { deletedAt: { lt: new Date(now.getTime() - TRASH_DAYS * 864e5) } }, select: { id: true, userId: true, files: true } });
   for (const t of old) {
     await removeSealed(t.userId, t.files);
+    await prisma.throwVideo.deleteMany({ where: { trashItemId: t.id } });
     await prisma.trashItem.delete({ where: { id: t.id } });
   }
   return old.length;

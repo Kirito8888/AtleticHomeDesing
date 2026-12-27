@@ -91,6 +91,7 @@ const LOAD: Record<(typeof OWNED_ROUTES)[number], () => Promise<unknown>> = {
   "training/templates/[id]": () => import("@/app/api/training/templates/[id]/route"),
   "training/templates/[id]/copy": () => import("@/app/api/training/templates/[id]/copy/route"),
   "training/tests/[id]": () => import("@/app/api/training/tests/[id]/route"),
+  "training/throw-videos/[id]": () => import("@/app/api/training/throw-videos/[id]/route"),
   "training/tests/fv/[id]": () => import("@/app/api/training/tests/fv/[id]/route"),
 };
 
@@ -203,6 +204,9 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     R.rm = snap("oneRepMax", await prisma.oneRepMax.create({ data: { userId: a, name: "RIO-RM", nameKey: `rio-${t}`, kg: 100, effectiveFrom: day } }));
     R.planned = snap("trainingSession", await prisma.trainingSession.create({ data: { userId: a, date: day, type: "STRENGTH", status: "PLANNED", durationSec: 3600, title: "RIO-PLANIFICADA" } }));
     R.test = snap("testResult", await prisma.testResult.create({ data: { userId: a, testKey: "cmj", name: "RIO-TEST", unit: "cm", higherIsBetter: true, value: 40, date: day } }));
+    const thrown = await prisma.trainingSession.create({ data: { userId: a, date: day, type: "TECHNICAL", status: "COMPLETED", title: "RIO-LANZAMIENTOS", technical: { create: { event: "JAVELIN", attempts: { create: [{ order: 1 }] } } } }, include: { technical: { include: { attempts: true } } } });
+    R.attempt = snap("technicalAttempt", thrown.technical!.attempts[0]);
+    R.throwVideo = snap("throwVideo", await prisma.throwVideo.create({ data: { userId: a, sessionId: thrown.id, path: "throws/RIO-VIDEO.enc", mime: "video/mp4", bytes: 10, durationMs: 10, readyAt: day } }));
     R.fv = snap("fvSeries", await prisma.fvSeries.create({ data: { userId: a, date: day, bodyMassKg: 70, hpoCm: 40, loads: [] } }));
   });
 
@@ -288,6 +292,8 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     // copiar una plantilla compartida solo vale para atletas de esa entrenadora (A sí; B y otra entrenadora no)
     { route: "training/templates/[id]/copy", url: () => `/api/training/templates/${R.template}/copy`, params: id("template") },
     { route: "training/tests/[id]", url: () => `/api/training/tests/${R.test}`, params: id("test") },
+    // sin fichero en disco: el GET de la dueña es 404 «no disponible»; el control positivo va por PATCH
+    { route: "training/throw-videos/[id]", url: () => `/api/training/throw-videos/${R.throwVideo}`, params: id("throwVideo"), bodies: () => ({ PATCH: { attemptId: R.attempt } }), ownerMethod: "PATCH" },
     { route: "training/tests/fv/[id]", url: () => `/api/training/tests/fv/${R.fv}`, params: id("fv") },
   ];
 

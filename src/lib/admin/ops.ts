@@ -22,7 +22,13 @@ export async function checkIntegrity() {
       for (const f of await readdir(path.join(/* turbopackIgnore: true */ base, user, sub)).catch(() => [] as string[])) onDisk.add(`${user}/${sub}/${f}`);
     }
   }
-  const orphanFiles = [...onDisk].filter((f) => !known.has(f)).length;
+    // v3.16 V1 · Los vídeos de lanzamientos van fuera de las copias: tras restaurar faltan todos y es lo previsto, así que
+  // se cuentan aparte y no dan aviso. Un vídeo en disco sin su fila sí es un fichero huérfano.
+  const videos = new Set((await prisma.throwVideo.findMany({ select: { userId: true, path: true } })).map((f) => `${f.userId}/${f.path}`));
+  const videosOnDisk = new Set<string>();
+  for (const user of await readdir(base).catch(() => [] as string[])) for (const f of await readdir(path.join(/* turbopackIgnore: true */ base, user, "throws")).catch(() => [] as string[])) videosOnDisk.add(`${user}/throws/${f.replace(/\.part$/, "")}`);
+  const missingVideos = [...videos].filter((f) => !videosOnDisk.has(f)).length;
+  const orphanFiles = [...onDisk].filter((f) => !known.has(f)).length + [...videosOnDisk].filter((f) => !videos.has(f)).length;
   let missingFiles = 0;
   for (const k of known) if (!onDisk.has(k)) missingFiles += (await stat(path.join(/* turbopackIgnore: true */ base, k)).catch(() => null)) ? 0 : 1;
   const [sessionsNoTss, stale] = await Promise.all([
@@ -34,7 +40,7 @@ export async function checkIntegrity() {
       ) t where t.last_load is null or t.last_load < t.last_session`,
   ]);
   const staleLoads = Number(stale[0]?.n ?? 0);
-  return { checkedAt: new Date().toISOString(), orphanFiles, missingFiles, sessionsNoTss, staleLoads, ok: orphanFiles + missingFiles + sessionsNoTss + staleLoads === 0 };
+  return { checkedAt: new Date().toISOString(), orphanFiles, missingFiles, missingVideos, sessionsNoTss, staleLoads, ok: orphanFiles + missingFiles + sessionsNoTss + staleLoads === 0 };
 }
 
 /** Horas sin copia buena a partir de las cuales se avisa (la misma cifra para Telegram, «Estado» y update.sh). */

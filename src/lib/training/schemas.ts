@@ -57,6 +57,8 @@ export const trackDetailSchema = z.object({
 });
 
 export const technicalAttemptSchema = z.object({
+  /** v3.16 V1 · id del intento ya guardado: al editar se conserva (su vídeo cuelga de él). Solo vale si es de esa sesión. */
+  id: z.string().min(1).max(40).nullish(),
   markM: optNum(0, 120),
   isFoul: z.boolean().default(false),
   isMeasured: z.boolean().default(true),

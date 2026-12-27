@@ -2,7 +2,7 @@ import "server-only";
 
 import { notManaged } from "@/lib/managed/service";
 
-import { readFile, writeFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
 
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
@@ -91,13 +91,26 @@ async function rotateFiles(files: Array<{ userId: string; path: string }>, keys:
   return r;
 }
 
+/** v3.16 V1 · Uno a uno, como los demás. Los que falten en disco (copia restaurada: no lleva vídeos) no cuentan como fallo. */
+export async function rotateThrowVideos() {
+  const rows = await prisma.throwVideo.findMany({ where: { readyAt: { not: null }, trashItemId: null }, select: { userId: true, path: true } });
+  return rotateFiles(await withoutMissingVideos(rows), [dataKey(), previousDataKey()]);
+}
+
+async function withoutMissingVideos<T extends { userId: string; path: string }>(files: T[]): Promise<T[]> {
+  const here = await Promise.all(files.map((f) => !f.path.startsWith("throws/") || access(photoFile(f.userId, f.path)).then(() => true, () => false)));
+  return files.filter((_, i) => here[i]);
+}
+
 export async function reencryptAll() {
   const keys: [string, string | undefined] = [dataKey(), previousDataKey()];
   const data: Record<string, { rotated: number; current: number; failed: number }> = { ...(await rotateTables(tables, keys)), "fotos de lesión": await rotateFiles(await prisma.injuryPhoto.findMany({ select: { userId: true, path: true } }), keys),
     "fotos de progreso": await rotateFiles(await prisma.progressPhoto.findMany({ where: { path: { not: "" } }, select: { userId: true, path: true } }), keys),
     justificantes: await rotateFiles(await prisma.receipt.findMany({ select: { userId: true, path: true } }), keys),
     // v3.10.2 · Un movimiento en la papelera ya no tiene filas en `Receipt`, pero sus ficheros siguen en disco 7 días y se recuperan al restaurarlo
-    "justificantes en la papelera": await rotateFiles(await prisma.trashItem.findMany({ where: { files: { isEmpty: false } }, select: { userId: true, files: true } }).then((r) => r.flatMap((t) => t.files.map((path) => ({ userId: t.userId, path })))), keys),
+    "ficheros en la papelera": await rotateFiles(await withoutMissingVideos(await prisma.trashItem.findMany({ where: { files: { isEmpty: false } }, select: { userId: true, files: true } }).then((r) => r.flatMap((t) => t.files.map((path) => ({ userId: t.userId, path }))))), keys),
+    // v3.16 V1 · los de sesiones en la papelera ya van en `TrashItem.files` (arriba)
+    "vídeos de lanzamientos": await rotateThrowVideos(),
     "vídeos de ejercicios": await rotateFiles(await prisma.exercise.findMany({ where: { userId: { not: null }, videoPath: { not: null } }, select: { userId: true, videoPath: true } }).then((r) => r.map((e) => ({ userId: e.userId!, path: e.videoPath! }))), keys),
   };
   const totpKey = env().TOTP_ENCRYPTION_KEY;
