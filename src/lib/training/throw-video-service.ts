@@ -3,12 +3,14 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
 import { formatNum } from "@/lib/format";
 import { readSealedLarge, removeSealed, userFile, writeSealedStream } from "@/lib/files/sealed-files";
 import { sniffVideo } from "@/lib/files/video";
 import { prisma } from "@/lib/prisma";
+import type { Measure } from "@/lib/training/throw-video-measure";
+import { lastSecond, readMeasure } from "@/lib/training/throw-video-measure-schema";
 import { CLIP_MAX_BYTES, CLIP_TOO_BIG, mb, type ThrowVideoView, VIDEO_MISSING, VIDEO_QUOTA_BYTES, type VideoUsage } from "@/lib/training/throw-video";
 
 /**
@@ -32,7 +34,7 @@ export const videoUsage = (userId: string) => usage(prisma, userId);
 /** Vídeos de una sesión de la dueña (también los «sin intento»). */
 export async function sessionVideos(userId: string, sessionId: string): Promise<ThrowVideoView[]> {
   const rows = await prisma.throwVideo.findMany({ where: { userId, sessionId, readyAt: { not: null }, trashItemId: null }, orderBy: { createdAt: "asc" } });
-  return Promise.all(rows.map(async (v) => ({ id: v.id, attemptId: v.attemptId, bytes: v.bytes, durationMs: v.durationMs, available: await stat(/* turbopackIgnore: true */ userFile(userId, v.path)).then(() => true, () => false) })));
+  return Promise.all(rows.map(async (v) => ({ id: v.id, attemptId: v.attemptId, bytes: v.bytes, durationMs: v.durationMs, releaseS: v.releaseS, captureFps: v.captureFps, measure: v.measure === null ? null : readMeasure(v.measure), available: await stat(/* turbopackIgnore: true */ userFile(userId, v.path)).then(() => true, () => false) })));
 }
 
 /** La sesión de un intento propio. */
@@ -157,9 +159,19 @@ export async function markThrowVideo(userId: string, id: string, mark: { release
   });
 }
 
+/** v3.18 V3 · Líneas, ángulos y marcas de la salida (solo las marcas: los resultados se recalculan). Ajeno = 404. */
+export async function measureThrowVideo(userId: string, id: string, measure: Measure | null) {
+  await prisma.$transaction(async (tx) => {
+    await lock(tx, userId);
+    const v = await own(tx, userId, id);
+    if (measure && lastSecond(measure) > v.durationMs / 1000 + 1) throw new ApiError(400, "Hay marcas fuera del vídeo");
+    await tx.throwVideo.update({ where: { id }, data: { measure: measure ?? Prisma.DbNull } });
+  });
+}
+
 /** Exportación: los datos de cada clip; el vídeo se descarga aparte, desde la app (botón «Descargar»). */
 export async function exportThrowVideos(userId: string) {
-  return prisma.throwVideo.findMany({ where: { userId, readyAt: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, sessionId: true, attemptId: true, mime: true, bytes: true, durationMs: true, releaseS: true, captureFps: true, createdAt: true } });
+  return prisma.throwVideo.findMany({ where: { userId, readyAt: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, sessionId: true, attemptId: true, mime: true, bytes: true, durationMs: true, releaseS: true, captureFps: true, measure: true, createdAt: true } });
 }
 
 // ---------- Papelera ----------

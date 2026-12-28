@@ -2,16 +2,16 @@
 
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
-## Dónde estamos (27/12/2026)
-- **v3.17.0 en PR #295** (bloque V2, comparar vídeos; migración `20280801080000_v3_17_features`). Número propuesto [Suponiendo]. **Sin probar en iPhone:** dos HEVC a 240 fps a la vez (guía en `docs/migracion-v3-16-a-v3-17.md`).
-- **`main` está en v3.16.1** (copias del servidor siempre cifradas; PR #293). Número propuesto [Suponiendo]; lo decide la usuaria.
+## Dónde estamos (28/12/2026)
+- **v3.18.0 en PR** (bloque V3, líneas y ángulo de salida en el vídeo; migración `20280901080000_v3_18_features`). Número propuesto [Suponiendo]. **Sin probar en iPhone:** la lupa sobre HEVC a 240 fps (guía en `docs/migracion-v3-17-a-v3-18.md`).
+- **`main` está en v3.17.0** (bloque V2, comparar vídeos; PR #295 fusionado el 28/12/2026). **Sin confirmar que esté desplegada** ni probada en iPhone con dos HEVC a 240 fps.
 - **Servidor:** v3.16.1 desplegada (27/12/2026; `doctor --ops` con 0 errores; `backup-lifeos.sh --dry-run` cifra). La próxima actualización será la primera con el `update.sh` que exige cifrar. Vídeo de lanzamientos comprobado por la usuaria en iPhone con iOS 27.
-- **Última migración:** `20280801080000_v3_17_features`, cerrada con hash (en el PR #295, sin desplegar). No hay ninguna abierta.
+- **Última migración:** `20280901080000_v3_18_features`, cerrada con hash (sin desplegar). No hay ninguna abierta.
 - **Limpieza (27/12/2026):** documentación y código muerto; sin versión asignada.
 
 ## Siguiente bloque
 - **Nada comprometido.** Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
-- **Vídeo de lanzamientos:** V1 (recortar, guardar y ver) y V2 (comparar dos) hechos. Fuera, sin autorizar: superponer, líneas y ángulos, compartir, detección automática. `TechnicalAttempt.videoUrl` sigue sin uso.
+- **Vídeo de lanzamientos:** V1 (recortar, guardar y ver), V2 (comparar dos) y V3 (medir) hechos. Fuera, sin autorizar: superponer, compartir, detección automática, tendencias. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)
 - Resubir los adjuntos del Gem (`docs/gemini-gem.md`).

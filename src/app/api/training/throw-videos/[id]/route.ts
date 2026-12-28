@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { assignThrowVideo, deleteThrowVideo, markThrowVideo, readThrowVideo } from "@/lib/training/throw-video-service";
+import { measureSchema } from "@/lib/training/throw-video-measure-schema";
+import { assignThrowVideo, deleteThrowVideo, markThrowVideo, measureThrowVideo, readThrowVideo } from "@/lib/training/throw-video-service";
 
 type Ctx = RouteContext<"/api/training/throw-videos/[id]">;
 
@@ -17,14 +18,16 @@ export const GET = route(async (_req, ctx: Ctx) => {
 const patch = z.union([
   z.object({ attemptId: z.string().min(1).max(40) }).strict(),
   z.object({ releaseS: z.number().min(0).max(3600), captureFps: z.number().min(1).max(1000) }).strict(),
+  z.object({ measure: measureSchema.nullable() }).strict(),
 ]);
 
-/** Asigna un vídeo «sin intento» a un intento de su misma sesión, o guarda la suelta y los fps (v3.17 V2). */
+/** Asigna un vídeo «sin intento» a un intento de su misma sesión, guarda la suelta y los fps (v3.17 V2), o las medidas (v3.18 V3). */
 export const PATCH = route(async (req, ctx: Ctx) => {
   const user = await requireUser();
   const { id } = await ctx.params;
   const body = await parseBody(req, patch);
   if ("attemptId" in body) await assignThrowVideo(user.id, id, body.attemptId);
+  else if ("measure" in body) await measureThrowVideo(user.id, id, body.measure);
   else await markThrowVideo(user.id, id, body);
   return { ok: true };
 });

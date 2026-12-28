@@ -333,7 +333,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
                     {a.releaseNotes ? <li>Suelta/vuelo: {a.releaseNotes}</li> : null}
                   </ul>
                 ) : null}
-                {s.status === "COMPLETED" || videoOf.has(a.id) ? <ThrowVideo attemptId={a.id} label={`intento ${a.order}`} video={videoOf.get(a.id) ?? null} /> : null}
+                {s.status === "COMPLETED" || videoOf.has(a.id) ? <ThrowVideo attemptId={a.id} label={`intento ${a.order}`} video={videoOf.get(a.id) ?? null} javelin={s.technical?.event === "JAVELIN"} /> : null}
               </div>
             ))}
           </CardContent>
@@ -348,7 +348,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
           <CardContent className="grid gap-3 px-4">
             <p className="text-sm text-muted-foreground">Su intento se quitó al editar la sesión. Asígnalos a otro o bórralos.</p>
             {loose.map((v, i) => (
-              <ThrowVideo key={v.id} attemptId={null} label={`vídeo suelto ${i + 1}`} video={v} free={freeAttempts} />
+              <ThrowVideo key={v.id} attemptId={null} label={`vídeo suelto ${i + 1}`} video={v} javelin={s.technical?.event === "JAVELIN"} free={freeAttempts} />
             ))}
           </CardContent>
         </Card>
