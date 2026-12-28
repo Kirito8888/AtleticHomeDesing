@@ -3,11 +3,10 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (27/12/2026)
-- **v3.17.0 en PR** (bloque V2, comparar vídeos; migración `20280801080000_v3_17_features`, cerrada). Número propuesto [Suponiendo]. **Sin probar en iPhone:** dos HEVC a 240 fps a la vez (guía en `docs/migracion-v3-16-a-v3-17.md`).
-- **`main` está en v3.16.0** (bloque V1, vídeo de lanzamientos; PR #290). Número propuesto [Suponiendo]; lo decide la usuaria.
-- **v3.16.1 en PR** (parche sin migración, número propuesto [Suponiendo]): `backup-lifeos.sh` y `update.sh` no copian sin clave age salvo `--sin-cifrar`; `doctor.sh --ops` avisa de volcados en claro y claves privadas age. Sin E2E: solo cambian scripts del servidor.
-- **Servidor:** v3.16.0 desplegada (27/12/2026; `doctor` con 0 errores, proxy a 64 MB, copias sin vídeos). Vídeo de lanzamientos comprobado por la usuaria en iPhone con iOS 27.
-- **Última migración:** `20280801080000_v3_17_features`, cerrada con hash. No hay ninguna abierta.
+- **v3.17.0 en PR #295** (bloque V2, comparar vídeos; migración `20280801080000_v3_17_features`). Número propuesto [Suponiendo]. **Sin probar en iPhone:** dos HEVC a 240 fps a la vez (guía en `docs/migracion-v3-16-a-v3-17.md`).
+- **`main` está en v3.16.1** (copias del servidor siempre cifradas; PR #293). Número propuesto [Suponiendo]; lo decide la usuaria.
+- **Servidor:** v3.16.1 desplegada (27/12/2026; `doctor --ops` con 0 errores; `backup-lifeos.sh --dry-run` cifra). La próxima actualización será la primera con el `update.sh` que exige cifrar. Vídeo de lanzamientos comprobado por la usuaria en iPhone con iOS 27.
+- **Última migración:** `20280801080000_v3_17_features`, cerrada con hash (en el PR #295, sin desplegar). No hay ninguna abierta.
 - **Limpieza (27/12/2026):** documentación y código muerto; sin versión asignada.
 
 ## Siguiente bloque
@@ -15,7 +14,6 @@
 - **Vídeo de lanzamientos:** V1 (recortar, guardar y ver) y V2 (comparar dos) hechos. Fuera, sin autorizar: superponer, líneas y ángulos, compartir, detección automática. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)
-- Al desplegar v3.16.1: `backup-lifeos.sh --dry-run` si usas su cron (sin clave ya no copia), `age` instalado y `BACKUP_AGE_RECIPIENT` puesto (si no, el siguiente `update.sh` se para) y `sudo bash scripts/ops/doctor.sh --ops`; cifrar o borrar lo que salga.
 - Resubir los adjuntos del Gem (`docs/gemini-gem.md`).
 - **Abogado:** menores de 14 a 17, menús sin titulación, notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
 - Copias fuera del servidor (`BACKUP_REMOTE`) y clave privada age guardada en dos sitios fuera de él.
