@@ -129,9 +129,37 @@ export async function deleteThrowVideo(userId: string, id: string) {
   await removeSealed(userId, [v.path]);
 }
 
+/** v3.17 V2 · Lo que se puede elegir para comparar: los vídeos de la dueña con lo que se sabe de su intento. */
+export async function comparableVideos(userId: string) {
+  const rows = await prisma.throwVideo.findMany({ where: { userId, readyAt: { not: null }, trashItemId: null }, select: { id: true, sessionId: true, attemptId: true, releaseS: true, captureFps: true, createdAt: true } });
+  const sessions = await prisma.trainingSession.findMany({
+    where: { userId, id: { in: [...new Set(rows.map((v) => v.sessionId))] } },
+    select: { id: true, date: true, technical: { select: { event: true, implementWeightG: true, attempts: { select: { id: true, order: true, markM: true, isFoul: true, kind: true, implementWeightG: true } } } } },
+  });
+  const byId = new Map(sessions.map((s) => [s.id, s]));
+  return rows
+    .flatMap((v) => {
+      const s = byId.get(v.sessionId);
+      if (!s?.technical) return [];
+      const a = s.technical.attempts.find((x) => x.id === v.attemptId);
+      return [{ id: v.id, date: s.date.toISOString().slice(0, 10), event: s.technical.event, order: a?.order ?? null, markM: a?.markM ?? null, isFoul: a?.isFoul ?? false, kind: a ? (a.kind ?? "FULL") : null, weightG: a?.implementWeightG ?? s.technical.implementWeightG, releaseS: v.releaseS, captureFps: v.captureFps, createdAt: v.createdAt.getTime() }];
+    })
+    .sort((x, y) => y.date.localeCompare(x.date) || (x.order ?? 999) - (y.order ?? 999) || y.createdAt - x.createdAt);
+}
+
+/** v3.17 V2 · Instante de la suelta y fps de grabación de un vídeo propio (ajeno = 404). */
+export async function markThrowVideo(userId: string, id: string, mark: { releaseS: number; captureFps: number }) {
+  await prisma.$transaction(async (tx) => {
+    await lock(tx, userId);
+    const v = await own(tx, userId, id);
+    if (mark.releaseS > v.durationMs / 1000 + 1) throw new ApiError(400, "La suelta queda fuera del vídeo");
+    await tx.throwVideo.update({ where: { id }, data: mark });
+  });
+}
+
 /** Exportación: los datos de cada clip; el vídeo se descarga aparte, desde la app (botón «Descargar»). */
 export async function exportThrowVideos(userId: string) {
-  return prisma.throwVideo.findMany({ where: { userId, readyAt: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, sessionId: true, attemptId: true, mime: true, bytes: true, durationMs: true, createdAt: true } });
+  return prisma.throwVideo.findMany({ where: { userId, readyAt: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, sessionId: true, attemptId: true, mime: true, bytes: true, durationMs: true, releaseS: true, captureFps: true, createdAt: true } });
 }
 
 // ---------- Papelera ----------

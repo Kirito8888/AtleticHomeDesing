@@ -214,6 +214,19 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.17
+
+**Comparar dos lanzamientos.** En Entreno, «Comparar vídeos de lanzamientos» (o «Comparar» en un intento con vídeo):
+
+1. Elige el vídeo A y el B. Puedes filtrar por implemento.
+2. La primera vez, en cada uno, muévete hasta el fotograma de la suelta, revisa los fps de grabación y pulsa «Marcar la suelta aquí».
+3. Reproduce o avanza paso a paso. A 0 ms los dos están soltando. Un paso es un fotograma del vídeo con más fps.
+4. «B −» y «B +» corrigen el desfase si marcaste un fotograma antes o después. No se guarda; para arreglarlo de verdad, pulsa «Suelta» y vuelve a marcar.
+
+- **Fps de grabación:** si el vídeo se ve a cámara lenta aquí, pon los fps con los que grabaste (240 o 120). Si se ve a velocidad normal, deja los que propone.
+- La suelta tiene el margen de un fotograma: a 60 fps, unos ±8 ms.
+- «Ampliar» enseña uno a toda la pantalla y puedes alternar entre A y B.
+
 ## Novedades de la v3.16
 
 **Vídeo de tus lanzamientos.** En una sesión de técnica ya hecha, cada intento tiene «Añadir vídeo»:

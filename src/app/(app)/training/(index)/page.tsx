@@ -107,6 +107,9 @@ export default async function TrainingPage() {
 
       <WeekStrip days={week} today={toIsoDay(now)} throws={throwsInfo.weeks.at(-1)?.throws ?? 0} cap={throwsInfo.cap} metric={weekMetric} weeks={throwsInfo.weeks} counted={throwsInfo.counted} />
       <WeekExport monday={toIsoDay(monday)} />
+      <Link href="/training/videos" className="mb-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">
+        Comparar vídeos de lanzamientos
+      </Link>
 
       {upcoming.length ? (
         <Card className="mb-4 gap-3 py-4">
