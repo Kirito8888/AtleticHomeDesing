@@ -134,7 +134,9 @@ await button(p, "Marcar la suelta").click();
 await p.getByRole("slider", { name: "Fotograma" }).fill(String(RELEASE));
 need((await p.getByRole("textbox", { name: "Fps de grabación" }).inputValue()) === String(FPS), "no propone 240 fps");
 await button(p, "Marcar la suelta aquí").click();
+await p.getByRole("slider", { name: "Fotograma" }).fill("5");
 await button(p, "Marcar la horizontal").click();
+need((await frameNow(p)) === RELEASE, "la horizontal debería marcarse en la suelta");
 await place(p, { x: 20, y: 341 });
 await place(p, { x: 620, y: 341 });
 await button(p, "Marcar puntos").click();
@@ -186,6 +188,8 @@ const angle = read(out, "Ángulo de salida", "°");
 const speed = read(out, "Velocidad de salida", " m/s");
 need(Boolean(angle) && Math.abs(angle!.value - ANGLE) <= angle!.margin && angle!.margin < free!.margin, `ángulo con escala: ${out}`);
 need(Boolean(speed) && Math.abs(speed!.value - SPEED) <= speed!.margin, `velocidad: ${out}`);
+const fast = / ([\d,]+) ± ([\d,]+) km\/h/.exec(out.replace(/\s+/g, " "));
+need(Boolean(fast) && Math.abs(Number(fast![1].replace(",", ".")) - SPEED * 3.6) <= Number(fast![2].replace(",", ".")), `km/h: ${out}`);
 need(/Actitud de la jabalina\s+sin número/.test(out) && /punta y la cola/.test(out), "sin punta y cola no debe haber actitud");
 // punta y cola a 45°: ataque = 45 − 35
 await button(p, "Marcar cola y punta").click();

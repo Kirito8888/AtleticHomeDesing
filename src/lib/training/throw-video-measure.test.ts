@@ -168,6 +168,12 @@ describe("falta un dato = se dice cuál, nunca un número", () => {
     for (const k of ["release", "speed", "attitude", "attack"] as const) expect(missing(r, k)).toMatch(/cámara quieta/);
     expect(missing(measureResults({ ...m, fixed: { ...m.fixed!, b: { ...m.fixed!.b, t: m.points[3].t } } }, clock, true), "release")).toMatch(/no cubre/);
   });
+  it("si la horizontal está lejos de la suelta y la cámara se movió, pide repetirla ahí; si no, el punto fijo", () => {
+    const { m, clock } = base();
+    const moved = { a: { ...m.fixed!.a, t: 0.1 }, b: { ...m.fixed!.b, x: m.fixed!.b.x + 40 / W } };
+    expect(missing(measureResults({ ...m, horizon: { ...m.horizon!, t: 0.1 }, fixed: moved }, clock, true), "release")).toMatch(/horizontal y la escala en el fotograma de la suelta/);
+    expect(missing(measureResults({ ...m, fixed: moved }, clock, true), "release")).toMatch(/^repetir el punto fijo/);
+  });
   it("al cambiar la suelta, los puntos anteriores dejan de contar y punta y cola hay que repetirlas", () => {
     const { m, clock } = base();
     const r = measureResults(m, { ...clock, releaseS: m.points[4].t }, true);

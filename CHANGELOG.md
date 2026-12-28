@@ -2,6 +2,14 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.18.1 — Medir en el vídeo: km/h y avisos más claros (28/12/2026)
+
+Parche sin migración, rutas ni variables nuevas; `TERMS_VERSION` sin cambios.
+
+- **Velocidad de salida también en km/h,** con su margen.
+- **La horizontal y la escala se marcan en el fotograma de la suelta.** Marcadas lejos, la cámara tenía que estar quieta durante mucho más tiempo y casi nunca había resultado con el móvil en la mano.
+- **Si el punto fijo se mueve, el aviso dice qué repetir.** Y aclara que la escala no son los metros del lanzamiento.
+
 ## v3.18.0 — Líneas y ángulo de salida en el vídeo (28/12/2026)
 
 **Con migración** (`20280901080000_v3_18_features`, solo añade una columna), sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-17-a-v3-18.md`.

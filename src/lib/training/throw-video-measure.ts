@@ -163,6 +163,11 @@ export function measureResults(m: Measure, clock: Clock | null, isJavelin: boole
   const moved = m.fixed ? len(px(m.fixed.a), px(m.fixed.b)) : null;
   const camera = moved === null || sigma === null ? null : { moved, limit: 3 * Math.SQRT2 * sigma };
   const cameraMoved = camera !== null && camera.moved > camera.limit;
+  // La horizontal o la escala marcadas lejos de la suelta alargan el tramo en el que la cámara tiene que estar quieta
+  const far = clock && [m.horizon, m.scale].some((x) => x && (real(x.t) < -1.5 * clock.frameS || (n > 0 && real(x.t) > ts[n - 1] + clock.frameS / 2)));
+  const still = far
+    ? "repetir la horizontal y la escala en el fotograma de la suelta y, después, el punto fijo: la cámara se movió entre esas marcas"
+    : "repetir el punto fijo en una esquina nítida: se ha movido. Si vuelve a pasar, hace falta un vídeo con la cámara quieta";
   const range = cameraRange(m, clock);
   const covered = m.fixed && range && m.fixed.a.t <= range[0] + EPS && m.fixed.b.t >= range[1] - EPS;
 
@@ -173,7 +178,7 @@ export function measureResults(m: Measure, clock: Clock | null, isJavelin: boole
   if (m.repeat?.of !== "point") missing.push("repetir el primer punto del implemento, para saber tu precisión");
   if (!m.fixed) missing.push("el punto fijo del fondo, para saber si la cámara se movió");
   else if (range && !covered) missing.push("volver a marcar el punto fijo: no cubre todos los fotogramas marcados");
-  if (cameraMoved) missing.push("un vídeo con la cámara quieta: el punto fijo se ha movido");
+  if (cameraMoved) missing.push(still);
 
   // 3) Salida y velocidad
   const dir = base ? Math.sign(base.vx) || 1 : 0;
@@ -209,7 +214,7 @@ export function measureResults(m: Measure, clock: Clock | null, isJavelin: boole
   else if (javelin && Math.abs(real(javelin.t)) > clock.frameS / 2) noAttitude.push("volver a marcar punta y cola: no están en el fotograma de la suelta");
   if (!horizon) noAttitude.push(short(m.horizon, NEED_HORIZON));
   if (sigma === null) noAttitude.push(NEED_REPEAT);
-  if (cameraMoved) noAttitude.push("un vídeo con la cámara quieta: el punto fijo se ha movido");
+  if (cameraMoved) noAttitude.push(still);
   const attitude: Outcome = noAttitude.length ? { missing: noAttitude } : guard(attitudeOf(q), margin(attitudeOf, q, sd, t));
   const attackOf = (v: number[]) => wrap(attitudeOf(v) - releaseOf(v));
   const attack: Outcome = hasValue(attitude) && hasValue(release) ? guard(attackOf(q), margin(attackOf, q, sd, t)) : { missing: [...new Set([...(hasValue(attitude) ? [] : attitude.missing), ...(hasValue(release) ? [] : release.missing)])] };
