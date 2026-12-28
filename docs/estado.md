@@ -3,10 +3,9 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (28/12/2026)
-- **v3.18.0 en PR** (bloque V3, líneas y ángulo de salida en el vídeo; migración `20280901080000_v3_18_features`). Número propuesto [Suponiendo]. **Sin probar en iPhone:** la lupa sobre HEVC a 240 fps (guía en `docs/migracion-v3-17-a-v3-18.md`).
-- **`main` está en v3.17.0** (bloque V2, comparar vídeos; PR #295 fusionado el 28/12/2026). **Sin confirmar que esté desplegada** ni probada en iPhone con dos HEVC a 240 fps.
-- **Servidor:** v3.16.1 desplegada (27/12/2026; `doctor --ops` con 0 errores; `backup-lifeos.sh --dry-run` cifra). La próxima actualización será la primera con el `update.sh` que exige cifrar. Vídeo de lanzamientos comprobado por la usuaria en iPhone con iOS 27.
-- **Última migración:** `20280901080000_v3_18_features`, cerrada con hash (sin desplegar). No hay ninguna abierta.
+- **`main` está en v3.18.0** (bloque V3, líneas y ángulo de salida en el vídeo; PR #296 fusionado el 28/12/2026). Número propuesto [Suponiendo].
+- **Servidor:** v3.18.0 desplegada (28/12/2026; `doctor --all` con 0 errores y la migración aplicada). V1 comprobado por la usuaria en iPhone con iOS 27. **Sin probar en iPhone:** dos HEVC a 240 fps a la vez (V2) y la lupa de «Medir» sobre HEVC a 240 fps (V3, `docs/migracion-v3-17-a-v3-18.md`).
+- **Última migración:** `20280901080000_v3_18_features`, cerrada con hash y desplegada. No hay ninguna abierta.
 - **Limpieza (27/12/2026):** documentación y código muerto; sin versión asignada.
 
 ## Siguiente bloque
