@@ -134,7 +134,7 @@
     "clsx": "^2.1.1",
     "fast-xml-parser": "5.12.1",
     "fflate": "0.8.4",
-    "fit-file-parser": "6.2.10",
+    "fit-file-parser": "7.2.0",
     "lucide-react": "^1.96.0",
     "mammoth": "^1.13.1",
     "mediabunny": "1.66.8",
