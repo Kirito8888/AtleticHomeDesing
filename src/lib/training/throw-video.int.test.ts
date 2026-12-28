@@ -70,7 +70,7 @@ describe.skipIf(!HAS_DB)("vídeos de lanzamientos (BD real)", () => {
     const { readSealed } = await import("@/lib/files/sealed-files");
     expect(Buffer.compare(await readSealed(me, row.path), buf)).toBe(0);
     const second = await add(s.attempts[0].id);
-    expect(await svc.sessionVideos(me, s.id)).toEqual([{ id: second.id, attemptId: s.attempts[0].id, bytes: 2000, durationMs: 4000, available: true }]);
+    expect(await svc.sessionVideos(me, s.id)).toEqual([{ id: second.id, attemptId: s.attempts[0].id, bytes: 2000, durationMs: 4000, available: true, releaseS: null, captureFps: null, measure: null }]);
     expect(await disk()).toBe(1);
     await expect(svc.readThrowVideo(me, id)).rejects.toMatchObject({ status: 404 });
     await svc.deleteThrowVideo(me, second.id);
@@ -234,6 +234,45 @@ describe.skipIf(!HAS_DB)("vídeos de lanzamientos (BD real)", () => {
     expect((await svc.comparableVideos(other)).map((v) => v.id)).not.toContain(id);
     expect((await svc.exportThrowVideos(me)).find((v) => v.id === id)).toMatchObject({ releaseS: 1.5, captureFps: 240 });
     await svc.deleteThrowVideo(me, id);
+  });
+
+  it("v3.18 V3: medidas solo de un vídeo propio y dentro de él; se releen iguales, se exportan, siguen al editar, van a la papelera y se borran con el vídeo", async () => {
+    const one = await import("@/app/api/training/throw-videos/[id]/route");
+    const { emptyMeasure } = await import("./throw-video-measure");
+    const s = await mkSession([61.5]);
+    const v = await add(s.attempts[0].id);
+    const measure = { ...emptyMeasure(1920, 1080), points: [{ t: 1.0041666666666667, x: 0.123456789012, y: 0.5 }], horizon: { t: 1, a: { x: 0.1, y: 0.9 }, b: { x: 0.9, y: 0.91 } }, shapes: [{ kind: "line" as const, t: 0.5, pts: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }] };
+    const patch = async (who: string, role: string, payload: unknown, q = "") => {
+      current = { id: who, role };
+      const req = new NextRequest(new URL(`/api/training/throw-videos/${v.id}${q}`, "http://localhost:3000"), { method: "PATCH", headers: { origin: "http://localhost:3000", "content-type": "application/json" }, body: JSON.stringify(payload) } as never);
+      return (await one.PATCH(req, { params: Promise.resolve({ id: v.id }) } as never)).status;
+    };
+    for (const [who, role] of [[other, "ATHLETE"], [coach, "COACH"]]) for (const q of ["", `?athleteId=${me}`]) for (const body of [{ measure }, { measure: null }]) expect(await patch(who, role, body, q)).toBe(404);
+    expect(await patch(me, "ATHLETE", { measure })).toBe(200);
+    // inválidas: no cambian lo guardado
+    for (const bad of [{ measure: { ...measure, angle: 35 } }, { measure: { ...measure, points: [{ t: 1, x: 2, y: 0 }] } }, { measure: { ...measure, points: [{ t: 90, x: 0, y: 0 }] } }, { measure, releaseS: 1 }, {}]) expect(await patch(me, "ATHLETE", bad)).toBe(400);
+    const read = async () => (await svc.sessionVideos(me, s.id))[0]?.measure;
+    expect(await read()).toEqual(measure);
+    for (const id of [other, coach]) expect(await svc.sessionVideos(id, s.id)).toEqual([]);
+    const { exportAccount } = await import("@/lib/account/service");
+    const exported = async (id: string) => JSON.stringify(await exportAccount(id, { modules: ["training"], sensitive: false } as never));
+    expect(await exported(me)).toContain("0.123456789012");
+    expect(await exported(other)).not.toContain("0.123456789012");
+    // editar la sesión y la papelera no las tocan
+    await training.updateTrainingSession(me, s.id, body([{ id: s.attempts[0].id, markM: 62 }]));
+    const { id: tid } = await trash.trashSession(me, s.id);
+    expect(await patch(me, "ATHLETE", { measure: null })).toBe(404);
+    await trash.restoreTrash(me, tid);
+    expect(await read()).toEqual(measure);
+    // algo guardado con otra forma no rompe la página
+    await prisma.throwVideo.update({ where: { id: v.id }, data: { measure: { v: 99 } } });
+    expect(await read()).toBeNull();
+    expect(await patch(me, "ATHLETE", { measure })).toBe(200);
+    // otro vídeo en el mismo intento empieza sin medidas
+    await add(s.attempts[0].id);
+    expect(await read()).toBeNull();
+    expect(await prisma.throwVideo.count({ where: { id: v.id } })).toBe(0);
+    await trash.trashSession(me, s.id);
   });
 
   it("si falta el fichero (copia restaurada): «no disponible» sin error, y la revisión de integridad no da aviso por él", async () => {

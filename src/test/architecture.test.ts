@@ -163,6 +163,12 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
     expect(bad).toEqual([]);
   });
 
+  it("v3.18 V3: ni el informe semanal, ni los calendarios .ics, ni la IA llegan a las medidas del vídeo por ningún import", () => {
+    const roots = listSources("src").filter((f) => /\/ics\/(\[token\]\/)?route\.ts$|coach\/weekly\/route\.ts$|^src\/lib\/(ai|report)\//.test(f) && !/\.test\.ts$/.test(f));
+    expect(roots.filter((f) => /\/ics\//.test(f)).length).toBeGreaterThanOrEqual(3);
+    expect(forbiddenChains(roots).filter((c) => /throw-video/.test(c.at(-1)!))).toEqual([]);
+  });
+
   it("pilla un import de lib/recovery/session-pain (v3.8 AT6: dolor por sesión cifrado, sin IA)", () => {
     const read = () => 'import { savePain } from "@/lib/recovery/session-pain-service";\nimport { followUpDue } from "@/lib/recovery/session-pain";';
     expect(forbiddenChains(["src/lib/ai/x.ts"], read, () => false).map((c) => c.at(-1)).sort()).toEqual(["src/lib/recovery/session-pain", "src/lib/recovery/session-pain-service"]);

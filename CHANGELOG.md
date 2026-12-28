@@ -2,6 +2,16 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.18.0 — Líneas y ángulo de salida en el vídeo (28/12/2026)
+
+**Con migración** (`20280901080000_v3_18_features`, solo añade una columna), sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-17-a-v3-18.md`.
+
+- **«Medir» en el visor de cada vídeo.** Dibujas líneas y ángulos de tres puntos sobre un fotograma, con lupa, arrastre fino, flechas de 1 px, deshacer y borrar.
+- **Ángulo de salida:** marcas el mismo punto del implemento en 3 o más fotogramas tras la suelta. Se ajusta la trayectoria con todos, por tiempo real y con la gravedad en cuenta.
+- **Velocidad,** solo si marcas una longitud real conocida en el plano del lanzamiento. **Jabalina:** actitud y ángulo de ataque con la punta y la cola en la suelta.
+- **Todo lleva su margen al 95 %,** calculado con tu precisión (repites una marca), los puntos y los fps. Si falta un dato, si la cámara se movió o si el margen pasa de ±10°, se dice y no hay número. La pantalla explica la fórmula y lo que el margen no incluye.
+- **Se guarda solo,** y solo las marcas: los resultados se recalculan. Solo lo ve la dueña, se borra con el vídeo y sale en la exportación.
+
 ## v3.17.0 — Comparar dos vídeos de lanzamientos (27/12/2026)
 
 **Con migración** (`20280801080000_v3_17_features`, solo añade dos columnas), sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-16-a-v3-17.md`.

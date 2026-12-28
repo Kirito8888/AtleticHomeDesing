@@ -214,6 +214,26 @@ Dentro de una asignatura (`/study/modules/…`), sección **Resumen y web de est
 
 Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el ordenador.
 
+## Novedades de la v3.18
+
+**Medir sobre el vídeo.** En un intento con vídeo: «Ver vídeo» → «Medir».
+
+**Dibujar:** «Línea» o «Ángulo» (lado, vértice, lado). Toca para poner la marca, arrastra para afinarla con la lupa y pulsa «Fijar». Cada dibujo se queda en su fotograma. La línea da su inclinación solo si has marcado la horizontal.
+
+**Salida:**
+
+1. **Suelta y fps:** los mismos que en «Comparar».
+2. **Horizontal:** algo horizontal de verdad que salga en el vídeo.
+3. **Implemento:** siempre el mismo punto, en 3 fotogramas o más tras la suelta. El primero se marca dos veces: así se sabe tu precisión.
+4. **Punto fijo del fondo:** en el primer y el último fotograma. Si se mueve, se movió la cámara y no hay resultado.
+5. **Escala (opcional):** una longitud que hayas medido y que esté en el plano del lanzamiento. Sin ella no hay velocidad.
+6. **Punta y cola (jabalina):** dan la actitud y el ángulo de ataque (actitud − salida).
+
+- **Graba de lado y con el móvil quieto.** El margen no incluye una cámara torcida ni un lanzamiento que se va del plano.
+- **Lo que baja el margen es el tiempo que cubren los puntos,** no cuántos son: 3 seguidos a 240 fps no sirven de mucho. La escala también lo baja.
+- El margen es al 95 %: 1 de cada 20 veces el valor real puede quedar fuera.
+- Se guarda solo tras cada marca. Si cambias o borras el vídeo, se borran sus medidas.
+
 ## Novedades de la v3.17
 
 **Comparar dos lanzamientos.** En Entreno, «Comparar vídeos de lanzamientos» (o «Comparar» en un intento con vídeo):

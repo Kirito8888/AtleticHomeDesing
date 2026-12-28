@@ -2601,6 +2601,8 @@ model ThrowVideo {
   releaseS    Float?
   /// v3.17 V2 · fps con los que se grabó (null = sin confirmar); el fichero puede ir a menos (cámara lenta convertida)
   captureFps  Float?
+  /// v3.18 V3 · líneas, ángulos y marcas de la salida en coordenadas 0–1 (`throw-video-measure-schema.ts`); nunca resultados
+  measure     Json?
   /// null = subida a medias (reserva de espacio); se limpia sola
   readyAt     DateTime?
   /// En la papelera con su sesión: no se ve, pero sigue contando en el espacio
