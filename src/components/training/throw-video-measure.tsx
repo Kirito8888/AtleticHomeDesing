@@ -34,6 +34,9 @@ const num = (s: string) => Number(s.trim().replace(",", ".") || NaN);
 const tenth = (v: number) => formatNum(Math.round(v * 10) / 10 || 0, 1);
 const text = (o: Outcome, unit: string) => (hasValue(o) ? `${tenth(o.value)}${unit === "°" ? unit : ""} ± ${tenth(Math.ceil(o.margin * 10 - 1e-9) / 10)}${unit}` : "");
 
+/** La velocidad, en las dos unidades. */
+const kmh = (o: Outcome): Outcome => (hasValue(o) ? { value: o.value * 3.6, margin: o.margin * 3.6 } : o);
+
 /**
  * v3.18 V3 · Dibujar y medir la salida sobre el vídeo del visor (`children`). Se guarda solo tras cada marca; los resultados
  * no se guardan: se recalculan (`throw-video-measure.ts`). Sin «ángulo ideal», colores de aprobado ni consejos.
@@ -114,6 +117,8 @@ export function ThrowVideoMeasure({ id, clip, video, size, frame, seek, painted,
   };
   const range = cameraRange(m, clock);
   const usedPoints = m.points.filter((p) => clock && p.t > clock.releaseS + 5e-4);
+  // En la suelta: así la cámara solo tiene que estar quieta durante la salida
+  const startAtRelease = (next: "horizon" | "scale") => start(next, releaseFrame ?? undefined);
   const startPoints = () => start("point", (usedPoints.length ? frameOfTime(usedPoints[usedPoints.length - 1].t) : releaseFrame!) + step);
 
   function fix() {
@@ -311,8 +316,8 @@ export function ThrowVideoMeasure({ id, clip, video, size, frame, seek, painted,
                         setMarking(true);
                       }}>{clock ? "Cambiar la suelta" : "Marcar la suelta"}</StepButton>
                     </Step>
-                    <Step title="2. Horizontal" done={m.horizon ? "marcada" : null} hint="Algo horizontal de verdad y lejos de la cámara: una línea del campo vista de lado, una valla.">
-                      <StepButton onClick={() => start("horizon")}>{m.horizon ? "Repetir la horizontal" : "Marcar la horizontal"}</StepButton>
+                    <Step title="2. Horizontal" done={m.horizon ? "marcada" : null} hint="Algo horizontal de verdad y lejos de la cámara: una línea del campo vista de lado, una valla. Márcala en el fotograma de la suelta.">
+                      <StepButton onClick={() => startAtRelease("horizon")}>{m.horizon ? "Repetir la horizontal" : "Marcar la horizontal"}</StepButton>
                       {m.horizon ? <StepButton onClick={() => commit({ horizon: null })}>Quitar la horizontal</StepButton> : null}
                     </Step>
                     <Step title="3. El implemento tras la suelta" done={usedPoints.length ? `${usedPoints.length} ${usedPoints.length === 1 ? "punto" : "puntos"} en ${formatNum(Math.round(r.spanMs))} ms${m.repeat?.of === "point" ? "" : ", sin repetir ninguno"}` : null} hint={clock ? `Mínimo ${MIN_POINTS} fotogramas, siempre el mismo punto${javelin ? " (por ejemplo, el encordado)" : ""}. El primero se marca dos veces para medir tu precisión.` : "Antes, marca la suelta."}>
@@ -321,15 +326,15 @@ export function ThrowVideoMeasure({ id, clip, video, size, frame, seek, painted,
                       {m.points.some((p) => p.t === t) ? <StepButton onClick={() => commit({ points: m.points.filter((p) => p.t !== t) })}>Quitar el de este fotograma</StepButton> : null}
                       {r.ignored ? <StepButton onClick={() => commit({ points: usedPoints })}>{`Quitar ${r.ignored} que ${r.ignored === 1 ? "no es posterior" : "no son posteriores"} a la suelta`}</StepButton> : null}
                     </Step>
-                    <Step title="4. Punto fijo del fondo" done={m.fixed ? (r.camera ? `se mueve ${formatNum(r.camera.moved, 1)} px (se admiten ${formatNum(r.camera.limit, 1)})` : "marcado") : null} hint="Comprueba que la cámara no se movió: el mismo punto quieto en el primer y el último fotograma marcados.">
+                    <Step title="4. Punto fijo del fondo" done={m.fixed ? (r.camera ? `se mueve ${formatNum(r.camera.moved, 1)} px (se admiten ${formatNum(r.camera.limit, 1)})` : "marcado") : null} hint="Comprueba que la cámara no se movió: la misma esquina nítida (un poste, una grada; no el brillo de un foco) en el primer y el último fotograma marcados.">
                       <StepButton disabled={usedPoints.length < MIN_POINTS || !range} onClick={() => start("fixed", frameOfTime(range![0]))}>{m.fixed ? "Repetir el punto fijo" : "Marcar el punto fijo"}</StepButton>
                     </Step>
-                    <Step title="5. Escala (solo para la velocidad)" done={m.scale ? `${formatNum(m.scale.lengthM, 2)} m` : null} hint={`Una longitud que hayas medido y que esté en el plano del lanzamiento, a la misma distancia de la cámara que el implemento${javelin ? "; vale la propia jabalina en la suelta" : ""}. Si no la tienes, déjalo.`}>
+                    <Step title="5. Escala (velocidad y menos margen)" done={m.scale ? `${formatNum(m.scale.lengthM, 2)} m` : null} hint={`Una longitud que hayas medido y que esté en el plano del lanzamiento, a la misma distancia de la cámara que el implemento${javelin ? "; vale la propia jabalina en la suelta, con su largo" : ""}. No son los metros del lanzamiento. Si no la tienes, déjalo.`}>
                       <label className="grid w-full gap-1 text-xs">
                         Longitud real (m)
                         <Input inputMode="decimal" value={length} onChange={(e) => setLength(e.target.value)} onBlur={() => m.scale && lengthOk && lengthM !== m.scale.lengthM && commit({ scale: { ...m.scale, lengthM } })} />
                       </label>
-                      <StepButton disabled={!lengthOk} onClick={() => start("scale")}>{m.scale ? "Repetir la escala" : "Marcar la escala"}</StepButton>
+                      <StepButton disabled={!lengthOk} onClick={() => startAtRelease("scale")}>{m.scale ? "Repetir la escala" : "Marcar la escala"}</StepButton>
                       {m.scale ? <StepButton onClick={() => commit({ scale: null })}>Quitar la escala</StepButton> : null}
                     </Step>
                     {javelin ? (
@@ -341,7 +346,7 @@ export function ThrowVideoMeasure({ id, clip, video, size, frame, seek, painted,
                   </ol>
                   <div className="grid gap-2 rounded-md border p-3" data-testid="measure-results">
                     <Result name="Ángulo de salida" o={r.release} unit="°" />
-                    <Result name="Velocidad de salida" o={r.speed} unit=" m/s" like={r.release} />
+                    <Result name="Velocidad de salida" o={r.speed} unit=" m/s" like={r.release} also={text(kmh(r.speed), " km/h")} />
                     {javelin ? <Result name="Actitud de la jabalina" o={r.attitude} unit="°" like={r.release} /> : null}
                     {javelin ? <Result name="Ángulo de ataque" o={r.attack} unit="°" like={r.release} /> : null}
                     <Explain javelin={javelin} sigma={r.sigmaPx} used={r.used} spanMs={r.spanMs} fps={marks.captureFps} known={r.gravity === "known"} limit={r.camera?.limit ?? null} />
@@ -396,7 +401,7 @@ const StepButton = ({ disabled, onClick, children }: { disabled?: boolean; onCli
 );
 
 /** Un número con su margen o lo que falta. Lo que ya se ha dicho en la salida no se repite. */
-function Result({ name, o, unit, like }: { name: string; o: Outcome; unit: string; like?: Outcome }) {
+function Result({ name, o, unit, like, also }: { name: string; o: Outcome; unit: string; like?: Outcome; also?: string }) {
   const said = like && !hasValue(like) ? like.missing : [];
   const own = hasValue(o) ? [] : o.missing.filter((x) => !said.includes(x));
   return (
@@ -405,6 +410,7 @@ function Result({ name, o, unit, like }: { name: string; o: Outcome; unit: strin
         <span>{name}</span>
         {hasValue(o) ? <strong className="text-base tabular-nums">{text(o, unit)}</strong> : <span className="text-muted-foreground">sin número</span>}
       </p>
+      {also ? <p className="text-right text-sm tabular-nums">{also}</p> : null}
       {hasValue(o) ? null : <p className="text-xs text-muted-foreground">Falta: {[...own, ...(own.length < o.missing.length ? ["lo mismo que en el ángulo de salida"] : [])].join("; ")}.</p>}
     </div>
   );

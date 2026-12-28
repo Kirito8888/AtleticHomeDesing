@@ -223,10 +223,10 @@ Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el 
 **Salida:**
 
 1. **Suelta y fps:** los mismos que en «Comparar».
-2. **Horizontal:** algo horizontal de verdad que salga en el vídeo.
+2. **Horizontal:** algo horizontal de verdad que salga en el vídeo, marcado en el fotograma de la suelta.
 3. **Implemento:** siempre el mismo punto, en 3 fotogramas o más tras la suelta. El primero se marca dos veces: así se sabe tu precisión.
 4. **Punto fijo del fondo:** en el primer y el último fotograma. Si se mueve, se movió la cámara y no hay resultado.
-5. **Escala (opcional):** una longitud que hayas medido y que esté en el plano del lanzamiento. Sin ella no hay velocidad.
+5. **Escala (opcional):** una longitud que hayas medido y que esté en el plano del lanzamiento. Vale el largo de tu jabalina; no son los metros del lanzamiento. Sin ella no hay velocidad (sale en m/s y en km/h).
 6. **Punta y cola (jabalina):** dan la actitud y el ángulo de ataque (actitud − salida).
 
 - **Graba de lado y con el móvil quieto.** El margen no incluye una cámara torcida ni un lanzamiento que se va del plano.
