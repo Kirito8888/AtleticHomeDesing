@@ -16,7 +16,7 @@ import { type AuditContext, recordEvent } from "@/lib/security/audit";
  */
 const NAME = /^(month-)?(db|uploads)-(\d{4}-\d{2}-\d{2})_(\d{2})(\d{2})\.(dump|tgz)\.age$/;
 const EVENT = "Copia cifrada del servidor";
-const dir = () => process.env.BACKUP_VIEW_DIR || "/backups";
+export const backupDir = () => process.env.BACKUP_VIEW_DIR || "/backups";
 
 export interface BackupFile {
   name: string;
@@ -44,14 +44,14 @@ export async function listBackups(): Promise<BackupList> {
   const lastDownloadAt = last?.createdAt.toISOString() ?? null;
   let names: string[];
   try {
-    names = await readdir(/* turbopackIgnore: true */ dir());
+    names = await readdir(/* turbopackIgnore: true */ backupDir());
   } catch {
     return { readable: false, files: [], lastDownloadAt };
   }
   const files: BackupFile[] = [];
   for (const n of names) {
     const p = parseBackupName(n);
-    const st = p && (await lstat(path.join(/* turbopackIgnore: true */ dir(), n)).catch(() => null));
+    const st = p && (await lstat(path.join(/* turbopackIgnore: true */ backupDir(), n)).catch(() => null));
     if (p && st?.isFile()) files.push({ ...p, bytes: st.size });
   }
   files.sort((a, b) => b.stamp.localeCompare(a.stamp) || Number(a.monthly) - Number(b.monthly) || a.kind.localeCompare(b.kind));
@@ -61,7 +61,7 @@ export async function listBackups(): Promise<BackupList> {
 /** Abre una copia para enviarla por partes (puede pesar gigas: nunca se carga en memoria). Deja constancia en la actividad. */
 export async function openBackup(adminId: string, name: string, ctx: AuditContext = {}): Promise<{ stream: ReadableStream; bytes: number; name: string }> {
   const p = parseBackupName(name);
-  const file = p && path.join(/* turbopackIgnore: true */ dir(), p.name);
+  const file = p && path.join(/* turbopackIgnore: true */ backupDir(), p.name);
   const st = file ? await lstat(/* turbopackIgnore: true */ file).catch(() => null) : null;
   if (!p || !file || !st?.isFile()) throw new ApiError(404, "Copia no encontrada: puede que ya haya rotado");
   const node = createReadStream(/* turbopackIgnore: true */ file);

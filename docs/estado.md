@@ -2,27 +2,26 @@
 
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
-## Dónde estamos (28/12/2026)
-- **v3.18.1 en PR** (parche de «Medir»: km/h, horizontal y escala en la suelta, avisos). Número propuesto [Suponiendo].
-- **`main` está en v3.18.0** (bloque V3, líneas y ángulo de salida en el vídeo; PR #296 fusionado el 28/12/2026). Número propuesto [Suponiendo].
-- **Servidor:** v3.18.0 desplegada (28/12/2026; `doctor --all` con 0 errores y la migración aplicada). V1 comprobado por la usuaria en iPhone con iOS 27. **Sin probar en iPhone:** dos HEVC a 240 fps a la vez (V2) y la lupa de «Medir» sobre HEVC a 240 fps (V3, `docs/migracion-v3-17-a-v3-18.md`).
-- **Última migración:** `20280901080000_v3_18_features`, cerrada con hash y desplegada. No hay ninguna abierta.
-- **Limpieza (27/12/2026):** documentación y código muerto; sin versión asignada.
+## Dónde estamos (29/12/2026)
+- **v3.19.0 en PR** (copias cifradas a Google Drive). Número propuesto [Suponiendo]. **Sin probar contra el Google real:** la usuaria tiene que crear el cliente OAuth (manual § 8).
+- **`main` está en v3.18.1** (PR #301 fusionado).
+- **Servidor:** v3.18.0 confirmada el 28/12/2026. V1, V2 y V3 comprobados por la usuaria en iPhone. El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone.
+- **Última migración:** `20281001080000_v3_19_features`, cerrada con hash, sin desplegar.
 
 ## Siguiente bloque
 - **Nada comprometido.** Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
-- **Vídeo de lanzamientos:** V1 (recortar, guardar y ver), V2 (comparar dos) y V3 (medir) hechos. **V4, pedido por la usuaria (28/12/2026):** seguimiento semiautomático de la jabalina y de la cámara, con puntos ajustables a mano; antes, prueba con vídeos reales suyos (nunca al repo). Fuera, sin autorizar: superponer, compartir, tendencias. `TechnicalAttempt.videoUrl` sigue sin uso.
+- **Vídeo de lanzamientos:** V1, V2 y V3 hechos. **V4 (seguimiento semiautomático), en prototipo:** con un vídeo real (en mano, nocturno, 25 fps) la cámara se compensa y la cola de la jabalina se sigue 3 fotogramas (cifras en `estado-historico.md`). **Antes de integrarlo:** dos vídeos más de la usuaria, uno de lado a 120–240 fps. Fuera, sin autorizar: superponer, compartir, tendencias. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)
 - Resubir los adjuntos del Gem (`docs/gemini-gem.md`).
 - **Abogado:** menores de 14 a 17, menús sin titulación, notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
-- Copias fuera del servidor (`BACKUP_REMOTE`) y clave privada age guardada en dos sitios fuera de él.
+- Conectar Google Drive en Administración (v3.19) y comprobar que se abre una copia bajada de allí con la clave privada.
 - Prueba con lector de pantalla (hasta entonces `/legal/accesibilidad` no se marca «conforme»).
 - Comprobar que `AUTH_URL` se abre desde fuera de su red antes de repartir enlaces de fichas.
 - Inscribir Atlenza en el Registro de la Propiedad Intelectual.
 
 ## Sin probar en el servidor real
-- `harden-server.sh` (versión actual), `backup-lifeos.sh` con cron, `audit-server.sh`, `check-backups.sh` y la limpieza de `update.sh` (`prune-after-update.sh --dry-run` primero).
+- `harden-server.sh` (versión actual), `audit-server.sh` y la limpieza de `update.sh` (`prune-after-update.sh --dry-run` primero).
 - Respaldo a Gemini con la IA local apagada, DOCX reales de Word, fotos HEIC de móvil y extractos reales de banco.
 
 ## Deuda conocida

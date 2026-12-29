@@ -292,6 +292,9 @@ enum SecurityEventType {
   TELEGRAM_UNLINKED
   STRAVA_LINKED
   STRAVA_UNLINKED
+  // v3.19
+  BACKUP_CLOUD_LINKED
+  BACKUP_CLOUD_UNLINKED
 }
 
 /// Registro de auditoría visible por el usuario (Ajustes → Actividad). Se borra con la cuenta
@@ -2462,6 +2465,19 @@ model BackupRun {
   detail String?
 
   @@index([at])
+}
+
+/// v3.19 · Google Drive al que se suben solas las copias cifradas. Es del servidor, no de una cuenta: una sola fila (`id` fijo).
+model BackupCloudLink {
+  id          String    @id @default("google-drive")
+  tokenSealed String // token de renovación de Google, cifrado
+  account     String? // correo de la cuenta de Drive, para saber a dónde van
+  folderId    String?
+  lastRunAt   DateTime?
+  lastOkAt    DateTime? // última pasada sin fallos
+  lastStamp   String? // fecha («AAAA-MM-DD HH:mm») de la copia más nueva que está en Drive, comprobada
+  lastError   String?
+  createdAt   DateTime  @default(now())
 }
 
 // ---------- v1.6 ----------

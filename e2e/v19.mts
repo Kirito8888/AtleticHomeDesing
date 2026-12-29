@@ -150,6 +150,16 @@ if (copies) {
   await admin.getByTestId("backups-last").scrollIntoViewIfNeeded();
   await shot(admin, "03-copias");
   await go(admin, "/admin");
+  // v3.19 · Google Drive: conectar lleva a Google pidiendo solo `drive.file`; una vuelta falsa no conecta nada
+  const drive = admin.getByTestId("backup-drive");
+  const to = await admin.request.get(B + (await drive.getByRole("link", { name: "Conectar Google Drive" }).getAttribute("href")), { maxRedirects: 0 });
+  const google = new URL(to.headers().location ?? "http://nada");
+  if (google.host !== "accounts.google.com" || google.searchParams.get("scope") !== "https://www.googleapis.com/auth/drive.file" || !google.searchParams.get("state")) errors.push("conectar Google Drive no lleva a la pantalla de permiso de Google");
+  await go(admin, "/api/admin/backups/drive/callback?code=x&state=a.b.c");
+  await admin.getByTestId("backup-drive").getByText(/ha caducado/).waitFor();
+  await admin.getByTestId("backup-drive").scrollIntoViewIfNeeded();
+  await shot(admin, "04-copias-drive");
+  for (const p of ["", "/connect", "/callback"]) if ((await athlete.request.get(`${B}/api/admin/backups/drive${p}`, { maxRedirects: 0 })).status() !== 403) errors.push(`una atleta llega a /api/admin/backups/drive${p}`);
   if (!/Última descarga desde aquí/.test(await admin.getByTestId("backups-last-download").innerText())) errors.push("no dice cuándo se descargó la última");
   for (const p of ["/api/admin/backups", `/api/admin/backups/${names[0]}`]) if ((await athlete.request.get(B + p)).status() !== 403) errors.push(`una atleta llega a ${p}`);
   if ((await admin.request.get(B + "/api/admin/backups/..%2F..%2Fetc%2Fpasswd")).status() !== 404) errors.push("se puede pedir un fichero de fuera de la carpeta");

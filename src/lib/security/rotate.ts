@@ -42,6 +42,7 @@ const tables: Table[] = [
   { name: "control de la mañana", read: (skip) => prisma.morningCheck.findMany({ select: { id: true, data: true }, skip, take: BATCH, orderBy: { id: "asc" } }), write: (id, data) => prisma.morningCheck.update({ where: { id }, data: { data } }) },
   { name: "dolor de sesión", read: (skip) => prisma.sessionPain.findMany({ select: { id: true, data: true }, skip, take: BATCH, orderBy: { id: "asc" } }), write: (id, data) => prisma.sessionPain.update({ where: { id }, data: { data } }) },
   { name: "Strava (tokens)", read: (skip) => prisma.stravaLink.findMany({ select: { userId: true, tokenSealed: true }, skip, take: BATCH, orderBy: { userId: "asc" } }).then((r) => r.map((x) => ({ id: x.userId, data: x.tokenSealed }))), write: (userId, data) => prisma.stravaLink.update({ where: { userId }, data: { tokenSealed: data } }) },
+  { name: "Google Drive (copias)", read: (skip) => prisma.backupCloudLink.findMany({ select: { id: true, tokenSealed: true }, skip, take: BATCH, orderBy: { id: "asc" } }).then((r) => r.map((x) => ({ id: x.id, data: x.tokenSealed }))), write: (id, data) => prisma.backupCloudLink.update({ where: { id }, data: { tokenSealed: data } }) },
 ];
 
 async function rotateTables(list: Table[], keys: [string, string | undefined]) {
