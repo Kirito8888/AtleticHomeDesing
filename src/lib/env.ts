@@ -105,10 +105,6 @@ const schema = z.object({
   STRAVA_CLIENT_ID: z.string().regex(/^\d+$/, "STRAVA_CLIENT_ID es un número").optional(),
   STRAVA_CLIENT_SECRET: z.string().min(10).optional(),
   STRAVA_BASE_URL: z.string().url().default("https://www.strava.com"),
-  // v3.19 · Copias cifradas a Google Drive (opcional). Cliente OAuth propio, tipo «Aplicación web»; redirección: <AUTH_URL>/api/admin/backups/drive/callback
-  // Vacías (como en .env.example) = sin configurar
-  GOOGLE_DRIVE_CLIENT_ID: z.string().optional().transform((v) => v || undefined),
-  GOOGLE_DRIVE_CLIENT_SECRET: z.string().optional().transform((v) => v || undefined),
   UPLOAD_DIR: z.string().default("./uploads"),
 });
 

@@ -2,6 +2,14 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.20.0 — Google Drive se configura desde el panel (29/12/2026)
+
+**Con migración** (`20281101080000_v3_20_features`, solo añade una tabla y un tipo de evento); sin dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-19-a-v3-20.md`.
+
+- **Las claves de Google se escriben en *Administración → Copias de seguridad*,** con los pasos, los enlaces y la dirección de redirección lista para copiar. Ya no hay que tocar `.env.production` ni reiniciar.
+- El secreto se guarda cifrado y no se vuelve a enseñar.
+- **`GOOGLE_DRIVE_CLIENT_ID` y `GOOGLE_DRIVE_CLIENT_SECRET` (v3.19) dejan de usarse:** si las pusiste, escríbelas en el panel y bórralas del fichero.
+
 ## v3.19.0 — Copias cifradas a Google Drive (29/12/2026)
 
 **Con migración** (`20281001080000_v3_19_features`, solo añade una tabla y dos tipos de evento) y dos variables opcionales (`GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`); sin dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-18-a-v3-19.md`.

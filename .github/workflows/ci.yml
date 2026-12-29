@@ -136,7 +136,6 @@ jobs:
           # LIFEOS_FAKE_AI=1: planes con IA simulados (la CI no tiene clave de Gemini)
           # v1.9: AI_LOCAL_BASE_URLS = IA simulada que levanta e2e:v19 (un «modelo local» autorizado)
           export BACKUP_VIEW_DIR=/tmp/atlenza-copias   # v3.14: copias inventadas que crea e2e:v19
-          export GOOGLE_DRIVE_CLIENT_ID=cliente-de-prueba GOOGLE_DRIVE_CLIENT_SECRET=secreto-de-prueba   # v3.19: valores inventados; e2e:v19 no llega a Google
           LIFEOS_FAKE_AI=1 AI_LOCAL_BASE_URLS=http://127.0.0.1:39999/v1 ALLOW_REGISTRATION=true PORT=3000 node .next/standalone/server.js > server-open.log 2>&1 &
           SERVER=$!
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 1; done

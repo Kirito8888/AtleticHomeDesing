@@ -80,15 +80,17 @@ describe.skipIf(!process.env.DATABASE_URL)("copias a Google Drive (BD real, Goog
   const dir = mkdtempSync(path.join(tmpdir(), "drive-"));
   const t = testStamp();
   const U: Record<string, string> = {};
-  const KEYS = ["BACKUP_VIEW_DIR", "GOOGLE_DRIVE_CLIENT_ID", "GOOGLE_DRIVE_CLIENT_SECRET", "AUTH_URL", "AUTH_SECRET", "BACKUP_KEEP_DAYS", "BACKUP_KEEP_MONTHS"] as const;
+  const KEYS = ["BACKUP_VIEW_DIR", "AUTH_URL", "AUTH_SECRET", "BACKUP_KEEP_DAYS", "BACKUP_KEEP_MONTHS"] as const;
   const before = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
   const big = Buffer.alloc(9 * 1024 * 1024, "cifrado");
   const connect = async () => lib.connectDrive(U.admin, "codigo", lib.makeDriveState(U.admin), fetcher);
   const push = (now = NOW) => lib.pushBackups({ fetcher, now });
+  const CLIENT = { clientId: "123-prueba.apps.googleusercontent.com", clientSecret: "secreto-de-prueba" };
+  let hadClient: Awaited<ReturnType<typeof prisma.backupCloudClient.findMany>> = [];
   const names = () => g.files.filter((f) => !f.mimeType).map((f) => f.name).sort();
 
   beforeAll(async () => {
-    Object.assign(process.env, { BACKUP_VIEW_DIR: dir, GOOGLE_DRIVE_CLIENT_ID: "cliente-de-prueba", GOOGLE_DRIVE_CLIENT_SECRET: "secreto-de-prueba", AUTH_URL: "https://atlenza.test", AUTH_SECRET: process.env.AUTH_SECRET || "x".repeat(40) });
+    Object.assign(process.env, { BACKUP_VIEW_DIR: dir, AUTH_URL: "https://atlenza.test", AUTH_SECRET: process.env.AUTH_SECRET || "x".repeat(40) });
     delete process.env.BACKUP_KEEP_DAYS;
     delete process.env.BACKUP_KEEP_MONTHS;
     prisma = (await import("@/lib/prisma")).prisma;
@@ -102,6 +104,7 @@ describe.skipIf(!process.env.DATABASE_URL)("copias a Google Drive (BD real, Goog
     await mk("weak", "ADMIN", false);
     await mk("coach", "COACH", true);
     had = await prisma.backupCloudLink.findMany();
+    hadClient = await prisma.backupCloudClient.findMany();
     writeFileSync(path.join(dir, "db-2026-12-26_0330.dump.age"), "cifrado db 26");
     writeFileSync(path.join(dir, "uploads-2026-12-26_0330.tgz.age"), big);
     writeFileSync(path.join(dir, "db-2026-12-25_0330.dump.age"), "cifrado db 25");
@@ -112,18 +115,23 @@ describe.skipIf(!process.env.DATABASE_URL)("copias a Google Drive (BD real, Goog
     Object.assign(g, { files: [], scope: SCOPE, revoked: false, corrupt: false, short: false, quota: false, puts: 0, revokes: 0 });
     current = { id: U.admin, role: "ADMIN" };
     await prisma.backupCloudLink.deleteMany();
+    await prisma.backupCloudClient.deleteMany();
+    await lib.saveDriveClient(U.admin, CLIENT);
   });
   afterAll(async () => {
     server.close();
     for (const k of KEYS) if (before[k] === undefined) delete process.env[k]; else process.env[k] = before[k];
     rmSync(dir, { recursive: true, force: true });
     await prisma.backupCloudLink.deleteMany();
+    await prisma.backupCloudClient.deleteMany();
+    if (hadClient.length) await prisma.backupCloudClient.createMany({ data: hadClient });
     if (had.length) await prisma.backupCloudLink.createMany({ data: had });
     await prisma.user.deleteMany({ where: { id: { in: Object.values(U) } } });
   });
 
   it("pide solo drive.file, con PKCE, y el state no vale para otra persona ni pasados 10 minutos", async () => {
-    const q = new URL(lib.driveAuthorizeUrl(U.admin)).searchParams;
+    const q = new URL(await lib.driveAuthorizeUrl(U.admin)).searchParams;
+    expect(q.get("client_id")).toBe(CLIENT.clientId);
     expect(q.get("scope")).toBe(SCOPE);
     expect(q.get("redirect_uri")).toBe("https://atlenza.test/api/admin/backups/drive/callback");
     expect([q.get("access_type"), q.get("prompt")]).toEqual(["offline", "consent"]);
@@ -134,6 +142,25 @@ describe.skipIf(!process.env.DATABASE_URL)("copias a Google Drive (BD real, Goog
     expect(lib.checkDriveState(state, U.weak)).toBe(false);
     expect(lib.checkDriveState(state, U.admin, Date.now() + 11 * 60_000)).toBe(false);
     expect(lib.checkDriveState(`${state}x`, U.admin)).toBe(false);
+  });
+
+  it("las claves se guardan desde el panel: secreto cifrado, nunca devuelto, y con Drive conectado no se cambia de cliente", async () => {
+    const r = await import("@/app/api/admin/backups/drive/route");
+    const put = (body: unknown) => r.PUT(new NextRequest("http://localhost:3000/x", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), {} as never);
+    await prisma.backupCloudClient.deleteMany();
+    expect(await lib.driveStatus()).toMatchObject({ configured: false, clientId: null, redirectUri: "https://atlenza.test/api/admin/backups/drive/callback" });
+    await expect(lib.driveAuthorizeUrl(U.admin)).rejects.toMatchObject({ status: 409 });
+    for (const bad of [{ ...CLIENT, clientId: "yo@gmail.com" }, { ...CLIENT, clientSecret: "corto" }, { ...CLIENT, clientSecret: "con espacios dentro" }]) expect((await put(bad)).status).toBe(400);
+    const res = await put({ clientId: ` ${CLIENT.clientId} `, clientSecret: `${CLIENT.clientSecret}\n` });
+    const text = await res.text();
+    expect(res.status).toBe(200);
+    expect(JSON.parse(text)).toMatchObject({ configured: true, clientId: CLIENT.clientId });
+    expect(text).not.toContain(CLIENT.clientSecret);
+    expect((await prisma.backupCloudClient.findFirstOrThrow()).secretSealed).not.toContain(CLIENT.clientSecret);
+    await connect();
+    expect((await put({ ...CLIENT, clientId: "456-otro.apps.googleusercontent.com" })).status).toBe(409);
+    expect((await put({ ...CLIENT, clientSecret: "secreto-renovado" })).status).toBe(200); // mismo cliente, secreto nuevo
+    expect((await lib.driveStatus()).connected).toBe(true);
   });
 
   it("guarda el token cifrado y no lo enseña; sin el permiso marcado no conecta", async () => {
@@ -219,14 +246,14 @@ describe.skipIf(!process.env.DATABASE_URL)("copias a Google Drive (BD real, Goog
     expect(await prisma.securityEvent.count({ where: { userId: U.admin, type: "BACKUP_CLOUD_UNLINKED" } })).toBe(1);
   });
 
-  it("sin rol o sin segundo factor → 403 en las cinco entradas", async () => {
+  it("sin rol o sin segundo factor → 403 en las seis entradas", async () => {
     const r = await import("@/app/api/admin/backups/drive/route");
     const c = await import("@/app/api/admin/backups/drive/connect/route");
     const b = await import("@/app/api/admin/backups/drive/callback/route");
     const req = () => new NextRequest("http://localhost:3000/x");
     for (const [k, role] of [["coach", "COACH"], ["weak", "ADMIN"]] as const) {
       current = { id: U[k], role };
-      for (const h of [r.GET, r.POST, r.DELETE, c.GET, b.GET]) expect((await h(req(), {} as never)).status).toBe(403);
+      for (const h of [r.GET, r.POST, r.PUT, r.DELETE, c.GET, b.GET]) expect((await h(req(), {} as never)).status).toBe(403);
     }
     current = { id: U.admin, role: "ADMIN" };
     expect((await b.GET(req(), {} as never)).headers.get("location")).toContain("/admin?drive=expired");

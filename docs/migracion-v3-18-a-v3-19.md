@@ -16,7 +16,7 @@ bash scripts/ops/doctor.sh --all
 
 ## 2. Conectar Google Drive
 
-Sigue los seis pasos de `manual_docker_debian.md` § 8, «A Google Drive, solas». El que más se olvida es **publicar la aplicación**: «En pruebas», Google caduca el permiso a los 7 días.
+Desde la v3.20 se hace entero en *Administración → Copias de seguridad*, sin tocar `.env.production`. Lo que más se olvida es **publicar la aplicación** en Google: «En pruebas», el permiso caduca a los 7 días.
 
 ## 3. Comprobarlo
 

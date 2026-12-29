@@ -836,23 +836,7 @@ Si una copia falla, el log dice `[backup] FALLO` y el motivo. Sube `./backups/` 
 
 **Desde la app (v3.14):** *Administración → Copias de seguridad* deja descargar los dos ficheros de cada fecha para subirlos tú a tu nube. Guarda aparte, y nunca junto a las copias, tu clave privada de age y `.env.production`: sin sus claves los datos de salud cifrados no se recuperan. Si se te olvida hacerlo a mano, usa `BACKUP_REMOTE`, que es automático.
 
-**A Google Drive, solas (v3.19).** Sube cada hora las copias nuevas, ya cifradas. Necesita el servicio `backup` en marcha y un cliente OAuth tuyo (gratis):
-
-1. En <https://console.cloud.google.com> crea un proyecto y activa **Google Drive API** (*APIs y servicios → Biblioteca*).
-2. En la **pantalla de consentimiento de OAuth**, elige usuarios «Externos», rellena el nombre y tu correo, y añade solo el permiso `.../auth/drive.file`.
-3. **Publica la aplicación («En producción»).** Si la dejas «En pruebas», Google caduca el permiso a los 7 días y las copias dejan de salir. Con ese único permiso, que Google no considera sensible, no hace falta verificarla.
-4. En **Credenciales → Crear → ID de cliente de OAuth → Aplicación web**, pon como URI de redirección autorizada `https://TU_DOMINIO/api/admin/backups/drive/callback` (la misma dirección que `AUTH_URL`).
-5. Añade a `.env.production` el identificador y el secreto, y vuelve a crear la web:
-
-   ```bash
-   nano .env.production   # GOOGLE_DRIVE_CLIENT_ID=… y GOOGLE_DRIVE_CLIENT_SECRET=…
-   ```
-
-   ```bash
-   docker compose --env-file .env.production up -d web
-   ```
-
-6. En *Administración → Copias de seguridad*, pulsa **Conectar Google Drive** y deja marcada la casilla del permiso. La primera subida empieza sola.
+**A Google Drive, solas (v3.19; desde el panel, v3.20).** Sube cada hora las copias nuevas, ya cifradas. Necesita el servicio `backup` en marcha. Se configura entero en *Administración → Copias de seguridad*: ahí están los pasos de Google, la dirección que hay que copiar y el formulario para las claves. Después, **Conectar Google Drive** y deja marcada la casilla del permiso. **Publica la aplicación en Google:** «En pruebas», el permiso caduca a los 7 días.
 
 Se conserva lo mismo que en el servidor (`BACKUP_KEEP_DAYS` y `BACKUP_KEEP_MONTHS`). **No guardes en ese Drive la clave privada de age ni `.env.production`:** quien entrara tendría las copias y la llave. Quien controle el servidor podría borrar también las de Drive: de vez en cuando, descarga una a otro sitio.
 

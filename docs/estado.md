@@ -3,10 +3,10 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (29/12/2026)
-- **v3.19.0 en PR** (copias cifradas a Google Drive). Número propuesto [Suponiendo]. **Sin probar contra el Google real:** la usuaria tiene que crear el cliente OAuth (manual § 8).
-- **`main` está en v3.18.1** (PR #301 fusionado).
+- **v3.20.0 en PR** (las claves de Google Drive se escriben en el panel). Número propuesto [Suponiendo]. **Drive, sin probar contra el Google real.**
+- **`main` está en v3.19.0** (PR #302 fusionado).
 - **Servidor:** v3.18.0 confirmada el 28/12/2026. V1, V2 y V3 comprobados por la usuaria en iPhone. El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone.
-- **Última migración:** `20281001080000_v3_19_features`, cerrada con hash, sin desplegar.
+- **Última migración:** `20281101080000_v3_20_features`, cerrada con hash. Ni esta ni la de v3.19 constan desplegadas.
 
 ## Siguiente bloque
 - **Nada comprometido.** Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.

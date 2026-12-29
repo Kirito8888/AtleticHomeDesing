@@ -151,7 +151,18 @@ if (copies) {
   await shot(admin, "03-copias");
   await go(admin, "/admin");
   // v3.19 · Google Drive: conectar lleva a Google pidiendo solo `drive.file`; una vuelta falsa no conecta nada
+  // v3.20 · las claves se escriben en el panel; la dirección para Google sale ya hecha y el secreto no vuelve
   const drive = admin.getByTestId("backup-drive");
+  if (await drive.getByTestId("backup-drive-setup").count()) {
+    if (!/\/api\/admin\/backups\/drive\/callback$/.test(await drive.getByTestId("drive-redirect").innerText())) errors.push("no enseña la dirección de redirección para Google");
+    await checkA11y(admin, "/admin configurar Drive");
+    await shot(admin, "04-drive-configurar");
+    await drive.getByLabel("ID de cliente").fill("123-prueba.apps.googleusercontent.com");
+    await drive.getByLabel("Secreto del cliente").fill("secreto-de-prueba");
+    await drive.getByRole("button", { name: "Guardar claves de Google" }).click();
+  }
+  await drive.getByRole("link", { name: "Conectar Google Drive" }).waitFor();
+  if ((await admin.content()).includes("secreto-de-prueba")) errors.push("el secreto de Google vuelve a la página");
   const to = await admin.request.get(B + (await drive.getByRole("link", { name: "Conectar Google Drive" }).getAttribute("href")), { maxRedirects: 0 });
   const google = new URL(to.headers().location ?? "http://nada");
   if (google.host !== "accounts.google.com" || google.searchParams.get("scope") !== "https://www.googleapis.com/auth/drive.file" || !google.searchParams.get("state")) errors.push("conectar Google Drive no lleva a la pantalla de permiso de Google");
