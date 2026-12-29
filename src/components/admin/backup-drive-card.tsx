@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { BackupDriveSetup } from "@/components/admin/backup-drive-setup";
 import { Button } from "@/components/ui/button";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import type { DriveStatus } from "@/lib/admin/backup-drive";
@@ -16,7 +17,7 @@ const BACK: Record<string, string> = {
   denied: "No has dado permiso en Google: no se ha conectado nada.",
   expired: "El enlace de conexión ha caducado. Vuelve a pulsar «Conectar Google Drive».",
   scope: "Falta el permiso de guardar ficheros: en la pantalla de Google, deja marcada la casilla de Drive.",
-  failed: "Google no ha aceptado la conexión. Revisa el identificador, el secreto y que la API de Google Drive esté activada.",
+  failed: "Google no ha aceptado la conexión. Revisa el ID de cliente, el secreto y que la API de Google Drive esté activada.",
 };
 
 /** v3.19 · Copias cifradas a Google Drive, solas. `back`: con qué ha vuelto la pantalla de permiso de Google. */
@@ -79,10 +80,18 @@ export function BackupDriveCard({ s, back }: { s: DriveStatus; back?: string }) 
         </Button>
       ) : null}
       {s.configured ? null : (
-        <p data-testid="backup-drive-setup">
-          Falta configurarlo en el servidor: <code className="break-all">GOOGLE_DRIVE_CLIENT_ID</code> y <code className="break-all">GOOGLE_DRIVE_CLIENT_SECRET</code> (manual § 8).
-        </p>
+        <div data-testid="backup-drive-setup">
+          <BackupDriveSetup clientId={null} redirectUri={s.redirectUri} />
+        </div>
       )}
+      {s.configured ? (
+        <details className="rounded-md border px-3">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">Cambiar las claves de Google</summary>
+          <div className="pb-3">
+            <BackupDriveSetup clientId={s.clientId} redirectUri={s.redirectUri} />
+          </div>
+        </details>
+      ) : null}
       <p className="text-xs text-muted-foreground">
         Se revisa cada hora. Van cifradas: Google no puede leerlas. La app solo ve en tu Drive lo que ella sube, y borra lo caducado con los mismos plazos que el servidor. Los vídeos de lanzamientos no se copian.
       </p>

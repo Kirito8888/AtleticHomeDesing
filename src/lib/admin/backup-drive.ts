@@ -5,6 +5,8 @@ import { createReadStream } from "node:fs";
 import { open } from "node:fs/promises";
 import path from "node:path";
 
+import { z } from "zod";
+
 import { type BackupFile, backupDir, listBackups, parseBackupName } from "@/lib/admin/backup-files";
 import { ApiError } from "@/lib/api";
 import { publicUrl } from "@/lib/auth/access";
@@ -37,7 +39,28 @@ export const DRIVE_MAX_AGE_H = 48;
 export const DRIVE_LOCK = "scheduler:backup-drive";
 const CALLBACK = "/api/admin/backups/drive/callback";
 
-export const driveConfigured = () => Boolean(env().GOOGLE_DRIVE_CLIENT_ID && env().GOOGLE_DRIVE_CLIENT_SECRET);
+/** Lo que da Google Cloud al crear el cliente OAuth. Se escribe en el panel (v3.20): nada en `.env.production`. */
+export const driveClientSchema = z
+  .object({
+    clientId: z.string().trim().regex(/^[\w.-]{5,200}\.apps\.googleusercontent\.com$/, "El ID de cliente acaba en .apps.googleusercontent.com"),
+    clientSecret: z.string().trim().regex(/^[\w-]{10,200}$/, "El secreto no tiene el formato de Google: cópialo entero, sin espacios"),
+  })
+  .strict();
+
+export async function saveDriveClient(adminId: string, input: z.infer<typeof driveClientSchema>, ctx: AuditContext = {}) {
+  const [old, linked] = await Promise.all([prisma.backupCloudClient.findUnique({ where: { id: ID } }), prisma.backupCloudLink.count({ where: { id: ID } })]);
+  // El permiso ya dado pertenece al cliente con el que se dio: con otro, las subidas fallarían
+  if (linked && old && old.clientId !== input.clientId) throw new ApiError(409, "Desconecta Google Drive antes de cambiar el ID de cliente");
+  const data = { clientId: input.clientId, secretSealed: sealJson({ secret: input.clientSecret }) };
+  await prisma.backupCloudClient.upsert({ where: { id: ID }, create: { id: ID, ...data }, update: data });
+  await recordEvent(adminId, "BACKUP_CLOUD_CONFIGURED", ctx, "Google Drive");
+}
+
+async function driveClient() {
+  const c = await prisma.backupCloudClient.findUnique({ where: { id: ID } });
+  if (!c) throw new ApiError(409, "Falta configurar Google Drive: pon el ID de cliente y el secreto en Administración → Copias de seguridad");
+  return { id: c.clientId, secret: openJson<{ secret: string }>(c.secretSealed).secret };
+}
 
 function hmac(text: string) {
   const s = env().AUTH_SECRET;
@@ -58,12 +81,12 @@ export function checkDriveState(state: string, userId: string, now = Date.now())
 }
 const verifier = (state: string) => hmac(`drive-pkce:${state}`);
 
-export function driveAuthorizeUrl(userId: string) {
-  if (!driveConfigured()) throw new ApiError(503, "Google Drive no está configurado en este servidor (GOOGLE_DRIVE_CLIENT_ID y GOOGLE_DRIVE_CLIENT_SECRET)");
+export async function driveAuthorizeUrl(userId: string) {
+  const client = await driveClient();
   if (!env().AUTH_URL) throw new ApiError(503, "Falta AUTH_URL (la dirección pública https de Atlenza): Google la necesita para volver aquí");
   const state = makeDriveState(userId);
   const q = new URLSearchParams({
-    client_id: env().GOOGLE_DRIVE_CLIENT_ID!,
+    client_id: client.id,
     redirect_uri: publicUrl(CALLBACK),
     response_type: "code",
     scope: SCOPE,
@@ -94,7 +117,7 @@ async function explain(r: Response): Promise<ApiError> {
   if (r.status === 401 || reason === "invalid_grant") return new ApiError(502, RECONNECT, { code: "drive_auth" });
   if (reason === "storageQuotaExceeded") return new ApiError(502, "No queda espacio en ese Google Drive");
   if (reason === "accessNotConfigured") return new ApiError(502, "La API de Google Drive no está activada en tu proyecto de Google Cloud");
-  if (reason === "invalid_client" || reason === "unauthorized_client") return new ApiError(502, "Google no reconoce el cliente: revisa GOOGLE_DRIVE_CLIENT_ID y GOOGLE_DRIVE_CLIENT_SECRET");
+  if (reason === "invalid_client" || reason === "unauthorized_client") return new ApiError(502, "Google no reconoce el cliente: revisa el ID de cliente y el secreto");
   return new ApiError(502, `Google Drive respondió ${r.status}${/^\w{1,40}$/.test(reason) ? ` (${reason})` : ""}`);
 }
 
@@ -105,8 +128,10 @@ async function json<T>(fetcher: Fetcher, url: string, init: RequestInit = {}): P
 }
 
 type TokenResponse = { access_token: string; refresh_token?: string; scope?: string };
-const tokenRequest = (fetcher: Fetcher, body: Record<string, string>) =>
-  json<TokenResponse>(fetcher, `${OAUTH}/token`, { method: "POST", body: new URLSearchParams({ client_id: env().GOOGLE_DRIVE_CLIENT_ID!, client_secret: env().GOOGLE_DRIVE_CLIENT_SECRET!, ...body }) });
+async function tokenRequest(fetcher: Fetcher, body: Record<string, string>) {
+  const c = await driveClient();
+  return json<TokenResponse>(fetcher, `${OAUTH}/token`, { method: "POST", body: new URLSearchParams({ client_id: c.id, client_secret: c.secret, ...body }) });
+}
 
 /** Vuelta de Google: cambia el código por el token de renovación y lo guarda cifrado. */
 export async function connectDrive(adminId: string, code: string, state: string, fetcher: Fetcher = fetch, ctx: AuditContext = {}) {
@@ -260,7 +285,7 @@ export async function pushBackups(opts: { fetcher?: Fetcher; now?: Date } = {}):
 
 /** Tarea del planificador (cada hora): sin conexión no hace nada; un fallo queda en la tarjeta y se reintenta en la siguiente. */
 export async function runDriveJob(fetcher: Fetcher = fetch): Promise<number> {
-  if (!driveConfigured() || !(await prisma.backupCloudLink.count({ where: { id: ID } }))) return 0;
+  if (!(await prisma.backupCloudLink.count({ where: { id: ID } }))) return 0;
   return pushBackups({ fetcher }).then(
     (r) => r.uploaded,
     (err) => {
@@ -286,6 +311,10 @@ export async function driveAlert(now = new Date()): Promise<string | null> {
 
 export interface DriveStatus {
   configured: boolean;
+  /** El secreto no sale nunca; el ID sí (no es secreto). */
+  clientId: string | null;
+  /** La dirección exacta que hay que dar a Google; null si falta AUTH_URL. */
+  redirectUri: string | null;
   connected: boolean;
   account: string | null;
   lastRunAt: string | null;
@@ -294,6 +323,6 @@ export interface DriveStatus {
   lastError: string | null;
 }
 export async function driveStatus(): Promise<DriveStatus> {
-  const l = await prisma.backupCloudLink.findUnique({ where: { id: ID }, omit: { tokenSealed: true } });
-  return { configured: driveConfigured(), connected: Boolean(l), account: l?.account ?? null, lastRunAt: l?.lastRunAt?.toISOString() ?? null, lastOkAt: l?.lastOkAt?.toISOString() ?? null, lastStamp: l?.lastStamp ?? null, lastError: l?.lastError ?? null };
+  const [l, c] = await Promise.all([prisma.backupCloudLink.findUnique({ where: { id: ID }, omit: { tokenSealed: true } }), prisma.backupCloudClient.findUnique({ where: { id: ID }, select: { clientId: true } })]);
+  return { configured: Boolean(c), clientId: c?.clientId ?? null, redirectUri: env().AUTH_URL ? publicUrl(CALLBACK) : null, connected: Boolean(l), account: l?.account ?? null, lastRunAt: l?.lastRunAt?.toISOString() ?? null, lastOkAt: l?.lastOkAt?.toISOString() ?? null, lastStamp: l?.lastStamp ?? null, lastError: l?.lastError ?? null };
 }
