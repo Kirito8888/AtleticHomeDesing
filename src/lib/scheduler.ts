@@ -21,6 +21,7 @@ import { periodStarts } from "@/lib/health/cycle";
 import { getCycle } from "@/lib/health/cycle-service";
 import { runSafetyJob } from "@/lib/health/safety-service";
 import { flushMetrics, pruneMetrics } from "@/lib/admin/metrics";
+import { runDriveJob } from "@/lib/admin/backup-drive";
 import { runWatchJob } from "@/lib/admin/watch";
 import { withJobLock } from "@/lib/job-lock";
 import { purgeOrphanThrowVideos } from "@/lib/training/throw-video-service";
@@ -352,6 +353,9 @@ async function tick() {
     // v1.10 · Catálogo de alimentos (OFF): unas 50 páginas por hora como mucho, al final de la pasada
     const sync = await job("catalog-sync", () => runCatalogSyncJob());
     if (sync?.pages) log.info("catálogo de alimentos sincronizado", { job: "catalog-sync", count: sync.products });
+    // v3.19 · Copias nuevas a Google Drive, lo último: una subida grande no retrasa lo demás (mismo cerrojo que «Subir ahora»)
+    const drive = await job("backup-drive", () => runDriveJob());
+    if (drive) log.info("copias subidas a Google Drive", { job: "backup-drive", count: drive });
   } catch (err) {
     log.error("pasada del planificador", { job: "tick", err });
   }

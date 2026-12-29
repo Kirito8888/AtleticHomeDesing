@@ -1,12 +1,14 @@
 import Link from "next/link";
 
 import { InviteForm, PendingInvitations, UserList } from "@/components/admin/admin-panel";
+import { BackupDriveCard } from "@/components/admin/backup-drive-card";
 import { BackupsCard } from "@/components/admin/backups-card";
 import { MetricsCard } from "@/components/admin/metrics-card";
 import { CatalogCard } from "@/components/admin/catalog-card";
 import { ReferenceCard } from "@/components/admin/reference-card";
 import { catalogStatus } from "@/lib/nutrition/catalog-sync";
 import { referenceOverview } from "@/lib/nutrition/reference/names";
+import { driveStatus } from "@/lib/admin/backup-drive";
 import { listBackups } from "@/lib/admin/backup-files";
 import { metricsSummary } from "@/lib/admin/metrics";
 import { serverStatus } from "@/lib/admin/status";
@@ -21,7 +23,7 @@ import { pageUser } from "@/lib/auth/page";
 export const metadata = { title: "Administración · Atlenza" };
 
 /** v1.9 · Panel de administración: quién puede usar Atlenza (invitaciones, suspender, contraseña nueva). */
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const user = await pageUser();
   if (user.role !== "ADMIN") {
     return <PageHeader title="Administración" description="Solo para la administración de esta instalación." />;
@@ -40,7 +42,8 @@ export default async function AdminPage() {
       </>
     );
   }
-  const [users, invitations, problems, status, catalog, reference, backups] = await Promise.all([listUsersForAdmin(), listInvitations(), checkHealth(), serverStatus(), catalogStatus(), referenceOverview(), listBackups()]);
+  const [users, invitations, problems, status, catalog, reference, backups, drive] = await Promise.all([listUsersForAdmin(), listInvitations(), checkHealth(), serverStatus(), catalogStatus(), referenceOverview(), listBackups(), driveStatus()]);
+  const { drive: driveBack } = await searchParams;
   const mem = process.memoryUsage();
   const now = new Date();
   return (
@@ -92,6 +95,7 @@ export default async function AdminPage() {
           </CardHeader>
           <CardContent className="px-4">
             <BackupsCard list={backups} />
+            <BackupDriveCard s={drive} back={typeof driveBack === "string" ? driveBack : undefined} />
           </CardContent>
         </Card>
         <Card className="gap-3 py-4 lg:col-span-2">

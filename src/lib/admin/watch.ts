@@ -2,6 +2,7 @@ import "server-only";
 
 import { statfs } from "node:fs/promises";
 
+import { driveAlert } from "@/lib/admin/backup-drive";
 import { metricsSummary } from "@/lib/admin/metrics";
 import { backupAlert } from "@/lib/admin/ops";
 import { sendAdminTelegram } from "@/lib/admin/telegram";
@@ -35,6 +36,8 @@ export async function checkHealth(now = new Date()): Promise<Problem[]> {
   if (Number(failedMig[0]?.n ?? 0) > 0) problems.push({ key: "migration", text: "Hay una migración de la base de datos sin terminar." });
   const backup = await backupAlert(now).catch(() => null);
   if (backup) problems.push({ key: "backup", text: backup });
+  const drive = await driveAlert(now).catch(() => null);
+  if (drive) problems.push({ key: "backup-drive", text: drive });
   const failedJobs = await prisma.$queryRaw<Array<{ n: bigint }>>`select count(*) as n from pgboss.job where state = 'failed' and completed_on > now() - interval '1 hour'`.catch(() => []);
   const fj = Number(failedJobs[0]?.n ?? 0);
   if (fj >= FAILED_JOBS) problems.push({ key: "queue", text: `${fj} trabajos fallidos en la cola en la última hora (apuntes).` });

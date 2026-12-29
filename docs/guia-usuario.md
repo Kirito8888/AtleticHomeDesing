@@ -270,7 +270,7 @@ Tu progreso del juego se guarda en tu cuenta: lo ves igual desde el móvil y el 
 
 ## Novedades de la v3.14
 
-**Si administras el servidor:** en *Administración → Copias de seguridad* puedes descargar las copias cifradas. Baja siempre los dos ficheros de la misma fecha y súbelos a tu nube. Guarda en otro sitio tu clave privada de age y el fichero `.env.production`: sin ellos la copia no sirve para recuperarlo todo.
+**Si administras el servidor:** en *Administración → Copias de seguridad* puedes descargar las copias cifradas. Baja siempre los dos ficheros de la misma fecha y súbelos a tu nube. Guarda en otro sitio tu clave privada de age y el fichero `.env.production`: sin ellos la copia no sirve para recuperarlo todo. Desde la v3.19 puedes conectar ahí **Google Drive** para que se suban solas, cifradas.
 
 ## Novedades de la v3.13
 

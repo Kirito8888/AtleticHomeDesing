@@ -2,6 +2,17 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.19.0 — Copias cifradas a Google Drive (29/12/2026)
+
+**Con migración** (`20281001080000_v3_19_features`, solo añade una tabla y dos tipos de evento) y dos variables opcionales (`GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`); sin dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-18-a-v3-19.md`.
+
+- **Conectar Google Drive** en *Administración → Copias de seguridad*. Cada hora se sube lo que falte, tal como está: cifrado con age. Google no puede leerlo.
+- **Comprobado:** cada fichero se compara con el del servidor (MD5) y se descarta si llegó dañado. La tarjeta dice qué copia es la más nueva que hay en Drive.
+- **Permiso mínimo:** la app solo ve lo que ella sube, no el resto de tu Drive. El token se guarda cifrado.
+- **Limpieza con los plazos del servidor.** Si dejan de llegar copias nuevas, no borra nada; y las tres últimas se quedan siempre.
+- **Aviso por Telegram** (si está configurado) cuando lo que hay en Drive pasa de 48 horas.
+- Los vídeos de lanzamientos siguen fuera de las copias.
+
 ## v3.18.1 — Medir en el vídeo: km/h y avisos más claros (28/12/2026)
 
 Parche sin migración, rutas ni variables nuevas; `TERMS_VERSION` sin cambios.
