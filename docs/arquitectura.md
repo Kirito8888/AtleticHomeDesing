@@ -142,6 +142,7 @@ flowchart LR
   - **26/12/2026 (v3.13.1):** `parse5` 8.1.1 (solo lock, con `entities` 9.0.0; desarrollo, aprobado por la usuaria): `npm audit` a 0 también en desarrollo.
   - **27/12/2026 (v3.15.1):** menores de Dependabot #280 (Next 16.5.3, `fflate` 0.8.4…) y `@simplewebauthn/{server,browser}` 14.2.0 (#265); 0 avisos. Imagen: parches del día en las tres propias y Trivy sobre todas.
   - **27/12/2026 (v3.16.0):** alta de `mediabunny` 1.66.8 (MPL-2.0, versión fija, aprobada por la usuaria) para cortar vídeo en el navegador sin recodificar. Descartadas: `ffmpeg.wasm` (GPL, 125 MB) y `mp4box` (habría que montar el corte a mano). Si se modifica su código, hay que publicar esos cambios.
+  - **31/12/2026 (v3.21.0):** dos avisos nuevos en `ws` 8.23.1 (altas de producción, DoS; GHSA-rx28-c24h-x234 y GHSA-w7p6-25gg-jppr) rompían la CI: `ws` 8.23.4 (solo lock; lo trae `@google/genai`); producción vuelve a 0. Desarrollo: 1 alta y 1 moderada, entre ellas `minimatch` bajo `typescript-estree` (GHSA-p9q2-3w37-w9wr), sin tocar: no llegan a producción ni a la imagen.
 
 ## Migraciones (convención, AT14)
 

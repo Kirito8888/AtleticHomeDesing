@@ -13,6 +13,7 @@ Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el 
 - **Series de la semana por grupo muscular** frente a la pauta que elijas, en el registro y en Rendimiento.
 - **Ejercicios propios** con grupo muscular y tipo de carga.
 - Todo funciona sin cobertura con el registro ya abierto.
+- **Seguridad:** `ws` 8.23.4 (dependencia indirecta), por dos avisos de denegación de servicio.
 
 ## v3.20.0 — Google Drive se configura desde el panel (29/12/2026)
 
