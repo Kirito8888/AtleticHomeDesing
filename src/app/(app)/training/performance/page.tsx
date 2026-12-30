@@ -5,6 +5,8 @@ import { Stat } from "@/components/stat";
 import { StatusLabel, tsbStatus } from "@/components/status";
 import { explainAcwr, explainAtl, explainCtl, explainE1rmChange, explainPmc, explainRamp, explainTsb } from "@/lib/training/explain";
 import { AttemptsScatter, E1rmChart, MarksChart, PmcCharts } from "@/components/charts/lazy";
+import { WeeklySetsCard } from "@/components/training/weekly-sets";
+import { weeklySetTallies } from "@/lib/training/weekly-sets-service";
 import { SeasonGoals } from "@/components/training/season-goals";
 import type { PmcPoint } from "@/components/training/pmc-charts";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,7 +37,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/trai
   const user = await pageUser();
   const { days: raw, ex, imp } = await searchParams;
   const days = RANGES.find((r) => String(r) === raw) ?? 90;
-  const [perf, rows, bests, prefs, profile] = await Promise.all([
+  const [perf, rows, bests, prefs, profile, weeks] = await Promise.all([
     getPerformanceSeries(user.id, days),
     strengthRows(user.id, addDays(today(), -days)),
     implementBestsFor(user.id),
@@ -44,6 +46,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/trai
       where: { userId: user.id },
       select: { primaryDiscipline: true, primaryEvent: true },
     }),
+    weeklySetTallies(user.id),
   ]);
   const fullOrder = performanceSectionOrder(familyOf(profile?.primaryDiscipline, profile?.primaryEvent));
   const order = fullOrder.filter((k): k is Exclude<PerformanceSection, "load"> => k !== "load");
@@ -165,6 +168,10 @@ export default async function PerformancePage({ searchParams }: PageProps<"/trai
         ) : (
           <p className="text-sm text-muted-foreground">Sin series de fuerza en este periodo.</p>
         )}
+        <h3 id="series-semana" className="mt-2 scroll-mt-4 text-base font-semibold">
+          Series de la semana por grupo muscular
+        </h3>
+        <WeeklySetsCard weeks={weeks} goal={prefs.weeklySets} />
       </section>
     ),
   };

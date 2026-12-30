@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { throwCountConfigSchema } from "@/lib/training/throw-count";
+import { MUSCLES } from "@/lib/training/weekly-sets";
 
 import { DEFAULT_FLOORS } from "@/lib/nutrition/macro-plan-shared";
 import { compMealSchema, DEFAULT_COMP_MEALS } from "@/lib/nutrition/kitchen";
@@ -163,6 +164,35 @@ export const prefsSchema = z.object({
   /** VBT: velocidad mínima a la que sale la RM (m/s) y pérdida de velocidad para avisar (%). */
   vbtMvt: z.number().min(0.1).max(1).default(0.3),
   vbtLossMax: z.number().min(5).max(60).default(20),
+  /** v3.21 · mi barra y mis discos (parejas de cada tamaño, en pasos de 0,25 kg). Sin valor de partida: `null` = sin configurar. */
+  plates: z
+    .object({
+      barKg: z.number().min(0).max(50),
+      plates: z.array(z.object({ kg: z.number().min(0.25).max(50).multipleOf(0.25), pairs: z.number().int().min(1).max(10) })).max(12),
+    })
+    .nullable()
+    .default(null),
+  /** v3.21 · series de calentamiento por % de la carga de trabajo (punto de partida genérico y editable). */
+  warmupSets: z
+    .array(z.object({ pct: z.number().int().min(5).max(95), reps: z.number().int().min(1).max(20) }))
+    .min(1)
+    .max(6)
+    .default([
+      { pct: 40, reps: 5 },
+      { pct: 60, reps: 3 },
+      { pct: 80, reps: 2 },
+    ]),
+  /** v3.21 · pauta de series semanales por grupo muscular: objetivo y nivel (rango general) y rangos propios. `null` = no se compara. */
+  weeklySets: z
+    .object({
+      goal: z.enum(["fuerza", "hipertrofia", "resistencia_muscular"]),
+      level: z.enum(["principiante", "intermedio", "avanzado"]),
+      own: z
+        .partialRecord(z.enum(MUSCLES), z.object({ min: z.number().int().min(0).max(60), max: z.number().int().min(0).max(60) }).refine((r) => r.min <= r.max, { message: "El mínimo no puede ser mayor que el máximo" }))
+        .default({}),
+    })
+    .nullable()
+    .default(null),
   /** v1.6 · kg del día autorregulados: cuánto pueden alejarse del plan (%) como mucho. */
   autoregMaxPct: z.number().min(0).max(20).default(5),
   /** v1.6 · afinamiento antes de una competición A: días antes y % de series que se recortan. */

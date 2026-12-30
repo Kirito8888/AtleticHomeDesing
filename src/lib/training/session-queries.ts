@@ -13,6 +13,6 @@ export function exerciseOptions(userId: string) {
   return prisma.exercise.findMany({
     where: { OR: [{ userId: null }, { userId }] },
     orderBy: { name: "asc" },
-    select: { id: true, name: true, bodyweightFactor: true },
+    select: { id: true, name: true, bodyweightFactor: true, loadType: true, primaryMuscle: true, secondaryMuscles: true },
   });
 }

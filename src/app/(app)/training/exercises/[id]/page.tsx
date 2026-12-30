@@ -35,7 +35,7 @@ export default async function ExercisePage({ params, searchParams }: { params: P
         <Card className="gap-2 py-4">
           <CardContent className="grid gap-3 px-4">
             {editable ? (
-              <ExerciseEditor id={ex.id} name={ex.name} description={ex.description ?? ""} />
+              <ExerciseEditor id={ex.id} name={ex.name} description={ex.description ?? ""} kind={{ loadType: ex.loadType, primaryMuscle: ex.primaryMuscle, secondaryMuscles: ex.secondaryMuscles }} />
             ) : (
               <>
                 <h2 className="text-sm font-semibold">Instrucciones técnicas</h2>

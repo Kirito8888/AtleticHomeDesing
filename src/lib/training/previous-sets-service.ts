@@ -26,12 +26,12 @@ export async function lastSetsByExercise(userId: string, opts: { excludeSessionI
   const rows = await prisma.strengthSet.findMany({
     where: { strengthSession: { sessionId: { in: [...new Set(latest.map((r) => r.sessionId))] } }, exerciseId: { in: latest.map((r) => r.exerciseId) } },
     orderBy: { order: "asc" },
-    select: { exerciseId: true, reps: true, weightKg: true, isWarmup: true, restSec: true, strengthSession: { select: { sessionId: true, session: { select: { date: true } } } } },
+    select: { exerciseId: true, reps: true, weightKg: true, isWarmup: true, restSec: true, setType: true, clusterReps: true, clusterRestSec: true, strengthSession: { select: { sessionId: true, session: { select: { date: true } } } } },
   });
   const out: PreviousByExercise = {};
   for (const r of rows) {
     if (!wanted.has(`${r.strengthSession.sessionId}:${r.exerciseId}`)) continue;
-    (out[r.exerciseId] ??= { date: toIsoDay(r.strengthSession.session.date), sets: [] }).sets.push({ reps: r.reps, weightKg: r.weightKg, isWarmup: r.isWarmup, restSec: r.restSec });
+    (out[r.exerciseId] ??= { date: toIsoDay(r.strengthSession.session.date), sets: [] }).sets.push({ reps: r.reps, weightKg: r.weightKg, isWarmup: r.isWarmup, restSec: r.restSec, setType: r.setType, clusterReps: r.clusterReps, clusterRestSec: r.clusterRestSec });
   }
   return out;
 }

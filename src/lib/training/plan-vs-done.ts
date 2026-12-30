@@ -1,11 +1,12 @@
 import type { PlannedBlock } from "./plan-to-form";
+import type { SetKind } from "./set-types";
 
 /** Planificado frente a hecho por ejercicio (series efectivas, sin calentamiento). Puro. */
 /** `rir` = media de las series efectivas que lo traen (AT4); sin ninguna = null, nunca 0. */
 export type Side = { sets: number; reps: number; avgKg: number | null; tonnage: number; rir: number | null };
 export type PvdRow = { exercise: string; exerciseId: string | null; plan: Side | null; done: Side | null; tonnagePct: number | null; suggestedKg?: number | null; rirDelta?: number | null };
 
-type SideSet = { reps: number | null; weightKg: number | null; isWarmup: boolean; rir?: number | null };
+type SideSet = { reps: number | null; weightKg: number | null; isWarmup: boolean; rir?: number | null; setType?: SetKind | null };
 
 /** RIR de una serie hecha: el anotado o, si no, 10 − RPE. Sin ninguno, null. */
 export function doneRir(s: { rir?: number | null; rpe?: number | null }): number | null {
@@ -15,10 +16,12 @@ export function doneRir(s: { rir?: number | null; rpe?: number | null }): number
 }
 
 function side(sets: SideSet[]): Side | null {
-  const work = sets.filter((s) => !s.isWarmup && (s.reps ?? 0) > 0);
+  const all = sets.filter((s) => !s.isWarmup && (s.reps ?? 0) > 0);
+  // v3.21 · la descendente continúa la serie anterior: suma tonelaje, pero no es otra serie ni baja los kg o el RIR medios
+  const work = all.filter((s) => s.setType !== "DROP");
   if (!work.length) return null;
   const reps = work.reduce((a, s) => a + s.reps!, 0);
-  const tonnage = work.reduce((a, s) => a + s.reps! * (s.weightKg ?? 0), 0);
+  const tonnage = all.reduce((a, s) => a + s.reps! * (s.weightKg ?? 0), 0);
   const loaded = work.filter((s) => (s.weightKg ?? 0) > 0);
   const rirs = work.flatMap((s) => (s.rir != null ? [s.rir] : []));
   return {
@@ -30,7 +33,7 @@ function side(sets: SideSet[]): Side | null {
   };
 }
 
-export function planVsDone(planned: PlannedBlock[], done: Array<{ exerciseId: string; exercise: string; reps: number; weightKg: number; isWarmup: boolean; suggestedKg?: number | null; rir?: number | null; rpe?: number | null }>): PvdRow[] {
+export function planVsDone(planned: PlannedBlock[], done: Array<{ exerciseId: string; exercise: string; reps: number; weightKg: number; isWarmup: boolean; suggestedKg?: number | null; rir?: number | null; rpe?: number | null; setType?: SetKind | null }>): PvdRow[] {
   const rows: PvdRow[] = [];
   const doneBy = new Map<string, typeof done>();
   for (const d of done) doneBy.set(d.exerciseId, [...(doneBy.get(d.exerciseId) ?? []), d]);

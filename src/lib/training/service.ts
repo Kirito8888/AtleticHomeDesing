@@ -11,6 +11,7 @@ import { bestTimesByDistance } from "@/lib/training/disciplines";
 import { computePmc } from "@/lib/training/pmc";
 import { computeReadiness } from "@/lib/training/readiness";
 import type { CreateSessionInput, RecoveryInput, strengthSetSchema, trackDetailSchema } from "@/lib/training/schemas";
+import { estimatesRm, normalizeSets } from "@/lib/training/set-types";
 import { estimateOneRm, repsInReserve, tonnageKg } from "@/lib/training/strength";
 import { computeSessionTss, type Thresholds } from "@/lib/training/tss";
 import { attachConditions } from "@/lib/training/conditions-service";
@@ -90,13 +91,13 @@ export async function createTrainingSession(
   }
 
   const bodyWeight = strength?.bodyWeightKg ?? profile?.bodyWeightKg ?? null;
-  const strengthSets: PreparedSet[] = (strength?.sets ?? []).map((s) => {
+  const strengthSets: PreparedSet[] = normalizeSets(strength?.sets ?? []).map((s) => {
     const ex = exerciseById.get(s.exerciseId)!;
     const load = s.weightKg + ex.bodyweightFactor * (bodyWeight ?? 0);
     return {
       ...s,
       bodyweightFactor: ex.bodyweightFactor,
-      est1RmKg: s.isWarmup ? null : estimateOneRm(load, s.reps, repsInReserve(s)),
+      est1RmKg: !estimatesRm(s) ? null : estimateOneRm(load, s.reps, repsInReserve(s)),
     };
   });
 
@@ -233,6 +234,10 @@ export async function createTrainingSession(
                     suggestedKg: s.suggestedKg ?? null,
                     est1RmKg: s.est1RmKg,
                     notes: s.notes ?? null,
+                    setType: s.setType ?? null,
+                    clusterReps: s.clusterReps ?? null,
+                    clusterRestSec: s.clusterRestSec ?? null,
+                    groupKey: s.groupKey ?? null,
                   })),
                 },
               },

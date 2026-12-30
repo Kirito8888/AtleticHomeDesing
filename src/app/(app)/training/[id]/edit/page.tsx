@@ -11,6 +11,7 @@ import { dayView } from "@/lib/ai-plan/day-view";
 import { planToBlocks } from "@/lib/training/plan-to-form";
 import { nextSessionSuggestions } from "@/lib/training/rir-deviation-service";
 import { lastSetsByExercise } from "@/lib/training/previous-sets-service";
+import { gymContext } from "@/lib/training/weekly-sets-service";
 import { autoregContext, rmContext } from "@/lib/training/rm-service";
 import { isEditableType, sessionToFormInitial } from "@/lib/training/form-initial";
 import { exerciseOptions, formSessionInclude } from "@/lib/training/session-queries";
@@ -30,6 +31,7 @@ export default async function EditSessionPage({ params }: PageProps<"/training/[
   // Una sesión planificada de cualquier tipo (p. ej. MIXED del plan importado) se puede registrar como hecha.
   const planned = session?.status === "PLANNED";
   if (!session || (!isEditableType(session.type) && !planned)) notFound();
+  const gym = await gymContext(user.id, { excludeSessionId: id, date: session.date });
   let initial = sessionToFormInitial(session);
   // Registrar desde el plan: series, reps y kg (desde %RM) del plan del día precargados.
   let unmatched: string[] = [];
@@ -78,6 +80,7 @@ export default async function EditSessionPage({ params }: PageProps<"/training/[
         nextKg={next?.suggestions}
         testWeek={next?.testWeek}
         previous={previous}
+        gym={gym}
       />
     </>
   );

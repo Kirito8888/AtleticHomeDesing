@@ -16,6 +16,7 @@ import { sessionToFormInitial, templateToFormInitial } from "@/lib/training/form
 import { exerciseOptions, formSessionInclude } from "@/lib/training/session-queries";
 import { defaultsFor } from "@/lib/training/disciplines";
 import { lastSetsByExercise } from "@/lib/training/previous-sets-service";
+import { gymContext } from "@/lib/training/weekly-sets-service";
 import { autoregContext } from "@/lib/training/rm-service";
 
 export const metadata = { title: "Nueva sesión · Atlenza" };
@@ -24,7 +25,7 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/train
   const user = await pageUser();
   const autoreg = await autoregContext(user.id);
   const { type, repeat, template } = await searchParams;
-  const [exercises, profile, lastStrength, templates, library, previous] = await Promise.all([
+  const [exercises, profile, lastStrength, templates, library, previous, gym] = await Promise.all([
     exerciseOptions(user.id),
     prisma.athleteProfile.findUnique({ where: { userId: user.id }, select: { bodyWeightKg: true, primaryDiscipline: true, primaryEvent: true } }),
     prisma.trainingSession.findFirst({
@@ -35,6 +36,7 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/train
     prisma.sessionTemplate.findMany({ where: { userId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, payload: true, shared: true } }),
     sharedFromCoaches(user.id),
     lastSetsByExercise(user.id),
+    gymContext(user.id),
   ]);
   const todayIso = toIsoDay(today());
   // "Repetir": mismas series y pesos que la última sesión de fuerza, con fecha de hoy.
@@ -90,6 +92,7 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/train
         initial={initial}
         autoreg={autoreg}
         previous={previous}
+        gym={gym}
         eventDefaults={{ modality: defaults.modality, technicalEvent: defaults.technicalEvent, profileDiscipline: profile?.primaryDiscipline ?? null }}
       />
     </>

@@ -49,14 +49,14 @@ export async function nextSessionSuggestions(userId: string, sessionId: string):
   if (!days.length) return none;
   const sets = await prisma.strengthSet.findMany({
     where: { strengthSession: { session: { userId, id: { in: days.map((d) => d.sessionId!) } } } },
-    select: { reps: true, weightKg: true, isWarmup: true, rir: true, rpe: true, exerciseId: true, exercise: { select: { name: true } }, strengthSession: { select: { sessionId: true } } },
+    select: { setType: true, reps: true, weightKg: true, isWarmup: true, rir: true, rpe: true, exerciseId: true, exercise: { select: { name: true } }, strengthSession: { select: { sessionId: true } } },
     orderBy: { order: "asc" },
   });
   const history = new Map<string, RirHistoryItem[]>();
   for (const d of days) {
     const rows = planVsDone(
       planToBlocks(dayView(d).blocks, ctx).blocks,
-      sets.filter((s) => s.strengthSession.sessionId === d.sessionId).map((s) => ({ exerciseId: s.exerciseId, exercise: s.exercise.name, reps: s.reps, weightKg: s.weightKg, isWarmup: s.isWarmup, rir: s.rir, rpe: s.rpe })),
+      sets.filter((s) => s.strengthSession.sessionId === d.sessionId).map((s) => ({ exerciseId: s.exerciseId, exercise: s.exercise.name, reps: s.reps, weightKg: s.weightKg, isWarmup: s.isWarmup, setType: s.setType, rir: s.rir, rpe: s.rpe })),
     );
     for (const r of rows) {
       if (!r.exerciseId || !r.done?.avgKg || !r.plan) continue;

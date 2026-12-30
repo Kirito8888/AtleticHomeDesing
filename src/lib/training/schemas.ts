@@ -121,6 +121,11 @@ export const strengthSetSchema = z.object({
   velocityMs: optNum(0, 10),
   suggestedKg: optNum(0, 1000),
   notes: z.string().max(500).nullish(),
+  /** v3.21 · tipo de serie, bloques del cluster y superserie; `normalizeSets` quita lo incoherente al guardar. */
+  setType: z.enum(["DROP", "CLUSTER", "AMRAP"]).nullish(),
+  clusterReps: optInt(1, 100),
+  clusterRestSec: optInt(0, 300),
+  groupKey: optInt(1, 300),
 });
 
 export const strengthDetailSchema = z.object({

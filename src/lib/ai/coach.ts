@@ -7,6 +7,7 @@ import { generateJson } from "@/lib/ai/llm";
 import { assertAiAllowed } from "@/lib/ai/guard";
 import { addDays, round, startOfIsoWeek, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import { countsAsSet } from "@/lib/training/set-types";
 import { strengthSessionStress } from "@/lib/training/strength";
 import { ensureLoadsUpToDate } from "@/lib/training/service";
 import { weeklySteps } from "@/lib/health/steps";
@@ -42,7 +43,7 @@ export async function buildWeeklySnapshot(userId: string, weekStart: Date, opts:
       include: {
         track: { select: { modality: true, distanceM: true, hrAvg: true, _count: { select: { intervals: true } } } },
         technical: { select: { event: true, implementWeightG: true, bestMarkM: true, attempts: { select: { isFoul: true, rating: true } } } },
-        strength: { select: { tonnageKg: true, sets: { select: { reps: true, weightKg: true, rpe: true, rir: true, isWarmup: true } } } },
+        strength: { select: { tonnageKg: true, sets: { select: { reps: true, weightKg: true, rpe: true, rir: true, isWarmup: true, setType: true } } } },
       },
     }),
     prisma.trainingSession.aggregate({
@@ -126,7 +127,7 @@ export async function buildWeeklySnapshot(userId: string, weekStart: Date, opts:
       strength: s.strength
         ? {
             tonnageKg: s.strength.tonnageKg,
-            workingSets: s.strength.sets.filter((x) => !x.isWarmup).length,
+            workingSets: s.strength.sets.filter(countsAsSet).length,
             hardSetEquivalents: round(strengthSessionStress(s.strength.sets).hardSets),
           }
         : undefined,

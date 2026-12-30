@@ -223,7 +223,7 @@ async function performanceDays(userId: string, today: string): Promise<PerfDay[]
       select: {
         date: true,
         sessionRpe: true,
-        strength: { select: { sets: { where: { isWarmup: false }, select: { exerciseId: true, reps: true, weightKg: true } } } },
+        strength: { select: { sets: { where: { isWarmup: false, OR: [{ setType: null }, { setType: "AMRAP" }] }, select: { exerciseId: true, reps: true, weightKg: true } } } },
         technical: { select: { event: true, implementWeightG: true, bestMarkM: true } },
       },
     }),

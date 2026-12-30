@@ -32,7 +32,7 @@ export function sessionInputFromSnapshot(s: Row, exerciseId: (set: Row) => strin
   const str = s.strength as Row | null;
   const sets = arr(get(str, "sets")).flatMap((x) => {
     const id = exerciseId(x);
-    return id ? [{ exerciseId: id, reps: x.reps, weightKg: x.weightKg, rpe: x.rpe, rir: x.rir, isWarmup: x.isWarmup, velocityMs: x.velocityMs, suggestedKg: x.suggestedKg }] : [];
+    return id ? [{ exerciseId: id, reps: x.reps, weightKg: x.weightKg, rpe: x.rpe, rir: x.rir, isWarmup: x.isWarmup, velocityMs: x.velocityMs, suggestedKg: x.suggestedKg, setType: x.setType, clusterReps: x.clusterReps, clusterRestSec: x.clusterRestSec, groupKey: x.groupKey }] : [];
   });
   const input = {
     date: day(s.date),
