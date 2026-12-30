@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { Chips, Field } from "@/components/form/chips";
 import { RestTimer } from "@/components/training/rest-timer";
-import { type AutoregContext, blocksToSets, StrengthLogger, type ExerciseBlock, type ExerciseOption } from "@/components/training/strength-logger";
+import { type AutoregContext, blocksToSets, type GymContext, StrengthLogger, type ExerciseBlock, type ExerciseOption } from "@/components/training/strength-logger";
 import { type FeelingValue, FeelingsPicker } from "@/components/training/feelings-picker";
 import { FATIGUE_ZONES, type FatigueZone } from "@/lib/training/zone-fatigue";
 import { hasTechnicalData, IMPLEMENTS, initialTechnical, TechnicalLogger, technicalPayload, type TechnicalState } from "@/components/training/technical-logger";
@@ -85,6 +85,7 @@ export function SessionForm({
   testWeek,
   eventDefaults,
   previous,
+  gym,
 }: {
   exercises: ExerciseOption[];
   defaultDate: string;
@@ -103,6 +104,8 @@ export function SessionForm({
   eventDefaults?: EventDefaults;
   /** v2.10 · última sesión completada por ejercicio (precarga como referencia). */
   previous?: PreviousByExercise;
+  /** v3.21 · discos, calentamiento, pauta y series de la semana. */
+  gym?: GymContext;
 }) {
   const router = useRouter();
   const [clientId, setClientId] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `c${Date.now()}${Math.random().toString(36).slice(2, 10)}`));
@@ -353,6 +356,9 @@ export function SessionForm({
             autoreg={autoreg}
             nextKg={nextKg}
             testWeek={testWeek}
+            gym={gym}
+            date={date}
+            planned={planned}
           />
         </TabsContent>
         <TabsContent value="TECHNICAL">

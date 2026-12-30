@@ -43,4 +43,10 @@ describe("planificado frente a hecho", () => {
     expect(r[0].done?.rir).toBe(2);
     expect(r[0].rirDelta).toBeNull();
   });
+
+  it("v3.21 · la descendente suma tonelaje, pero no es otra serie ni baja los kg o el RIR medios", () => {
+    const done = (o: object) => ({ exerciseId: "sq", exercise: "Sentadilla", reps: 5, weightKg: 100, isWarmup: false, rir: 2, ...o });
+    const [r] = planVsDone([], [done({}), done({ setType: "DROP", weightKg: 60, reps: 10, rir: 0 })]);
+    expect(r.done).toMatchObject({ sets: 1, reps: 5, avgKg: 100, rir: 2, tonnage: 1100 });
+  });
 });

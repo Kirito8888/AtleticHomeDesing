@@ -28,6 +28,7 @@ import { consistency } from "@/lib/training/consistency";
 import { MoveSession, RescheduleCard } from "@/components/training/move-session";
 import { rescheduleSuggestions } from "@/lib/training/move-service";
 import { getPrefs } from "@/lib/rules/prefs-service";
+import { clusterText, groupLabel, SET_KIND_LABEL } from "@/lib/training/set-types";
 import { velocityLoss } from "@/lib/training/vbt";
 import { sessionPlanVsDone } from "@/lib/training/plan-vs-done-service";
 import { CommentThread } from "@/components/training/comment-thread";
@@ -46,6 +47,9 @@ const METHOD_LABEL: Record<string, string> = {
   TECHNICAL: "intentos técnicos",
   MANUAL: "manual",
 };
+
+/** «Superserie 1» o «Circuito 1» según cuántos ejercicios distintos comparten número. */
+const groupName = (sets: Array<{ groupKey: number | null; exerciseId: string }>, group: number) => groupLabel({ group, size: new Set(sets.filter((x) => x.groupKey === group).map((x) => x.exerciseId)).size });
 
 export default async function SessionPage({ params }: PageProps<"/training/[id]">) {
   const user = await pageUser();
@@ -178,7 +182,10 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
           {[...byExercise.entries()].map(([name, sets]) => (
             <Card key={name} className="gap-2 py-4">
               <CardHeader className="px-4">
-                <CardTitle className="text-base">{name}</CardTitle>
+                <CardTitle className="text-base">
+                  {name}
+                  {sets.find((x) => x.groupKey != null) ? <span className="ml-2 text-xs font-normal text-muted-foreground">{groupName(s.strength!.sets, sets.find((x) => x.groupKey != null)!.groupKey!)}</span> : null}
+                </CardTitle>
               </CardHeader>
               <CardContent className="px-4">
                 <table className="w-full text-sm tabular-nums">
@@ -194,9 +201,15 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
                   <tbody>
                     {sets.map((x) => (
                       <tr key={x.id} className={x.isWarmup ? "text-muted-foreground" : ""}>
-                        <td>{x.isWarmup ? "Cal." : x.setIndex}</td>
+                        <td>
+                          {x.isWarmup ? "Cal." : x.setType === "DROP" ? "↓" : x.setIndex}
+                          {x.setType ? <span className="ml-1 text-xs text-muted-foreground">{SET_KIND_LABEL[x.setType]}</span> : null}
+                        </td>
                         <td className="text-right">{formatNum(x.weightKg, 2)} kg</td>
-                        <td className="text-right">{x.reps}</td>
+                        <td className="text-right">
+                          {x.setType === "CLUSTER" ? clusterText(x.reps, x.clusterReps) : x.reps}
+                          {x.clusterRestSec ? <span className="block text-xs text-muted-foreground">{x.clusterRestSec} s de pausa</span> : null}
+                        </td>
                         <td className="text-right">{x.rpe ?? "—"}</td>
                         <td className="text-right">{x.est1RmKg != null ? formatNum(x.est1RmKg) : "—"}</td>
                       </tr>

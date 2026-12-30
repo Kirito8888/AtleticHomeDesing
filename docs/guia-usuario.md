@@ -37,7 +37,7 @@ Cómo se usa la app día a día, módulo a módulo. Para instalarla en un servid
 ## Entreno
 
 - **Registrar una sesión** (botón **+ Sesión**):
-  - **Fuerza:** busca el ejercicio, «Repetir serie» copia la anterior y arranca el **temporizador de descanso** (vibra y suena al terminar; la pantalla no se apaga mientras corre).
+  - **Fuerza:** busca el ejercicio, «Repetir serie» copia la anterior y arranca el **temporizador de descanso** (vibra y suena al terminar; la pantalla no se apaga mientras corre). Superseries, tipos de serie, discos y calentamiento: [Novedades de la v3.21](#novedades-de-la-v321-fuerza).
   - **Técnica:** cada intento con su marca, nulo y notas de carrera, bloqueo y suelta. En lanzamientos, **Vídeo contado**: de los revisados, cuántos con el codo estirado y con la cabeza estable.
   - **Pista:** distancia, tiempo, FC e intervalos.
 - **Sesión mixta:** activa «Sesión mixta» y rellena cada pestaña (fuerza, técnica, pista): se guarda todo en una sesión.
@@ -325,6 +325,17 @@ Sin funciones nuevas: es una versión de velocidad y mantenimiento.
 - **Ajuste de kcal por medidas** (Nutrición → «Gasto»): con una regla `measure-adjust` activa, la app propone un cambio de kcal como borrador; solo cambia si pulsas «Aceptar», con topes de seguridad fijos (menores y sin fecha de nacimiento: solo mantener).
 - **«Hoy»** ordena lo pendiente por estado: dolor por anotar, cierre pendiente, control de la mañana, semáforo y sesión del día (con su tope de lanzamientos si lo has configurado). Un solo botón destacado.
 - **Condiciones y privacidad actualizadas** (zonas, dolor de sesión, medidas y fotos): al entrar tendrás que aceptarlas de nuevo.
+
+## Novedades de la v3.21 (fuerza)
+
+Todo está en **Entreno → + Sesión → Fuerza**, y funciona sin cobertura si abriste el registro antes de perderla.
+
+- **Superserie o circuito:** en el segundo ejercicio, abre «Calentamiento, superserie…» y pulsa «Unir al ejercicio anterior». Al marcar «Hecha» te dice qué toca; el descanso arranca al terminar la ronda. «Añadir ronda» suma una serie a cada ejercicio.
+- **Tipo de serie:** Normal, Descendente, Cluster o AMRAP. El botón «Descendente» añade una serie con un 20 % menos. En un cluster pones las repeticiones totales, las de cada bloque y la pausa.
+- **Mi barra y mis discos:** se guardan una vez, con las parejas que tienes de cada tamaño. Debajo del peso verás qué poner en cada lado. Solo sale en ejercicios de barra.
+- **Calentamiento:** propone series al 40, 60 y 80 % de tu peso de trabajo. Cambia los porcentajes en «Cambiar porcentajes».
+- **Series de la semana por grupo muscular:** al final del registro y en **Rendimiento → Fuerza**. Elige tu objetivo y nivel, o tus propios rangos. Cada serie suma 1 al grupo principal y 0,5 a los de apoyo. Los rangos son una referencia, no un límite.
+- **Ejercicios propios:** ponles grupo muscular y tipo de carga en la Biblioteca. Sin grupo no entran en el recuento.
 
 ## Novedades de la v3.7
 

@@ -104,4 +104,19 @@ describe("templateToFormInitial", () => {
   it("rechaza una plantilla que ya no es una sesión válida", () => {
     expect(() => templateToFormInitial({ type: "STRENGTH", strength: { sets: [{ exerciseId: "", reps: -1 }] } }, "2026-10-06")).toThrow();
   });
+
+  it("v3.21 · tipos de serie y superseries van y vuelven por el formulario", () => {
+    const row = (exerciseId: string, o = {}) => ({ exerciseId, reps: 6, weightKg: 50, rpe: null, isWarmup: false, ...o });
+    const sets = [row("a", { groupKey: 1 }), row("a", { groupKey: 1, setType: "DROP" as const }), row("b", { groupKey: 1, setType: "CLUSTER" as const, clusterReps: 2, clusterRestSec: 15 }), row("c", { groupKey: 2 }), row("d", { groupKey: 2 }), row("e", { setType: "AMRAP" as const })];
+    const blocks = sessionToFormInitial({ ...base, strength: { sets } }).blocks!;
+    expect(blocks.map((b) => [b.exerciseId, !!b.linked])).toEqual([["a", false], ["b", true], ["c", false], ["d", true], ["e", false]]);
+    expect(blocksToSets(blocks).map((x) => [x.exerciseId, "groupKey" in x ? x.groupKey : null, x.setType ?? null, x.clusterReps ?? null, x.clusterRestSec ?? null])).toEqual([
+      ["a", 1, null, null, null],
+      ["a", 1, "DROP", null, null],
+      ["b", 1, "CLUSTER", 2, 15],
+      ["c", 2, null, null, null],
+      ["d", 2, null, null, null],
+      ["e", null, "AMRAP", null, null],
+    ]);
+  });
 });

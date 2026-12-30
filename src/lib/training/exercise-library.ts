@@ -5,6 +5,9 @@ import { EXT, readSealed, removeSealed, writeSealed } from "@/lib/files/sealed-f
 import { checkVideo } from "@/lib/files/video";
 import { prisma } from "@/lib/prisma";
 
+import type { LoadKind } from "./load-types";
+import type { Muscle } from "./weekly-sets";
+
 /**
  * v2.1 · Biblioteca de ejercicios: catálogo global (solo lectura) + ejercicios propios con instrucciones y un clip
  * cifrado. Solo la dueña edita; la entrenadora consulta (resolveAthleteId en la ruta). El vídeo nunca se guarda en
@@ -46,7 +49,7 @@ async function findOwn(userId: string, id: string) {
   return e;
 }
 
-export async function updateExercise(userId: string, id: string, data: { name?: string; description?: string | null }) {
+export async function updateExercise(userId: string, id: string, data: { name?: string; description?: string | null; primaryMuscle?: Muscle | null; secondaryMuscles?: Muscle[]; loadType?: LoadKind }) {
   await findOwn(userId, id);
   const e = await prisma.exercise.update({ where: { id }, data, select: PUBLIC }).catch((err: { code?: string }) => {
     if (err.code === "P2002") throw new ApiError(409, "Ya tienes un ejercicio con ese nombre");

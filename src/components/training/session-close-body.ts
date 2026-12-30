@@ -38,7 +38,7 @@ export const prefilledRir = (blocks: ExerciseBlock[]): Record<string, number | n
 function strengthSets(blocks: ExerciseBlock[], rir: Record<string, number | null>) {
   return blocksToSets(blocks).map((s) => {
     const r = rir[s.exerciseId];
-    return !s.isWarmup && r != null ? { ...s, rir: r } : s;
+    return !s.isWarmup && s.setType !== "DROP" && r != null ? { ...s, rir: r } : s;
   });
 }
 

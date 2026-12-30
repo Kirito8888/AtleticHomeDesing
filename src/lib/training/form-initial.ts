@@ -9,6 +9,7 @@ import { formatDuration } from "@/lib/format";
 import type { BodyAreaName } from "@/lib/recovery/injury-rules";
 import { createSessionSchema, feelingSchema } from "@/lib/training/schemas";
 import { readQuickCounts, type ThrowKind } from "@/lib/training/throw-count";
+import type { SetKind } from "@/lib/training/set-types";
 import { type FatigueZone, zoneFatigueSchema } from "@/lib/training/zone-fatigue";
 
 export type FormKind = "STRENGTH" | "TECHNICAL" | "TRACK";
@@ -59,6 +60,10 @@ interface StoredSession {
       restSec?: number | null;
       isFailure?: boolean;
       notes?: string | null;
+      setType?: SetKind | null;
+      clusterReps?: number | null;
+      clusterRestSec?: number | null;
+      groupKey?: number | null;
     }>;
   } | null;
   technical: {
@@ -133,6 +138,7 @@ export function sessionToFormInitial(s: StoredSession, overrides: Partial<Sessio
   if (s.strength) {
     // Series consecutivas del mismo ejercicio → un bloque (como en el registro).
     const blocks: ExerciseBlock[] = [];
+    let lastGroup: number | null = null;
     for (const set of s.strength.sets) {
       const row = {
         reps: set.reps,
@@ -141,6 +147,7 @@ export function sessionToFormInitial(s: StoredSession, overrides: Partial<Sessio
         isWarmup: set.isWarmup,
         velocityMs: set.velocityMs ?? null,
         suggestedKg: set.suggestedKg ?? null,
+        ...(set.setType ? { setType: set.setType, clusterReps: set.clusterReps ?? null, clusterRestSec: set.clusterRestSec ?? null } : {}),
         // v1.9 · lo que el formulario no muestra se conserva al guardar la edición
         keep: opts.repeat
           ? { rpe: null, rir: null, tempo: set.tempo ?? null, restSec: set.restSec ?? null, isFailure: false, notes: null }
@@ -148,7 +155,12 @@ export function sessionToFormInitial(s: StoredSession, overrides: Partial<Sessio
       };
       const last = blocks.at(-1);
       if (last && last.exerciseId === set.exerciseId) last.sets.push(row);
-      else blocks.push({ key: `srv${blocks.length}`, exerciseId: set.exerciseId, sets: [row] });
+      else {
+        // v3.21 · mismo número que el ejercicio anterior = unido a él en una superserie
+        const group = set.groupKey ?? null;
+        blocks.push({ key: `srv${blocks.length}`, exerciseId: set.exerciseId, sets: [row], ...(group != null && group === lastGroup ? { linked: true } : {}) });
+        lastGroup = group;
+      }
     }
     base.blocks = blocks;
   }
@@ -221,7 +233,7 @@ export function templateToFormInitial(payload: unknown, date: string): SessionFo
       feelings: p.feelings ?? null,
       status: p.status,
       strength: strength
-        ? { sets: strength.sets.map((x) => ({ exerciseId: x.exerciseId, reps: x.reps, weightKg: x.weightKg, rpe: x.rpe ?? null, isWarmup: x.isWarmup, velocityMs: x.velocityMs ?? null })) }
+        ? { sets: strength.sets.map((x) => ({ exerciseId: x.exerciseId, reps: x.reps, weightKg: x.weightKg, rpe: x.rpe ?? null, isWarmup: x.isWarmup, velocityMs: x.velocityMs ?? null, setType: x.setType ?? null, clusterReps: x.clusterReps ?? null, clusterRestSec: x.clusterRestSec ?? null, groupKey: x.groupKey ?? null })) }
         : null,
       technical: technical
         ? {

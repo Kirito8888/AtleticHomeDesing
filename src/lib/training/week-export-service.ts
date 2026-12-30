@@ -63,7 +63,7 @@ export async function weekExportData(userId: string, opts: { week: string | null
         sessionRpe: true,
         feelings: true,
         technical: { select: { event: true, isCompetition: true, implementWeightG: true, quickCounts: true, attempts: { select: { kind: true, implementWeightG: true } } } },
-        strength: { select: { sets: { orderBy: { order: "asc" }, select: { reps: true, weightKg: true, isWarmup: true, rir: true, rpe: true, exerciseId: true, exercise: { select: { name: true } } } } } },
+        strength: { select: { sets: { orderBy: { order: "asc" }, select: { setType: true, reps: true, weightKg: true, isWarmup: true, rir: true, rpe: true, exerciseId: true, exercise: { select: { name: true } } } } } },
       },
     }),
     prisma.trainingSession.count({ where: { userId, date: { gte: from, lte: to }, source: { in: PRIVATE_SOURCES } } }),
@@ -128,7 +128,7 @@ export async function weekExportData(userId: string, opts: { week: string | null
   // Sesiones
   const out: WeekSession[] = sessions.map((s) => {
     const pd = planBySession.get(s.id);
-    const done = (s.strength?.sets ?? []).map((x) => ({ exerciseId: x.exerciseId, exercise: x.exercise.name, reps: x.reps, weightKg: x.weightKg ?? 0, isWarmup: x.isWarmup, rir: x.rir, rpe: x.rpe }));
+    const done = (s.strength?.sets ?? []).map((x) => ({ exerciseId: x.exerciseId, exercise: x.exercise.name, reps: x.reps, weightKg: x.weightKg ?? 0, isWarmup: x.isWarmup, setType: x.setType, rir: x.rir, rpe: x.rpe }));
     const planned = pd && s.status === "COMPLETED" ? planToBlocks(dayView(pd).blocks, rm).blocks : [];
     const strength = s.status === "COMPLETED" && (planned.length || done.length) ? planVsDone(planned, done).map((r) => ({ exercise: r.exercise, plan: r.plan, done: r.done })) : [];
     const c = counts.get(s.id);

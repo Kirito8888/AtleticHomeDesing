@@ -198,7 +198,7 @@ jobs:
           - shard: "1/3"
             suites: "v20b v20d v23b v23c v24a v24c v25a v25b v25e v25h quest v30g comparar-video medir-video"
           - shard: "2/3"
-            suites: "v20a v20c v21a v22b v24b v25c v25f v25j v25l v25n v26pack a11y"
+            suites: "v20a v20c v21a v22b v24b v25c v25f v25j v25l v25n v26pack superseries a11y"
           - shard: "3/3"
             suites: "salud salto v20e v21b v21c v22a v23a v23d v25d v25g v25i v25k v25m v25o video"
     env:
