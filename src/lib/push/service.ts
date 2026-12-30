@@ -11,6 +11,8 @@ import { readPrefs } from "@/lib/rules/prefs";
 import { sendTelegram } from "@/lib/admin/telegram";
 import { log } from "@/lib/log";
 
+import { unreadCount } from "./inbox";
+
 export function vapidKeys(): VapidKeys | null {
   const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env();
   return VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT
@@ -49,6 +51,9 @@ export async function sendToUser(userId: string, msg: PushMessage, send: Sender 
   if (!opts.logged) {
     logId = (await prisma.notificationLog.create({ data: { userId, key: `inbox:${randomUUID()}`, title: msg.title.slice(0, 120), body: msg.body?.slice(0, 500) ?? null, url: msg.url ?? null }, select: { id: true } }).catch(() => null))?.id;
   }
+  // v3.22 · Número del icono: lo sin leer, contando este aviso
+  const unread = await unreadCount(userId).catch(() => null);
+  if (unread !== null) msg = { ...msg, unread };
   // Las urgentes no se posponen
   if (logId && !isUrgent(msg.tag)) msg = { ...msg, logId };
   // v1.8 · Horas de silencio (salvo seguridad y «entreno sola»): queda en la bandeja, sin push ni Telegram

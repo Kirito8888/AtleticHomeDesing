@@ -13,7 +13,7 @@ const list = (name: string) => {
   if (!m) throw new Error(`falta ${name} en e2e.sh`);
   return m[1].split(/\s+/).filter(Boolean);
 };
-const GROUPS = { "v3.7": "V3_7", "v3.8": "V3_8", "v3.9": "V3_9", "v3.10": "V3_10", "v3.16": "V3_16", "v3.17": "V3_17", "v3.18": "V3_18", "v3.21": "V3_21" } as const;
+const GROUPS = { "v3.7": "V3_7", "v3.8": "V3_8", "v3.9": "V3_9", "v3.10": "V3_10", "v3.16": "V3_16", "v3.17": "V3_17", "v3.18": "V3_18", "v3.21": "V3_21", "v3.22": "V3_22" } as const;
 /** Medición de coste, no prueba de comportamiento: fuera de `all` a propósito. */
 const NOT_IN_ALL = new Set(["e2e:refresh-cost"]);
 

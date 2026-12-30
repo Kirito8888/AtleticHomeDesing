@@ -17,6 +17,8 @@ export interface PushMessage {
   tag?: string;
   /** v1.8 · Fila de la bandeja: permite «Recordar en 1 h» desde la notificación. */
   logId?: string;
+  /** v3.22 · Avisos sin leer: el número del icono de la app. */
+  unread?: number;
 }
 
 export interface VapidKeys {

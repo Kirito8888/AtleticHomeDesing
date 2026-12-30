@@ -57,4 +57,15 @@ describe.skipIf(!HAS_DB)("notificaciones push (BD real)", () => {
     expect(r).toMatchObject({ sent: 0, removed: 0 });
     expect(await prisma.pushSubscription.count({ where: { userId } })).toBe(1);
   });
+
+  it("v3.22 · el aviso lleva cuántos hay sin leer, contando este", async () => {
+    const { markAllRead } = await import("@/lib/push/inbox");
+    await markAllRead(userId);
+    const sent: Array<number | undefined> = [];
+    const send: typeof import("@/lib/push/send").sendPush = async (_t, msg) => (sent.push(msg.unread), { ok: true });
+    await push.sendToUser(userId, { title: "uno", body: "b", tag: "appt-1" }, send);
+    await push.notifyOnce(userId, "v322:dos", { title: "dos", body: "b", tag: "appt-2" }, send);
+    expect(sent.at(0)).toBe(1);
+    expect(sent.at(-1)).toBe(2);
+  });
 });

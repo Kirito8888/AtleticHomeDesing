@@ -20,6 +20,7 @@ import { ReturnStepCard } from "@/components/recovery/return-step-card";
 import { CompeteStatusCard } from "@/components/planning/compete-status";
 import { nextCompeteStatus } from "@/lib/planning/compete-service";
 import { returnProposal, stepCardData } from "@/lib/recovery/return-step-service";
+import { bedtimeTonight } from "@/lib/recovery/bedtime-service";
 import { HabitsCard } from "@/components/study/habits-card";
 import { Stat } from "@/components/stat";
 import { explainPmc, explainReadiness } from "@/lib/training/explain";
@@ -102,6 +103,8 @@ export default async function DashboardPage() {
     kcal: { eaten: totals.kcal ?? 0, goal: goal?.kcal ?? null },
     alerts: d.ruleAlerts.length,
   });
+  // v3.22 · Solo consulta si la persona puso su hora de levantarse
+  const tonight = hidden.includes("recovery") ? null : await bedtimeTonight(user.id, prefs);
   // «Serie»: la sesión de fuerza planificada de hoy, o una nueva de fuerza.
   const setHref = planned?.type === "STRENGTH" ? `/training/${planned.id}/edit` : "/training/new?type=STRENGTH";
   const daysToComp = d.nextCompetition ? diffDays(d.nextCompetition.startAt, today()) : null;
@@ -125,6 +128,12 @@ export default async function DashboardPage() {
 
       <NowCard main={now.main} rest={now.rest} summary={now.summary} />
       <QuickLog day={d.day} hidden={hidden} setHref={setHref} />
+      {tonight ? (
+        <Link href="/recovery#acostarme" prefetch={false} data-testid="today-bedtime" className="mb-4 flex min-h-11 items-center justify-between gap-2 rounded-md border px-3 text-sm hover:bg-accent">
+          <span>Esta noche, acuéstate hacia las</span>
+          <span className="font-semibold tabular-nums">{tonight.bedtime}</span>
+        </Link>
+      ) : null}
 
       {/* v3.12 E8 · solo un enlace, sin cifras ni prefetch: «Hoy» no hace ninguna consulta más (docs/rendimiento-v3-12.md) */}
       {user.role === "COACH" ? (

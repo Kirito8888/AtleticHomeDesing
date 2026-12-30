@@ -159,6 +159,7 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("message", (event) => {
   const data = event.data;
   if (data && data.type === "purge") {
+    if (self.navigator?.clearAppBadge) event.waitUntil(self.navigator.clearAppBadge().catch(() => undefined));
     event.waitUntil(purgePrivate().catch(() => undefined));
     return;
   }
@@ -185,6 +186,9 @@ self.addEventListener("push", (event) => {
   } catch {
     msg.body = event.data ? event.data.text() : "";
   }
+  // v3.22 · Número del icono (donde el navegador lo admite)
+  const badge = Number.isInteger(msg.unread) && self.navigator?.setAppBadge ? self.navigator.setAppBadge(msg.unread).catch(() => undefined) : undefined;
+  event.waitUntil(badge);
   event.waitUntil(
     self.registration.showNotification(msg.title || "Atlenza", {
       body: msg.body,

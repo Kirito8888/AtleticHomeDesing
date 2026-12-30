@@ -143,6 +143,18 @@ export const prefsSchema = z.object({
   /** Sueño: horas objetivo y deuda de 7 días a partir de la que se avisa. */
   sleepTargetH: z.number().min(5).max(12).default(8),
   sleepDebtMaxH: z.number().min(1).max(30).nullable().default(null),
+  /** v3.22 · Hora de acostarse: hora habitual de levantarse (`null` = sin configurar, no se recomienda) y ajustes. */
+  bedtime: z
+    .object({
+      wake: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable(),
+      latencyMin: z.number().int().min(0).max(90),
+      prepMin: z.number().int().min(0).max(240),
+      maxDebtExtraMin: z.number().int().min(0).max(120),
+      hardExtraMin: z.number().int().min(0).max(90),
+    })
+    .default({ wake: null, latencyMin: 15, prepMin: 60, maxDebtExtraMin: 60, hardExtraMin: 30 }),
+  /** v3.22 · Hábitos y recuperación: mínimo de días con y sin el hábito para comparar. */
+  habitAssocMinDays: z.number().int().min(5).max(60).default(7),
   /** Hidratación: ml por kg de peso, extra en días con sesión y en días de calor (≥ hotTempC). */
   waterMlPerKg: z.number().int().min(20).max(60).default(35),
   waterSessionExtraMl: z.number().int().min(0).max(3000).default(500),

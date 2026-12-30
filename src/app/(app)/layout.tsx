@@ -6,6 +6,7 @@ import { FocusGuard } from "@/components/layout/focus-guard";
 import { pageUser } from "@/lib/auth/page";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { unreadCount } from "@/lib/push/inbox";
+import { AppBadge } from "@/components/layout/app-badge";
 import { getPrefs } from "@/lib/rules/prefs-service";
 import { AuthorshipFooter } from "@/components/legal/authorship-footer";
 import { HealthConsentHost } from "@/components/privacy/health-consent";
@@ -51,6 +52,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <AppNav userName={user.name ?? user.email} hidden={prefs.hiddenModules} role={user.role} bar={bar} bell={<NotificationBell unread={unread} />} />
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 pt-4 pb-24 outline-none sm:px-6 md:pb-10">
         <OutboxSync owner={user.id} />
+        <AppBadge count={unread} />
         <HealthConsentHost text={CONSENT_TEXT.HEALTH.text} version={CONSENT_TEXT.HEALTH.version} />
         <ConnectionBanner />
         {/* v1.7 · el dominio reservado .invalid identifica las cuentas demo sin otra consulta */}

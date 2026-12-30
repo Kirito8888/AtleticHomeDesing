@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { Moon } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
+import { BedtimeCard } from "@/components/recovery/bedtime-card";
 import { CycleCard } from "@/components/recovery/cycle-card";
 import { InjuriesPanel } from "@/components/recovery/injuries-panel";
 import { HealthConflicts } from "@/components/recovery/health-conflicts";
@@ -18,6 +19,7 @@ import { getCycle } from "@/lib/health/cycle-service";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { dataKeyConfigured } from "@/lib/security/data-key";
+import { bedtimeTonight } from "@/lib/recovery/bedtime-service";
 import { listConflicts } from "@/lib/recovery/health-sync-service";
 import { listInjuries } from "@/lib/recovery/injuries";
 import { listInjuryPhotos } from "@/lib/recovery/wellbeing-service";
@@ -65,6 +67,7 @@ export default async function RecoveryPage() {
   const foster = fosterWeek(dailySrpe(weekSessions.map((s) => ({ ...s, date: toIsoDay(s.date) })), day));
   const hooper = [...recent].reverse().map((r) => ({ date: toIsoDay(r.date), value: hooperIndex(r) })).filter((h) => h.value != null);
   const debt = sleepDebt(recent.map((r) => ({ date: toIsoDay(r.date), sleepHours: r.sleepHours })), day, prefs.sleepTargetH);
+  const tonight = await bedtimeTonight(user.id, prefs);
   const canSeal = dataKeyConfigured();
   const photos = canSeal ? await listInjuryPhotos(user.id) : [];
   // AT2 · propuesta de escalón por lesión activa con vuelta por fases (borrador: solo «Aceptar» cambia la fase)
@@ -96,6 +99,9 @@ export default async function RecoveryPage() {
         </Link>
         <Link href="/recovery/trends" className="inline-flex min-h-11 items-center underline underline-offset-4">
           Tendencias
+        </Link>
+        <Link href="/recovery/habits" className="inline-flex min-h-11 items-center underline underline-offset-4">
+          Hábitos y recuperación
         </Link>
         <Link href="/recovery/wellbeing" className="inline-flex min-h-11 items-center underline underline-offset-4">
           Bienestar
@@ -140,6 +146,7 @@ export default async function RecoveryPage() {
               suggestion={suggestLight(day, cycle.settings, cycle.logs)}
             />
           ) : null}
+          <BedtimeCard tonight={tonight} config={prefs.bedtime} />
           <Card className="gap-3 py-4">
             <CardHeader className="px-4">
               <CardTitle className="text-sm">Carga y bienestar (7 días)</CardTitle>

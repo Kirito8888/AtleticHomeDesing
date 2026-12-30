@@ -129,7 +129,7 @@ export async function restoreExport(userId: string, data: unknown) {
     ["días de recuperación", get(data, "recovery", "metrics"), Prisma.RecoveryMetricsScalarFieldEnum, (d) => prisma.recoveryMetrics.create({ data: d as never })],
     ["molestias", get(data, "recovery", "injuries"), Prisma.InjuryScalarFieldEnum, (d) => prisma.injury.create({ data: d as never })],
     ["eventos", get(data, "planning", "calendarEvents"), Prisma.CalendarEventScalarFieldEnum, (d) => prisma.calendarEvent.create({ data: { ...d, cycleId: null } as never })],
-    ["tareas", get(data, "planning", "tasks"), Prisma.TaskScalarFieldEnum, (d) => prisma.task.create({ data: d as never })],
+    ["tareas", get(data, "planning", "tasks"), Prisma.TaskScalarFieldEnum, (d) => prisma.task.create({ data: { ...d, repeatNextId: null } as never })],
     ["comidas", get(data, "nutrition", "entries"), Prisma.MacrosScalarFieldEnum, (d) => prisma.macros.create({ data: { ...d, nutrients: d.nutrients ?? Prisma.DbNull, clientKey: null, foodProductId: null, customName: (d.customName as string | null) ?? "Alimento (restaurado)" } as never })],
     ["objetivos de nutrición", get(data, "nutrition", "goals"), Prisma.NutritionGoalScalarFieldEnum, (d) => prisma.nutritionGoal.create({ data: d as never })],
     ["agua", get(data, "nutrition", "hydration"), Prisma.HydrationLogScalarFieldEnum, (d) => prisma.hydrationLog.create({ data: { ...d, clientKey: null } as never })],

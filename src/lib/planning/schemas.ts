@@ -33,6 +33,8 @@ export const taskSchema = z.object({
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),
   dueDate: isoDate.nullish(),
   tags: z.array(z.string().max(30)).max(10).default([]),
+  repeatUnit: z.enum(["DAY", "WEEK", "MONTH"]).nullish(),
+  repeatEvery: z.number().int().min(1).max(12).default(1),
 });
 
 export const taskPatchSchema = taskSchema.partial().extend({

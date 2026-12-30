@@ -111,7 +111,7 @@ export default async function PlanningPage({ searchParams }: PageProps<"/plannin
   const monthLabel = capitalizeFirst(formatDate(first, { month: "long", year: "numeric" }));
   const monthEvents = events.filter((e) => e.startAt >= first && e.startAt <= last);
   const taskItems: TaskItem[] = tasks
-    .map((t) => ({ id: t.id, title: t.title, priority: t.priority, status: t.status, dueDate: t.dueDate ? toIsoDay(t.dueDate) : null }))
+    .map((t) => ({ id: t.id, title: t.title, priority: t.priority, status: t.status, dueDate: t.dueDate ? toIsoDay(t.dueDate) : null, repeatUnit: t.repeatUnit, repeatEvery: t.repeatEvery }))
     .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
 
   return (
