@@ -5,12 +5,12 @@ Encargo de la usuaria del 30/12/2026: ocho versiones seguidas, una por hilo y en
 Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 
 ## v3.21 · Fuerza
-- [ ] Superseries y circuitos
-- [ ] Tipos de serie: descendente, cluster y AMRAP
-- [ ] Calculadora de discos por lado, con mis discos y mi barra
-- [ ] Series de calentamiento por % de la carga
-- [ ] Series semanales por grupo muscular frente a la pauta
-- [ ] Todo funciona sin red (con el formulario abierto antes de perderla)
+- [x] Superseries y circuitos
+- [x] Tipos de serie: descendente, cluster y AMRAP
+- [x] Calculadora de discos por lado, con mis discos y mi barra
+- [x] Series de calentamiento por % de la carga
+- [x] Series semanales por grupo muscular frente a la pauta
+- [x] Todo funciona sin red (con el formulario abierto antes de perderla)
 
 ## v3.22 · Recuperación y general
 - [ ] Hábitos asociados con mi recuperación (cálculo local, sin IA, mínimo de días con y sin el hábito; «asociación», nunca «causa»)
@@ -56,3 +56,9 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - [ ] Compartir un vídeo concreto y que pueda comentarlo: nunca por defecto, uno a uno, con consentimiento propio, revocable al momento, sin descarga, sin acceso del club ni de la IA y con prueba de aislamiento entre cuentas
 
 ## Decisiones tomadas sin preguntar
+
+**v3.21**
+- «Pauta» de series semanales = los rangos por objetivo y nivel que ya usa «Crear mi rutina», elegidos por la usuaria y con rangos propios opcionales por grupo. Sin elegir, no se compara.
+- El grupo principal suma 1 y los de apoyo 0,5; los ejercicios sin grupo se nombran, no se reparten.
+- La descendente continúa la serie anterior: suma tonelaje y carga (TSS), pero no otra serie. Descendente y cluster no estiman 1RM.
+- «Sin red» = con el registro abierto antes de perder la cobertura. Abrir «+ Sesión» desde cero sin red sigue sin guardarse en el móvil: es la decisión de privacidad vigente de `public/sw.js`.

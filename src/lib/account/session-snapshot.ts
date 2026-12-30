@@ -30,7 +30,8 @@ export function sessionInputFromSnapshot(s: Row, exerciseId: (set: Row) => strin
   const track = s.track as Row | null;
   const tech = s.technical as Row | null;
   const str = s.strength as Row | null;
-  const sets = arr(get(str, "sets")).flatMap((x) => {
+  // v3.21 · en orden: descendentes y superseries dependen de la serie anterior
+  const sets = arr(get(str, "sets")).toSorted((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0)).flatMap((x) => {
     const id = exerciseId(x);
     return id ? [{ exerciseId: id, reps: x.reps, weightKg: x.weightKg, rpe: x.rpe, rir: x.rir, isWarmup: x.isWarmup, velocityMs: x.velocityMs, suggestedKg: x.suggestedKg, setType: x.setType, clusterReps: x.clusterReps, clusterRestSec: x.clusterRestSec, groupKey: x.groupKey }] : [];
   });

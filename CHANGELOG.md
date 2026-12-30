@@ -2,6 +2,18 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.21.0 — Fuerza: superseries, discos y series semanales (30/12/2026)
+
+**Con migración** (`20281201080000_v3_21_features`, solo añade un tipo y cuatro columnas vacías), sin rutas, variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-20-a-v3-21.md`.
+
+- **Superseries y circuitos:** une un ejercicio al anterior. Al marcar «Hecha» te dice qué toca y el descanso solo arranca al cerrar la ronda. «Añadir ronda» suma una serie a cada ejercicio.
+- **Tipos de serie:** descendente, cluster (bloques y pausa) y AMRAP. La descendente suma kilos, pero no cuenta como otra serie; ni ella ni el cluster entran en la 1RM estimada.
+- **Discos por lado,** con tu barra y tus discos. Si el peso no sale, te da los dos más cercanos que sí.
+- **Calentamiento por % de la carga,** con porcentajes editables y pesos que puedes cargar de verdad.
+- **Series de la semana por grupo muscular** frente a la pauta que elijas, en el registro y en Rendimiento.
+- **Ejercicios propios** con grupo muscular y tipo de carga.
+- Todo funciona sin cobertura con el registro ya abierto.
+
 ## v3.20.0 — Google Drive se configura desde el panel (29/12/2026)
 
 **Con migración** (`20281101080000_v3_20_features`, solo añade una tabla y un tipo de evento); sin dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-19-a-v3-20.md`.
