@@ -903,6 +903,12 @@ model StrengthSession {
   sets    StrengthSet[]
 }
 
+enum StrengthSetType {
+  DROP
+  CLUSTER
+  AMRAP
+}
+
 model StrengthSet {
   id                String   @id @default(cuid())
   strengthSessionId String
@@ -921,6 +927,13 @@ model StrengthSet {
   suggestedKg       Float? // v1.6: kg del día propuestos (autorregulación) que se aceptaron con «Usar»
   est1RmKg          Float? // Epley/Brzycki ajustado por RIR (Fase 2)
   notes             String?
+  // v3.21 · tipo de serie (null = normal). DROP = sigue a la anterior sin descanso: no cuenta como otra serie.
+  setType           StrengthSetType?
+  // v3.21 · cluster: repeticiones por bloque y pausa entre bloques (`reps` es el total)
+  clusterReps       Int?
+  clusterRestSec    Int?
+  // v3.21 · superserie o circuito: mismo número = mismos ejercicios encadenados dentro de la sesión (null = suelto)
+  groupKey          Int?
   createdAt         DateTime @default(now())
 
   strengthSession StrengthSession @relation(fields: [strengthSessionId], references: [id], onDelete: Cascade)
