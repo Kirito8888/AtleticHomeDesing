@@ -316,7 +316,10 @@ export function StrengthLogger({
                       size="icon"
                       className="size-7 max-md:size-11"
                       aria-label={`Borrar serie ${i + 1}`}
-                      onClick={() => update(block.key, (b) => ({ ...b, sets: b.sets.filter((_, j) => j !== i) }))}
+                      onClick={() => {
+                        setNextUp(null);
+                        update(block.key, (b) => ({ ...b, sets: b.sets.filter((_, j) => j !== i) }));
+                      }}
                     >
                       <Trash2 className="size-3.5" />
                     </Button>
@@ -497,14 +500,17 @@ export function StrengthLogger({
                       workKg={workKg}
                       rows={warmRows}
                       steps={warmup}
-                      onAdd={() => update(block.key, (b) => ({ ...b, sets: [...b.sets.filter((x) => x.isWarmup && x.done), ...warmRows.map((r): SetRow => ({ reps: r.reps, weightKg: r.kg, rpe: null, isWarmup: true })), ...b.sets.filter((x) => !x.isWarmup)] }))}
+                      onAdd={() => {
+                        setNextUp(null); // los números de serie cambian
+                        update(block.key, (b) => ({ ...b, sets: [...b.sets.filter((x) => x.isWarmup && x.done), ...warmRows.map((r): SetRow => ({ reps: r.reps, weightKg: r.kg, rpe: null, isWarmup: true })), ...b.sets.filter((x) => !x.isWarmup)] }));
+                      }}
                       onSteps={async (s) => {
                         if (await saveGymPrefs({ warmupSets: s }, "Calentamiento")) setWarmup(s);
                       }}
                     />
                   ) : null}
                   {bi > 0 ? (
-                    <Button type="button" variant="outline" className="max-md:h-11" aria-pressed={!!block.linked} onClick={() => update(block.key, (b) => ({ ...b, linked: !b.linked }))}>
+                    <Button type="button" variant="outline" className="max-md:h-11" onClick={() => update(block.key, (b) => ({ ...b, linked: !b.linked }))}>
                       {block.linked ? <Unlink /> : <Link2 />} {block.linked ? "Separar del ejercicio anterior" : "Unir al ejercicio anterior (superserie)"}
                     </Button>
                   ) : null}
