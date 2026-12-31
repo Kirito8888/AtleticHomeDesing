@@ -70,7 +70,7 @@ docker run --rm hello-world
 sudo mkdir -p /opt/lifeos && sudo chown "$USER": /opt/lifeos
 git clone https://github.com/Kirito8888/AtleticHomeDesing.git /opt/lifeos
 cd /opt/lifeos
-git checkout claude/blissful-gauss-warwif   # o main, cuando se haga merge
+git checkout main
 ```
 
 ---
@@ -104,7 +104,7 @@ Valores a revisar:
 | `AUTH_URL` | La URL pública **exacta**: `https://lifeos.tudominio.es`. Con `https://` se activa además `upgrade-insecure-requests` en la CSP |
 | `ALLOW_REGISTRATION` | `false`: nadie puede crear cuentas desde `/register` salvo el primer usuario de una instalación vacía. Las demás cuentas, con `npm run user -- create` (§ 8) |
 | `SCHEDULER_ENABLED` | `true`: cobra suscripciones a diario, genera el informe semanal del coach (solo a quien activó la IA) y manda los recordatorios push (citas, plazos y «Entreno sola», que se revisa cada 5 min) |
-| `UPLOAD_QUOTA_MB` | Espacio de apuntes por usuario (por defecto 200) |
+| `UPLOAD_QUOTA_MB` | Espacio de apuntes por usuario en MB. Por defecto y como máximo, 5120 (5 GB); solo sirve para bajarlo |
 | `TOTP_ENCRYPTION_KEY` | El generado arriba. Cifra los secretos de la verificación en dos pasos. **Guárdalo con tus copias**: si se pierde, quien tenga 2FA tendrá que desactivarla con `npm run user -- disable-2fa` |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Notificaciones push (opcional). `VAPID_SUBJECT=mailto:tu@email`. Si cambian las claves, cada dispositivo debe volver a activar las notificaciones |
 | `WEB_LOG_DRIVER` | `journald` en Debian (lo necesita fail2ban, § 6); `json-file` en Docker Desktop |
@@ -191,7 +191,7 @@ Comprueba `https://lifeos.tudominio.es`, crea tu cuenta (la primera; después el
 
 ### Bloquear IPs con fail2ban (recomendado)
 
-La app ya limita los intentos (10 por IP cada 15 min y 5 por cuenta), pero fail2ban corta el tráfico **antes** de que llegue: tras 8 inicios de sesión fallidos en 10 min, la IP queda bloqueada 1 h en el cortafuegos. Cada fallo deja en el log una línea `[auth] login fallido ip=… motivo=…`.
+La app ya limita los intentos (cifras en § 9, «Demasiados intentos»), pero fail2ban corta el tráfico **antes** de que llegue: tras 8 inicios de sesión fallidos en 10 min, la IP queda bloqueada 1 h en el cortafuegos. Cada fallo deja en el log una línea `[auth] login fallido ip=… motivo=…`.
 
 ```bash
 sudo apt-get install -y fail2ban
@@ -299,6 +299,55 @@ dc --profile tools run --rm --build migrate
 dc up -d --build web
 docker image prune -f
 ```
+
+#### De v3.18 a v3.28 de una vez
+
+Se salta directamente: `update.sh` aplica en orden las diez migraciones que faltan (v3.19 a v3.28). Todas solo añaden. Este salto completo **no está probado sobre una copia de tus datos**: no te saltes el paso 1.
+
+**1. Copia previa (base de datos y ficheros).** `update.sh` copia solo la base de datos. Haz antes una copia completa:
+
+```bash
+cd /opt/lifeos
+dc --profile backup up -d --force-recreate backup   # al arrancar hace una copia
+dc logs --tail=20 backup                            # busca «restauración verificada»
+```
+
+Sin el servicio `backup`, usa las órdenes de [copias manuales](#manuales-o-con-cron-si-no-usas-el-servicio). Baja la copia a otro equipo.
+
+**2. Actualizar.**
+
+```bash
+./scripts/update.sh
+```
+
+**3. Variables.** No hay ninguna nueva obligatoria. `GOOGLE_DRIVE_CLIENT_ID` y `GOOGLE_DRIVE_CLIENT_SECRET` ya no se usan: si las tienes, bórralas. Desde la v3.16 el proxy debe admitir 64 MB por petición (§ 6); si ya estás en la v3.18, compruébalo una vez.
+
+**4. Comprobar.**
+
+```bash
+bash scripts/ops/doctor.sh --all
+```
+
+- *Ajustes → Estado del servidor*: la última migración es `20290701080000_v3_28_features`.
+- Al entrar, cada persona acepta de nuevo las condiciones.
+- Si quieres copias en Google Drive: *Administración → Copias de seguridad* ([copias](#automáticas-servicio-backup-recomendado)).
+
+**Vuelta atrás.** Si la actualización falla, `update.sh` vuelve solo a la versión anterior. Si quieres volver después, a mano:
+
+```bash
+docker image tag lifeos-web:previous lifeos-web:latest
+dc up -d --no-build web
+```
+
+La base de datos se queda migrada. La v3.18 ignora las tablas y columnas nuevas, pero tiene tres límites:
+
+- No enseña ni exporta lo creado con las funciones nuevas.
+- Si editas allí una sesión con superseries o tipos de serie, los pierde.
+- Si llegaste a configurar Google Drive, la actividad de seguridad tiene tipos que la v3.18 no conoce y puede fallar al listarla (no probado).
+
+Volver también la base de datos atrás (restaurar `backups-pre-update/`, § 8) borra todo lo anotado después de actualizar.
+
+Las guías `docs/migracion-v3-*.md` explican cada salto.
 
 #### De v3.27 a v3.28 (vídeo con la entrenadora)
 
@@ -938,7 +987,7 @@ shred -u lifeos-backup.key            # no dejes la clave privada en el servidor
 | `password authentication failed` tras cambiar `POSTGRES_PASSWORD` | El volumen guarda la contraseña de la primera inicialización | Vuelve a la anterior o cámbiala dentro: `dc exec db psql -U lifeos -c "ALTER USER lifeos PASSWORD '…'"` |
 | Atlenza IA: "no está configurado" | Falta `GEMINI_API_KEY` | Añádela y ejecuta `dc up -d web` |
 | Atlenza IA: "Activa el consentimiento de IA" | El usuario no ha autorizado el envío a Gemini | *Ajustes → Privacidad e IA* |
-| Login: "Demasiados intentos" | 5 fallos seguidos en la cuenta (bloqueo de 15 min) o 10 intentos desde la misma IP en 15 min | Espera, o `npm run user -- unlock <email>` (§ 8). Si **todos** los usuarios ven el aviso a la vez, tu proxy no envía `X-Forwarded-For` y todos comparten IP |
+| Login: "Demasiados intentos" | En 15 min: 10 intentos desde la misma IP, 5 fallos con la misma cuenta desde esa IP, o 20 fallos con la cuenta (esto solo frena a navegadores que no habían entrado antes) | Espera, o `npm run user -- unlock <email>` (§ 8). Si **todos** los usuarios ven el aviso a la vez, tu proxy no envía `X-Forwarded-For` y todos comparten IP |
 | `/register` dice "Registro cerrado" | `ALLOW_REGISTRATION=false` y ya existe algún usuario | Crea la cuenta con `npm run user -- create` |
 | Perdí el móvil con la app de 2FA y los códigos de recuperación | — | `npm run user -- disable-2fa <email>` (también cierra sus sesiones) |
 | "La verificación en dos pasos no está configurada" | Falta `TOTP_ENCRYPTION_KEY` | Añádela (`openssl rand -base64 32`) y `dc up -d web` |
