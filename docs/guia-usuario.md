@@ -47,7 +47,7 @@ Cómo usar la app, apartado por apartado. Corresponde a la **v3.28.0**. Para ins
 - **Técnica:** cada intento con marca, nulo, notas, tipo (completo, aproximación, de pie, calentamiento, técnica), peso y recuento rápido.
 - **Pista:** distancia, tiempo, FC e intervalos.
 - **Sesión mixta:** activa la casilla y rellena cada pestaña.
-- **Dictar** (con IA): di «sentadilla 3 por 5 a 90, RIR 2» y revisa antes de guardar. El audio no sale del móvil.
+- **Dictar** (con IA): di «sentadilla 3 por 5 a 90, RIR 2» y revisa antes de guardar. La voz la transcribe tu navegador (con el servicio de su fabricante); a Atlenza solo llega el texto.
 - **Plantillas** tuyas y, si tu entrenadora comparte las suyas, «De tu entrenadora».
 - **Sensaciones al terminar:** «+ Añadir una molestia» (zona en la silueta, lado y dolor). La entrenadora no las ve.
 - **Sin cobertura:** con el formulario ya abierto, la sesión, las comidas, el agua y los hábitos se guardan en el móvil y se envían solos. Si cierras la pestaña, el formulario ofrece «Recuperar» (24 h). Al salir de la cuenta se borra lo pendiente (avisa antes). Abrir «+ Sesión» desde cero sin red no guarda en el móvil.

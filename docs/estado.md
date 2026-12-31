@@ -37,6 +37,7 @@
 - Respaldo a Gemini con la IA local apagada, DOCX reales de Word, fotos HEIC de móvil y extractos reales de banco.
 
 ## Deuda conocida
+- Comentario en `lib/ai/data-ai.ts` (dictado): dice que el audio no sale del móvil; lo transcribe el navegador y puede salir a su fabricante. La pantalla y la política ya lo dicen bien.
 - `router.refresh()`: 218 usos (O16; por zonas, hecho en Finanzas y Nutrición). Medir antes y después con `scripts/dev/perf.sh`.
 - Índices de O14 que faltan: `TrainingCycle(parentId)`, `TrainingSession(userId, startedAt)`. Sin lentitud medida: van en la migración que haga falta por otro motivo.
 - Ficheros largos, a partir cuando toque trabajar en ellos: `settings/page.tsx`, `finance-forms.tsx`, `training/service.ts`.
