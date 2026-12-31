@@ -1,5 +1,7 @@
 # Migración técnica de v2.4 a v2.5
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: cerrado — v2.5.0 (25/10/2026).** Resultados de la verificación de cierre en § 9.
 > Complementa la sección «De v2.4 a v2.5» de [`manual_docker_debian.md`](../manual_docker_debian.md#actualizar-a-una-nueva-versión).
 > Marcadores: `<RUTA_DE_LA_APP>` es el directorio del repositorio en el servidor; `dc` es `docker compose --env-file .env.production`.

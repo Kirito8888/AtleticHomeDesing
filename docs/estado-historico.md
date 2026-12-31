@@ -1,5 +1,7 @@
 # Histórico del proyecto (bloques y versiones)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > Detalle de cada bloque hecho, lo más reciente arriba: decisiones, límites y lo que quedó sin probar **en su fecha**. No se lee entero: `grep -n` por bloque (`AT6`, `NC13`, `E10`…).
 > Qué está vigente hoy: `docs/estado.md`. Reglas: `CLAUDE.md` y `.claude/rules/`. Separado de `docs/estado.md` el 27/12/2026, sin cambiar el texto; lo de abajo que diga «pendiente» o «siguiente» es de entonces.
 

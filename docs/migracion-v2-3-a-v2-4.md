@@ -1,5 +1,7 @@
 # Migración técnica de v2.3 a v2.4
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > Guía paso a paso y reproducible. Complementa la sección «De v2.3 a v2.4» de [`manual_docker_debian.md`](../manual_docker_debian.md#actualizar-a-una-nueva-versión), que resume lo que cambia para quien usa la app.
 > Marcadores: `<RUTA_DE_LA_APP>` es el directorio del repositorio en el servidor; `dc` es `docker compose --env-file .env.production` (alias del manual).
 

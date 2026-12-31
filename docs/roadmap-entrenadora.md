@@ -1,5 +1,7 @@
 # Roadmap · Suite de entrenadora (atletas sin cuenta)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Solo E7 sigue sin hacer. Índice: [docs/README.md](README.md).
+
 > **Propuesta, no compromiso.** Base: `main` tras v3.0.1-preview + importación de `export.xml` (24/11/2026). Solo documentación: no cambia código, esquema ni dependencias.
 > Objetivo de la usuaria: tener centralizadas en Atlenza a todas las personas a las que lleva la planificación, **aunque no tengan cuenta**.
 > **11/12/2026 · Reordenación propuesta:** si la usuaria aprueba la Puerta 0.1 de [`docs/roadmap-atleta.md`](roadmap-atleta.md) (v3.7–v3.10), **E4–E10 pasan detrás de v3.7–v3.9** (congelados hasta cerrar v3.9). **E11 no se congela: sigue siendo obligatorio antes de cargar fichas reales.**

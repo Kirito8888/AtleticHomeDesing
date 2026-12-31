@@ -1,5 +1,7 @@
 # Prompts · Nutrición completa (NC0–NC14, con NC10a y NE3)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 Cómo lanzarlos: sesión nueva → modo Plan → `/model opus` → pegar el prompt → aprobar el plan → `/model sonnet` y modo Auto
 (salvo NC1 y NC12, que se quedan en Opus de principio a fin: esquema y permisos). Un bloque por sesión (`docs/como-trabajar.md`).
 Todos dan por hecho: verificación proporcional de `CLAUDE.md`, commit y push, y al acabar «actualiza estado.md, CLAUDE.md y

@@ -1,5 +1,7 @@
 # Migración técnica de v3.22.0 a v3.23.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 **Con migración:** `20290201080000_v3_23_features`. Añade las tablas `SavingsGoal`, `SavingsEntry`, `SubscriptionDismissal`, `SplitGroup`, `SplitMember`, `SplitExpense` y `SplitShare`, el tipo `SplitKind` y tres índices (`FinancialTransaction.tripId`, `FinancialTransaction.subscriptionId`, `Subscription.accountId`). No cambia ningún dato guardado. Sin variables nuevas. Desde una versión anterior se puede saltar directamente: `update.sh` aplica las migraciones que falten.
 
 ```bash

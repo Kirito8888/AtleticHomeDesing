@@ -1,5 +1,7 @@
 # Migración técnica de v3.10.x a v3.11.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: v3.11.0 cerrada (propuesta; el número lo decide la usuaria).** Sirve desde v3.8.0 o posterior (la última migración desplegada es `20280301080000_v3_8_features`; v3.9 y v3.10 no tienen).
 > Marcadores: `<RUTA_DE_LA_APP>` es el directorio del repositorio en el servidor; `dc` es `docker compose --env-file .env.production`.
 

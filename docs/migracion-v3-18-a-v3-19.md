@@ -1,5 +1,7 @@
 # Migración técnica de v3.18.x a v3.19.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: v3.19.0 cerrada (propuesta; el número lo decide la usuaria).** Sirve desde v3.18.x; desde una anterior, lee también las guías intermedias.
 
 **Con migración:** `20281001080000_v3_19_features` (solo añade la tabla `BackupCloudLink` y dos tipos de evento). **Variables nuevas, opcionales:** `GOOGLE_DRIVE_CLIENT_ID` y `GOOGLE_DRIVE_CLIENT_SECRET`. Sin dependencias ni cambios de condiciones.

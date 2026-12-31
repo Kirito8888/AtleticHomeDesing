@@ -1,7 +1,7 @@
 # Atlenza — Manual del backend
 
-Arquitectura, flujos de datos, matemáticas de carga y arquitectura RAG.
-Para el despliegue, ver [`manual_docker_debian.md`](manual_docker_debian.md).
+Estado: **v3.28.0**. Arquitectura, autenticación, flujos de datos, matemáticas de carga, IA, referencia de la API y pruebas.
+Visión de conjunto en [`docs/arquitectura.md`](docs/arquitectura.md); despliegue en [`manual_docker_debian.md`](manual_docker_debian.md).
 
 ---
 
@@ -12,7 +12,7 @@ Navegador (PWA, Next.js App Router)
   │  Server Components ──► servicios (src/lib/*) ──► Prisma ──► PostgreSQL 17 + pgvector
   │  Client Components ──► API REST (src/app/api/**/route.ts) ──► servicios
   │
-  └─ proxy.ts (antes "middleware"): exige sesión en todas las páginas
+  └─ proxy.ts (antes "middleware"): firma y caducidad de la sesión + CSP con nonce (sin BD)
 ```
 
 | Capa | Ubicación | Responsabilidad |
@@ -21,8 +21,8 @@ Navegador (PWA, Next.js App Router)
 | Formularios | `src/components/**` | Client Components: escriben vía API y luego `router.refresh()` |
 | API REST | `src/app/api/**/route.ts` | Validación con zod, autenticación y llamada al servicio |
 | Servicios | `src/lib/{training,nutrition,finance,ai}/service.ts`, `rag.ts`, `coach.ts`… | Lógica de dominio con acceso a BD |
-| Lógica pura | `tss.ts`, `strength.ts`, `pmc.ts`, `readiness.ts`, `ledger.ts`, `chunking.ts`, `sm2.ts`, `openfoodfacts.ts` | Sin BD ni red, con tests unitarios (`npm test`) |
-| Datos | `prisma/schema.prisma`, `prisma/migrations/` | 37 modelos; la migración inicial incluye SQL manual (HNSW y trigger contable) |
+| Lógica pura | `tss.ts`, `strength.ts`, `pmc.ts`, `readiness.ts`, `ledger.ts`, `chunking.ts`, `fsrs.ts`, `openfoodfacts.ts` | Sin BD ni red, con tests unitarios (`npm test`) |
+| Datos | `prisma/schema.prisma`, `prisma/migrations/` | 181 modelos y 47 migraciones (solo aditivas; las cerradas llevan su hash); la inicial incluye SQL manual (HNSW y trigger contable) |
 
 ### Convenciones transversales
 
@@ -46,40 +46,33 @@ Navegador (PWA, Next.js App Router)
 
 ## 2. Autenticación y permisos
 
-- **Auth.js v5** (`src/auth.ts`) con proveedor de credenciales y sesiones **JWT** (Auth.js no persiste sesiones de credenciales).
-- **Contraseñas** con `scrypt` nativo de Node (`N=2^15, r=8, p=1`) y sal aleatoria; se comparan con `timingSafeEqual` (`src/lib/auth/scrypt.ts`, compartido con el script `npm run user`). Si el email no existe se verifica contra un hash ficticio, para que el tiempo de respuesta no revele qué cuentas existen.
-- **Registro cerrado por defecto** (`ALLOW_REGISTRATION=false`): `registrationOpen()` (`src/lib/auth/users.ts`) solo deja registrarse al primer usuario de una instalación vacía. El resto se crean con `npm run user -- create` (`prisma/scripts/user-admin.ts`).
-- **Límites de intentos** (`src/lib/rate-limit.ts`, ventana deslizante en memoria):
+- **Auth.js v5** (`src/auth.ts`, configuración común en `src/auth.config.ts`): contraseña y llaves de acceso (WebAuthn). Sesiones **JWT de 7 días**.
+- **Contraseñas** con **Argon2id** (`src/lib/auth/scrypt.ts`); los hashes scrypt antiguos se aceptan y se rehacen al entrar. Con un email inexistente se verifica un hash ficticio.
+- **2FA TOTP** y códigos de recuperación. ADMIN y COACH sin 2FA ni llave, pasada `STAFF_2FA_REQUIRED_FROM`, solo pueden configurarla (403 `second_factor`).
+- **Registro cerrado por defecto** (`ALLOW_REGISTRATION=false`): solo el primer usuario de una instalación vacía. El resto, con `npm run user -- create`, invitación o enlace de ficha.
+- **Proxy** (`src/proxy.ts` + `src/auth-proxy.ts`): solo comprueba firma y caducidad del token, sin BD. Rutas públicas de página: `/login`, `/register`, `/reset`, `/reclamar`, `/offline`, `/legal`.
+  La **revocación** (`sessionVersion`, suspensión, cuenta borrada) se comprueba en `currentSession` (layout de la app y páginas) y en `requireUser` (API).
+- **`requireUser()`** (todas las rutas `/api` con sesión) aplica, en este orden: 401 sin sesión; 403 `terms_required` en escrituras sin las condiciones vigentes; 403 `second_factor`; 429 por el tope de escrituras; 403 `health_consent` en rutas de salud.
+  `route()` (`src/lib/api.ts`) además rechaza las escrituras con un `Origin` ajeno.
+- **Límites** (`src/lib/rate-limit-db.ts`, tabla `RateLimitHit`, con respaldo en memoria). Las cifras están en `LIMITS` (`src/lib/rate-limit.ts`). Los principales:
 
-  | Qué | Límite | Clave |
-  |---|---|---|
-  | Login | 10 / 15 min | IP (última entrada de `X-Forwarded-For`, la que añade el proxy) |
-  | Login por cuenta | 5 fallos seguidos → bloqueo 15 min (`User.failedLogins`, `lockedUntil`) | cuenta |
-  | Registro | 5 / h | IP |
-  | Re-autenticación (cambiar contraseña/email, borrar cuenta) | 5 / 15 min | usuario |
-  | IA: chat · subida · flashcards/coach | 60 · 10 · 10 / h | usuario |
-  | Exportaciones | 5 / h | usuario |
+  | Qué | Límite |
+  |---|---|
+  | Inicio de sesión fallido (email+IP) | 5 en 15 min cierran esa IP |
+  | Inicio de sesión fallido (email, cualquier IP) | retraso creciente y, con 20 en 15 min, solo entran dispositivos ya conocidos |
+  | Registro | 5 / h por IP |
+  | Re-autenticación y 2FA | 5 / 15 min |
+  | IA: chat · subida · generar | 60 · 10 · 10 / h |
+  | Exportaciones | 5 / h |
 
-  Al superarlos: 429 con `Retry-After` (API) o "Demasiados intentos" (login, mismo mensaje para IP y cuenta bloqueada).
-- **Sesiones JWT de 7 días con revocación.** El token lleva `sv` (= `User.sessionVersion`). El callback `jwt` lo compara con la BD en cada petición: cambiar la contraseña o el email, "cerrar sesión en todos los dispositivos" o `npm run user -- reset-password` incrementan `sessionVersion` e invalidan todos los tokens emitidos. Un usuario borrado también pierde la sesión al instante.
-- **Cabeceras** (`src/proxy.ts`, `src/lib/security/csp.ts`, `next.config.ts`): CSP con *nonce* por petición (`script-src 'self' 'nonce-…' 'strict-dynamic'`, `connect-src 'self'`, `frame-ancestors 'none'`), HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` y `Cross-Origin-Opener-Policy`. `style-src` permite `'unsafe-inline'` porque Recharts y sonner usan atributos `style` (un nonce no los cubre).
-- **Roles:** `ATHLETE`, `COACH` y `ADMIN`.
-- **`requireUser()`** (API) devuelve 401 en JSON. **`pageUser()`** (páginas) redirige a `/login`.
-- **Vínculo coach → atleta** (`CoachAthlete`):
-  1. El coach invita al atleta por email; el vínculo queda en `PENDING`.
-  2. Solo el atleta puede aceptarlo (`ACTIVE`) y conceder `canPlan`.
-  3. Cualquiera de los dos puede revocarlo.
-  4. `resolveAthleteId(user, athleteId, mode)` (`src/lib/auth/session.ts`) aplica las reglas:
-
-     | Caso | Resultado |
-     |---|---|
-     | Sin `athleteId` | El propio usuario |
-     | `ADMIN` | Acceso a cualquier atleta |
-     | `COACH` | Solo con vínculo `ACTIVE`; para escribir además necesita `canPlan` |
-- **Privacidad.** Finanzas, nutrición y estudio **nunca** aceptan `athleteId`: son datos privados de cada usuario.
-- **Derechos sobre los datos** (`src/lib/account/service.ts`):
-  - **Exportar:** `GET /api/account/export` devuelve un JSON con todas las tablas del usuario (sin hash de contraseña ni rutas internas). `GET /api/export/training|finance` → CSV para Excel (`;`, coma decimal, BOM, fórmulas neutralizadas).
-  - **Borrar:** `DELETE /api/account` con contraseña y `confirm: "ELIMINAR"`. Borra en orden por las FK `RESTRICT` (movimientos → suscripciones → sesiones → usuario) y elimina `UPLOAD_DIR/<userId>`. Los ejercicios propios que usen sesiones de otros atletas (planificadas por un coach) pasan al catálogo global para no romper datos ajenos.
+- **Roles:** `ATHLETE`, `COACH`, `ADMIN`. El ADMIN no tiene atajo a los datos de nadie.
+- **Entrenadora y atleta** (`CoachAthlete`, clubes por `OrgMember`): ámbitos `LOAD`, `SESSIONS`, `RECOVERY`, `PLANNING`, `REPORTS`, `NUTRITION` y el permiso `canPlan`.
+  `RECOVERY` y `NUTRITION` nunca nacen marcados y piden consentimiento expreso (`COACH_RECOVERY`, `COACH_NUTRITION`).
+  **`resolveAthleteId()`** (`src/lib/auth/session.ts`) es la única puerta hacia datos de otra persona: vínculo activo, sin limitación del tratamiento, ámbito pedido y, para escribir, `canPlan`.
+- **Finanzas y Estudio no se comparten** por ese camino. Los mazos se comparten aparte y los menús y alimentos van por copia.
+- **Salud:** nada se guarda sin el consentimiento `HEALTH` en su versión vigente (`HEALTH_CONSENT_VERSION`); retirarlo borra la salud (`src/lib/privacy/health-erase.ts`).
+- **Cabeceras** (`src/proxy.ts`, `src/lib/security/csp.ts`): CSP con *nonce*, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy` y `Cross-Origin-Opener-Policy`.
+- **Derechos sobre los datos** (`src/lib/account/`): exportar en JSON (guiada por módulos) y CSV; borrar la cuenta (contraseña y «ELIMINAR»); restaurar en una cuenta vacía.
 
 ---
 
@@ -165,7 +158,7 @@ rulesToday(userId, día)                                      src/lib/rules/rule
 - el informe es HTML sin JavaScript con `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`;
 - `src/test/api-auth.test.ts` lista estas rutas y comprueba que limitan peticiones.
 
-### 3.1f Novedades de la v1.5
+### 3.1f Salud, carga y plataforma (desde la v1.5)
 
 **Salud de la mujer** (`src/lib/health/women.ts` puro, `women-service.ts`):
 - `WomenHealth` (ajustes) y `HealthLog` (cribado, analítica, suelo pélvico, semana de descanso) guardan el contenido **cifrado** con `sealJson` (AES-256-GCM, `DATA_ENCRYPTION_KEY` o `TOTP_ENCRYPTION_KEY`); en claro solo la fecha del registro. El tipo de registro va dentro del cifrado.
@@ -199,7 +192,7 @@ rulesToday(userId, día)                                      src/lib/rules/rule
 
 **PATCH parciales:** zod 4 aplica los `.default()` también dentro de `.partial()`. `parsePatchBody` (`lib/api.ts`) y `pickPatch` (`rules/prefs.ts`) devuelven solo las claves enviadas; úsalos en todo PATCH con un esquema con valores por defecto.
 
-### 3.1g Novedades de la v1.6
+### 3.1g Fuerza, plan, estudio y viajes (desde la v1.6)
 
 **Regla transversal: nada escribe en `PlanDay`, `PlanMeso` ni en las sesiones planificadas sin una acción explícita.** `planning/v16-plan.int.test.ts` comprueba que el plan queda idéntico tras pedir sugerencias de kg, afinamiento y recolocación.
 
@@ -243,7 +236,7 @@ rulesToday(userId, día)                                      src/lib/rules/rule
 - `account/restore.ts`: valida `lifeos-export/2`, exige cuenta vacía, recrea sesiones con `createTrainingSession` y vuelve a cifrar lo de salud con la clave del servidor.
 - `coach/compare.ts`: carga 7 días, cumplimiento 14 y mejor marca 30, cada dato solo con su permiso.
 
-### 3.1h Novedades de la v1.7
+### 3.1h Seguridad, privacidad y rutinas (desde la v1.7)
 
 **Reglas transversales:**
 - La rutina del cuestionario se guarda como **borrador** (`saveDraftPlan` con `source: "ROUTINE"`, códigos RT1, RT2…) y solo se activa con `activateAiPlan`.
@@ -328,7 +321,7 @@ rulesToday(userId, día)                                      src/lib/rules/rule
   - `sweatRate` (`(pre − post + bebido − orina) / h`; litros por hora para no pasar del 2 % del peso);
   - `supplementWeek` (`Supplement.days`, 1 = lunes; `SupplementLog` único por día).
 - `study/coursework.ts`:
-  - `parseCardLines` (las tarjetas a mano usan el mismo `Flashcard` y SM-2);
+  - `parseCardLines` (las tarjetas a mano usan el mismo `Flashcard` y el mismo repaso);
   - `assignmentAlert`, `subjectAverages`;
   - `focusBySlot` (inicio = `createdAt − minutos`, en hora de Madrid).
 
@@ -360,7 +353,7 @@ rulesToday(userId, día)                                      src/lib/rules/rule
   - limpieza de huérfanos y reintento;
   - actualización del servicio de copias.
 
-### 3.1i Novedades de la v1.10
+### 3.1i Integraciones: Telegram, alimentos, OCR, IA con imágenes y Strava
 
 **Telegram por usuario** (`lib/telegram/link.ts`, `lib/admin/telegram.ts`):
 - Recepción por **sondeo**: el planificador llama a `getUpdates` cada 30 s si hay `TELEGRAM_BOT_TOKEN`. No hay webhook ni puerto abierto.
@@ -462,6 +455,55 @@ POST /api/recovery  (upsert por fecha)
 - **Suscripciones `autoPost`:** `POST /api/finance/subscriptions/run` contabiliza cada cobro vencido (≤ hoy) y avanza `nextChargeDate`.
   - Es idempotente.
   - Conserva el día ancla: un cobro el día 31 pasa a 28/29 en febrero y vuelve al 31 en marzo.
+
+---
+
+### 3.5 Entreno: fuerza, vídeo y atletismo (v3.7–v3.28)
+
+- **Superseries y tipos de serie** (`training/set-types.ts`): descendente, cluster y AMRAP. La descendente suma tonelaje y carga pero no otra serie; ni ella ni el cluster estiman 1RM.
+- **Discos y calentamiento** (`plates.ts`, `warmup-sets.ts`): con la barra y discos guardados en las preferencias; si el peso no sale, los dos más cercanos.
+- **Series semanales por grupo** (`weekly-sets.ts`): el grupo principal suma 1 y los de apoyo 0,5; se compara con la pauta elegida.
+- **Avisos y vuelta** (`rules/`, `recovery/return-step.ts`): sin ningún valor por defecto; sin regla activa no hay aviso. El escalón de vuelta solo cambia al aceptar.
+- **Vídeos de lanzamientos** (`throw-video*.ts`, `ThrowVideo`): el recorte se hace en el navegador sin recodificar; cifrado en disco, máximo 60 MB por trozo y 1 GB por persona; fuera de las copias de seguridad. Medición de ángulo y velocidad con margen al 95 % (`throw-video-measure.ts`). Comparar y superponer no guardan nada.
+- **Compartir un vídeo** (`throw-video-share-service.ts`, `throw-video-share-read.ts`): uno a uno, con consentimiento `COACH_VIDEO` en cada vídeo y solo con vínculo directo (no el club). Sin descarga. Se corta al dejar de compartir, al romper el vínculo o al mandar la sesión a la papelera. Los comentarios van ligados a un fotograma.
+- **Talonamiento** (`run-up.ts`): carreras con marcas y viento; mediana de la salida por viento.
+- **Exportar la semana** (`week-export.ts`) y **plan en JSON** (formato en [`docs/formato-plan-json.md`](docs/formato-plan-json.md)); **reglas en JSON** ([`docs/formato-reglas-json.md`](docs/formato-reglas-json.md)).
+
+### 3.6 Recuperación y «Hoy»
+
+- **Control de la mañana, dolor de sesión, medidas y fotos** (`recovery/morning*`, `session-pain*`, `body-measures*`): cifrados; la entrenadora solo ve lo que permite `RECOVERY` con consentimiento.
+- **Hábitos asociados** (`habit-association.ts`): el hábito del día D contra sueño, VFC, pulso en reposo y readiness de D+1, hasta 180 días y con un mínimo de días con y sin. Es asociación, no causa; sin IA.
+- **Hora de acostarse** (`bedtime.ts`): hora de levantarse menos objetivo, parte de la deuda, extra si mañana hay sesión exigente y minutos en dormirse.
+
+### 3.7 Nutrición (v3.4–v3.25)
+
+- **Alimentos y nutrientes** (`nutrition/nutrients.ts`, `reference.ts`): sin dato = `null`, nunca 0. Alimentos de laboratorio (CIQUAL, USDA) y propios.
+- **Energía y macros** (`energy*.ts`, `macro-rules.ts`): basal (ISAK reciente o fórmula) × actividad + kcal de las sesiones; la calibración solo cambia al aceptar. Disponibilidad energética solo para la dueña.
+- **Borradores** (voz o texto `meal-text.ts`, foto `food-ai.ts`, receta `recipe-draft.ts`, plantillas, recurrentes, menús): nada se anota sin aceptar.
+- **Alérgenos** (`allergens.ts`): avisan, nunca bloquean; «sin datos» nunca significa «sin alérgenos».
+- **Profesional** (`pro-view.ts`, `menu-service.ts`, `share-service.ts`, `pro-notes-service.ts`): vista de solo lectura con `NUTRITION`; compartir por copia; las notas privadas las ve solo su autora.
+- **Despensa** (`pantry*.ts`): cruza por nombre y solo descuenta gramos que conoce.
+
+### 3.8 Estudio (v3.24–v3.25)
+
+- **Tarjetas** (`study/cards/`): frases con huecos, zonas tapadas de una imagen (cifrada) y **Anki** `.apkg` (`study/anki/`).
+- **Escuchar** (`speech.ts`, voz del móvil) y **mapa mental** (`mind-map.ts`) salen del resumen, sin IA.
+
+### 3.9 Finanzas (v3.23)
+
+- **Metas** (`savings*.ts`): aportaciones como apuntes propios; no mueven dinero.
+- **Saldo previsto** (`forecast*.ts`): suscripciones, viajes y cuotas de club pendientes **en euros**; no estima ingresos ni gasto diario.
+- **Suscripciones detectadas** (`detect-subs.ts`), **patrimonio** (`net-worth.ts`) y **gastos compartidos** (`split*.ts`): los nombres de personas son texto, sin cuenta, y no generan movimientos.
+- **Huso en viajes** (`travel-tz.ts`): guía de acostarse y levantarse; no es pauta médica.
+
+### 3.10 Entrenadora sin cuenta, clubes y eventos
+
+- **Fichas** (`managed/`): atleta sin cuenta con alias; permiso implícito sin `RECOVERY`. Planes, cuotas, seguimiento, exportación, limitación, borrado, enlace de solo lectura y «reclamar la ficha».
+- **Clubes** (`clubs/`): eventos (semanales hasta 26), aforo y lista de espera, pasar lista, tablón sin respuestas, coche compartido (mayores de 18 y staff, punto de encuentro de una lista cerrada) y cuotas apuntadas.
+
+### 3.11 Copias y operación
+
+- **Copias** (`deploy/backup/`): cifradas con age; Administración las lista y descarga (`admin/backup-files.ts`) y las sube a **Google Drive** (`admin/backup-drive.ts`), con las claves de Google escritas en el panel.
 
 ---
 
@@ -597,17 +639,19 @@ Reglas:
 - **Respaldo:** si alguien no tiene IA propia y el servidor define `GEMINI_API_KEY`, se usa esa. Sin ninguna, 503 `ai_not_configured`.
 - **Cuentas demo:** no pueden configurar una IA propia.
 
+**IA local primero.** Con `LOCAL_AI_BASE_URL` el servidor de IA propio va primero (`src/lib/ai/local.ts`). Con `LOCAL_AI_ONLY=true` nada sale a proveedores externos; con el local apagado la IA responde 503. La recuperación sin permiso `RECOVERY` se quita del prompt y del texto (`ai/recovery-redact.ts`).
+
 **Consentimiento.** Nada sale hacia la IA sin permiso explícito del dueño de los datos: `User.aiConsentAt` (interruptor en *Ajustes → Privacidad e IA*, `PUT /api/account/ai-consent`). `assertAiAllowed(userId)` (`src/lib/ai/guard.ts`) se ejecuta al principio de la subida y del proceso de apuntes, `askStudyQuestion`, `generateFlashcards` y `generateWeeklyCoachReport`. En el coach cuenta el consentimiento del **atleta**, aunque el informe lo pida su entrenador.
 
-**Tareas programadas** (`src/instrumentation.ts` → `src/lib/scheduler.ts`, `SCHEDULER_ENABLED`): al arrancar y cada hora, cobra las suscripciones vencidas de todos los usuarios, envía el resumen diario por push (desde las 7:00), genera el informe del coach de la semana anterior a quien tenga consentimiento, haya entrenado y aún no lo tenga, y borra la auditoría de más de 180 días. Ambas tareas son idempotentes: si el contenedor estuvo apagado, se ponen al día al arrancar. El cobro de suscripciones reserva la fecha con un `UPDATE … WHERE nextChargeDate = <leída>` para no cobrar dos veces si coincide con el botón manual.
+**Tareas programadas** (`src/instrumentation.ts` → `src/lib/scheduler.ts`, `SCHEDULER_ENABLED`): al arrancar y cada hora, cobra las suscripciones vencidas de todos los usuarios, envía el resumen diario por push (desde las 7:00), genera el informe del coach de la semana anterior a quien tenga consentimiento, haya entrenado y aún no lo tenga, y aplica los plazos de conservación (`RETENTION_*_DAYS`). Las tareas son idempotentes: si el contenedor estuvo apagado, se ponen al día al arrancar. El cobro de suscripciones reserva la fecha con un `UPDATE … WHERE nextChargeDate = <leída>` para no cobrar dos veces si coincide con el botón manual.
 
 ### 5.1 RAG sobre apuntes
 
 ```
 POST /api/ai/documents (multipart: file, subject?)            → 202 + documento en PENDING
   ├─ assertAiAllowed(): sin IA (propia ni del servidor) → 503; sin consentimiento → 403 (antes de tocar disco)
-  ├─ valida: PDF / TXT / MD, ≤ 15 MB, contenido real (PDF empieza por %PDF-, texto = UTF-8 sin NUL)
-  │          y cuota por usuario (UPLOAD_QUOTA_MB, 200 MB por defecto)
+  ├─ valida: PDF / TXT / MD / DOCX / PPTX, ≤ 15 MB, contenido real (PDF empieza por %PDF-, texto = UTF-8 sin NUL)
+  │          y cuota por usuario (UPLOAD_QUOTA_MB, 5120 MB por defecto y como tope)
   ├─ guarda el fichero en UPLOAD_DIR/<userId>/<docId>.<ext>
   └─ encola el trabajo (pg-boss, cola "ingest-document")
 
@@ -641,14 +685,13 @@ trabajador (src/lib/jobs/queue.ts, arrancado en instrumentation.ts) → processD
 - **Generación:** toma fragmentos repartidos por todo el documento (máximo ~40 000 caracteres) y llama a `generateJson()` con un esquema zod.
   - Gemini recibe el esquema como `responseJsonSchema` (decodificación restringida); el resto de proveedores, en las instrucciones.
   - El servidor vuelve a **validar** la respuesta: si no cumple el contrato, 502.
-- **Repaso:** **SM-2** (`sm2.ts`).
-
-  | Nota | Efecto |
-  |---|---|
-  | < 3 | Reinicia la serie (intervalo de 1 día) y resta 0,2 al EF |
-  | ≥ 3 | Intervalos de 1 → 6 → intervalo × EF |
-
-  El EF (factor de facilidad) nunca baja de 1,3.
+- **Repaso: FSRS-6** (`src/lib/study/cards/fsrs.ts`, sin dependencia, con los parámetros publicados).
+  - Cada tarjeta guarda estabilidad (días hasta que el recuerdo baja al 90 %) y dificultad (1–10).
+  - Notas 0–5 (herencia de SM-2): 0–2 «otra vez», 3 «difícil», 4 «bien», 5 «fácil».
+  - Retención elegible de 80 a 95 % (90 % por defecto).
+  - Las tarjetas que venían de SM-2 conservan su fecha y se convierten al repasarlas (`fromSm2`). «Otra vez» vuelve mañana.
+  - Cada repaso queda en `FlashcardReviewLog` (desde v3.24).
+- `src/lib/ai/sm2.ts` ya no se usa (queda con sus tests).
 
 ### 5.3 Coach de rendimiento semanal
 
@@ -671,7 +714,7 @@ trabajador (src/lib/jobs/queue.ts, arrancado en instrumentation.ts) → processD
   - Competición en ≤ 14 días: tapering (−40 a −60 % de volumen, intensidad mantenida).
   - Cada recomendación debe citar el dato que la justifica. Si faltan datos, va a `dataGaps`. Nunca diagnosticar lesiones.
 - **Salida validada:** `riskLevel`, `summary`, `keyFindings[]`, `recommendations[{area, action, rationale, priority}]`, `nextWeek{targetTssMin, targetTssMax, maxHardSessions, notes}` y `dataGaps[]`.
-- **Cron opcional:** para generarlo automáticamente cada lunes, programar un `POST` autenticado o una tarea que llame a `generateWeeklyCoachReport()`.
+- **Automático:** el planificador genera cada semana el informe de la anterior a quien tiene consentimiento, ha entrenado y aún no lo tiene (`src/lib/scheduler.ts`).
 
 ---
 
@@ -696,211 +739,503 @@ PATCH /api/planning/plan/day/[id]    → versión suave · cambiar de sitio (alt
 
 ## 6. Referencia de la API
 
-Todas las rutas requieren sesión, salvo `/api/auth/*`, `/api/health` y las dos rutas públicas con token (§ 3.1e). Los cuerpos son JSON y se validan con zod. Las fechas usan el formato `YYYY-MM-DD`.
+405 rutas en `src/app/api`. **Sesión** = la cuenta que ha entrado, sobre sus datos (además, `requireUser` del § 2). **Coach: ÁMBITO** = la entrenadora puede con `?athleteId=` si tiene ese ámbito (`write` = además `canPlan`). **Pública** = sin sesión; el secreto es un token. Los cuerpos son JSON validados con zod y las fechas van en `AAAA-MM-DD`; detalle exacto en cada `route.ts`.
 
-| Ruta | Métodos | Notas |
-|---|---|---|
-| `/api/auth/register` | POST | `{name, email, password≥10, role}`. 403 si el registro está cerrado |
-| `/api/account` | DELETE | `{password, confirm: "ELIMINAR"}` → borra la cuenta y sus datos |
-| `/api/account/password` | POST | `{currentPassword, newPassword}`; cierra todas las sesiones |
-| `/api/account/email` | POST | `{currentPassword, email}`; cierra todas las sesiones |
-| `/api/account/sessions` | DELETE | Cerrar sesión en todos los dispositivos |
-| `/api/account/ai-consent` | GET, PUT | `{enabled}` |
-| `/api/account/export` | GET | JSON con todos los datos del usuario |
-| `/api/export/training` · `/api/export/finance` · `/api/export/recovery` · `/api/export/nutrition` · `/api/export/study` | GET | CSV (v1.8: recuperación sin notas, comidas, estudio y notas) |
-| `/api/goals` · `/api/goals/[id]` | GET, POST · PATCH, DELETE | v1.8 · Objetivos con progreso calculado (`MARK`, `TEST`, `HABIT`, `BUDGET`, `CUSTOM`) |
-| `/api/review` | GET, PUT | v1.8 · Revisión semanal (resumen + `{weekStart, wentWell, change, focus}`) |
-| `/api/notifications` · `/api/push/snooze` | GET, POST · POST | v1.8 · Bandeja (POST = todas leídas) · `{id, minutes=60}` |
-| `/api/trash` · `/api/trash/[id]/restore` | GET · POST | v1.8 · Papelera de 7 días |
-| `/api/study/mock-exam` | POST, PUT | v1.8 · `{deckId, count}` → tarjetas al azar · `{deckId, failed}` → vuelven al repaso |
-| `/api/finance/transactions/[id]/category` · `/api/finance/category-rules[/id]` | PUT · GET, DELETE | v1.8 · `{categoryId, similar}` aprende la regla |
-| `/api/training/templates/[id]` · `/[id]/copy` | PATCH · POST | v1.8 · La entrenadora comparte `{shared}` · el atleta copia |
-| `/api/planning/events/[id]` | PATCH, DELETE | v1.8 · PATCH `{lat, lon}` del lugar |
-| `/api/usage` · `/api/csp-report` | POST | v1.8 · Uso local (beacon) · informes de la CSP (público, limitado) |
-| `/api/admin/integrity` | POST | v1.8 · Revisión de integridad (ADMIN con segundo factor) |
-| `/api/auth/[...nextauth]` | GET, POST | Auth.js (csrf, callback/credentials, session, signout) |
-| `/api/profile` | GET, PATCH | Perfil del atleta; cambiar CTL/ATL recalcula la PMC |
-| `/api/coach/links` | GET, POST | El coach invita por email |
-| `/api/coach/links/[id]` | PATCH | El atleta acepta, concede `canPlan` o revoca |
-| `/api/training/sessions` | GET, POST | Filtros `from`, `to`, `type`, `status`, `athleteId`; POST con unión discriminada por `type` |
-| `/api/training/sessions/[id]` | GET, PATCH, DELETE | PATCH = mismo cuerpo que el POST; ambos recalculan marcas y PMC |
-| `/api/training/recompute` | POST | `{from?, athleteId?}` → recalcula TSS y PMC con los umbrales de cada fecha |
-| `/api/training/pmc` | GET | `?days=7…730` → `series[]` (un punto por día) + `current` |
-| `/api/training/thresholds` | GET, POST | Umbrales con `effectiveFrom` |
-| `/api/training/exercises` | GET, POST | Catálogo global + ejercicios propios; `?q=` |
-| `/api/training/records` | GET | Marcas personales |
-| `/api/recovery` | GET, POST | Upsert diario → `readinessScore` |
-| `/api/planning/cycles` (`/[id]`) | GET, POST, DELETE | Macro, meso y micro jerárquicos; el hijo debe caber en las fechas del padre |
-| `/api/planning/events` (`/[id]`) | GET, POST, DELETE | Competición (prioridad A/B/C), test de 1RM, toma de marca, taper, descarga, bloque de estudio, examen |
-| `/api/tasks` (`/[id]`) | GET, POST, PATCH, DELETE | Prioridades LOW…URGENT |
-| `/api/nutrition/search` | GET | `?q=` (OFF con respaldo en caché) |
-| `/api/nutrition/products/[barcode]` | GET | EAN-8/13, UPC |
-| `/api/nutrition/entries` (`/[id]`) | GET, POST, DELETE | GET `?date=` → entradas, totales y objetivo |
-| `/api/nutrition/goals` | GET, POST | Versionado por `effectiveFrom` |
-| `/api/finance/accounts` | GET, POST | Con saldo; `openingBalanceCents` opcional |
-| `/api/finance/categories` | GET, POST | Jerárquicas |
-| `/api/finance/transactions` (`/[id]`) | GET, POST, DELETE | `mode: "simple"` o `mode: "split"` (líneas libres que deben sumar 0) |
-| `/api/finance/budgets` | GET, POST | GET devuelve el estado del periodo actual |
-| `/api/finance/cashflow` | GET | `?months=1…36` |
-| `/api/finance/spending` | GET | Gasto por categoría (por defecto, el mes actual) |
-| `/api/finance/subscriptions` (`/run`) | GET, POST | `run` contabiliza los cobros vencidos (idempotente) |
-| `/api/ai/documents` (`/[id]`, `/[id]/retry`) | GET, POST, DELETE, POST | Subida multipart → 202; el proceso sigue en segundo plano |
-| `/api/account/2fa` | GET, POST, PUT, DELETE | Estado · `{password}` → QR · `{code}` → activa y devuelve 10 códigos de recuperación · `{password, code}` → desactiva |
-| `/api/account/2fa/recovery-codes` | POST | `{password}` → 10 códigos nuevos (los anteriores dejan de valer) |
-| `/api/account/activity` | GET | Últimos 50 eventos de seguridad |
-| `/api/push` · `/api/push/subscription` · `/api/push/test` | GET · POST, DELETE · POST | Clave VAPID pública · alta/baja de un navegador · prueba |
-| `/api/training/templates` (`/[id]`) | GET, POST, DELETE | `{name, payload}` (cuerpo de sesión sin fecha, validado como una sesión) |
-| `/api/training/import` | POST | multipart `file` (.fit/.gpx/.tcx); `?save=1` crea la sesión. 409 si ya estaba importada |
-| `/api/recovery/injuries` (`/[id]`) | GET, POST, PATCH, DELETE | Lesiones; el coach las lee con el permiso `RECOVERY` |
-| `/api/nutrition/meals/copy` | POST | `{fromDate, toDate, mealType}` repetir una comida |
-| `/api/nutrition/meal-templates` (`/[id]`, `/[id]/apply`) | GET, POST, DELETE, POST | Comidas favoritas |
-| `/api/finance/import` (`/profiles`) | POST · GET, POST, DELETE | multipart `file`, `accountId`, `mapping`; `?commit=1` importa · formatos guardados |
-| `/api/health` | GET | Healthcheck público: sin sesión solo `{status: ok\|degradado}` (BD + cola de trabajos; 503 si no hay BD); con sesión añade `checks` |
-| `/api/planning/import` | POST | multipart `files` (zip o PDF «día a día», ≤ 30 MB); vista previa, o importa con `?commit=1`. Límite: 20/hora |
-| `/api/planning/plan` | GET | Bloques importados con sus versiones (`needsAnchor` si cuentan días hacia atrás) |
-| `/api/planning/plan/variant` | POST | `{code, variant, anchorDate?}` → activa una versión: crea sus sesiones y retira las planificadas de la otra |
-| `/api/planning/plan/[code]` | DELETE | Borra un bloque importado (sus sesiones planificadas y competiciones; lo hecho se queda) |
-| `/api/ai/study/chat` | POST | `{question, threadId?, documentIds?}` |
-| `/api/ai/study/threads` (`/[id]`) | GET, DELETE | Historial |
-| `/api/ai/flashcards/generate` | POST | `{documentId, count 3–40}` |
-| `/api/ai/flashcards/decks` · `/due` · `/[id]/review` | GET, GET, POST | Repaso SM-2 (`grade` 0–5) |
-| `/api/ai/coach/weekly` | GET, POST | `?preview=1` devuelve solo el snapshot |
-| `/api/ai-plan` | POST | Cuestionario → borrador (`aiGenerate`: 10/hora). 422 si la seguridad previa lo desaconseja |
-| `/api/ai-plan/[code]/activate` · `/regenerate` · `/feedback` | POST | Activar el borrador · regenerar · `{week, rating EASY\|OK\|HARD, pain}` |
-| `/api/planning/plan/day/[id]` | PATCH | `{mode}` versión suave · `{swap: lugar}` · `{alternative}` |
-| `/api/health/cycle` (`/log`) | GET, PUT, DELETE · POST | Ajustes del ciclo (cifrados) y registro diario. Solo la dueña |
-| `/api/training/rm` (`/[id]`, `/import`, `/test`) | GET, POST, DELETE | Tabla de RM, importar del anexo del plan, serie de test (Epley) |
-| `/api/training/aliases` | POST | Enlazar un ejercicio del plan con el catálogo o la RM |
-| `/api/settings/prefs` | GET, PATCH | «Mis reglas»: umbrales, redondeo, recordatorios, hidratos por día, checklist, objetivos de temporada |
-| `/api/calendar/feed` | GET, POST, DELETE | Estado · crear enlace .ics (sustituye al anterior; la URL solo se devuelve aquí) · revocar |
-| `/api/calendar/ics/[token]` | GET | **Público con token.** `text/calendar`, 60/hora por IP |
-| `/api/reports` (`/[id]`) | GET, POST · DELETE | Enlaces del informe para la entrenadora `{from, to, includeInjuries}` (≤ 120 días, ≤ 10 activos) |
-| `/api/report/[token]` | GET | **Público con token**, caduca a los 7 días. HTML sin JS |
-| `/api/finance/transactions/[id]` | PATCH | `{sport, eventId?}` marcar como gasto o ingreso deportivo |
-| `/api/health/women` (`/log`) | GET, PUT, DELETE · POST, DELETE | Salud de la mujer (cifrada). Solo la dueña; nunca el coach |
-| `/api/nutrition/water` | GET, POST, DELETE | Agua del día y objetivo · anotar · deshacer la última |
-| `/api/recovery/import` | POST | CSV de VFC y sueño con mapeo de columnas |
-| `/api/recovery/injuries/[id]/protocol` | POST, PUT, DELETE | Vuelta por fases |
-| `/api/training/sessions/[id]/move` | POST | `{date, copy?}` mover o duplicar una sesión planificada |
-| `/api/training/sessions/[id]/comments` | GET, POST, DELETE | Hilo atleta–coach (`?athleteId=` para el coach con permiso SESSIONS) |
-| `/api/training/tests` (`/[id]`) | GET, POST · DELETE | Tests físicos |
-| `/api/training/equipment` (`/[id]`) | GET, POST · PATCH, DELETE | Material: `{addUses, retired, lifeUses, lifeMonths, notes}` |
-| `/api/planning/manual` (`/day/[id]`, `/[code]/duplicate`) | POST · PUT · POST | Plan propio |
-| `/api/ai/ask` · `/api/ai/voice` | POST | Pregunta a tus datos · texto dictado → borrador (límite `aiChat`) |
-| `/api/study/classes` (`/[id]`) | GET, POST · DELETE | Horario y exámenes; GET incluye los choques de 14 días |
-| `/api/study/sessions` (`/[id]`) | GET, POST · DELETE | Horas de estudio (`?week=` lunes) |
-| `/api/habits` (`/[id]`, `/[id]/toggle`) | GET, POST · PATCH, DELETE · POST | Hábitos con racha; toggle `{date}` |
-| `/api/admin/status` | GET | Estado del servidor. Solo `ADMIN` |
-| `/api/health/reports` (`/[id]`) | GET, POST · DELETE | Enlaces para la médica o el fisio `{kind}`; DELETE revoca |
-| `/api/shared/health/[token]` | GET | **Pública** con token: HTML sin JS, caduca y se revoca |
-| `/api/safety` · `/api/safety/trip` · `/api/safety/contacts` (`/[id]`) | GET · POST, DELETE · POST · PATCH | «Entreno sola»: estado · salir/llegar · invitar · aceptar o quitar |
-| `/api/planning/taper` | GET, POST | `?eventId=` propuesta · `{eventId, apply}` aplica o quita el afinamiento (solo `taperPct`) |
-| `/api/training/sessions/[id]/reschedule` | GET | Huecos sugeridos (no mueve; mover usa la ruta de mover sesiones de la v1.5) |
-| `/api/planning/manual/[code]/week-template` | POST, PUT | Guardar una semana tipo · aplicarla `{week, templateId}` (solo plan propio) |
-| `/api/training/minimums` (`/[id]`) · `/api/training/prehab` (`/[id]`, `/[id]/toggle`) | GET, POST · DELETE / PATCH · POST | Mínimas · prehabilitación (marcar el día con `toggle`) |
-| `/api/recovery/body` · `/supplements` · `/appointments` (`/[id]`) | GET, POST · DELETE | Antropometría, suplementos (también PATCH, p. ej. «comprobado hoy») y citas |
-| `/api/recovery/import/days` | POST | Totales diarios (Apple Health, leído en el navegador) |
-| `/api/account/restore` | POST | Exportación `lifeos-export/2` → cuenta vacía (409 si no lo está) |
-| `/api/nutrition/shopping` (`/[id]`) | GET, POST, DELETE · PATCH | Lista de la compra; POST `{name}` o `{favorites}`; DELETE `?done=1` |
-| `/api/nutrition/recipes` (`/[id]`, `/[id]/use`) | GET, POST · DELETE · POST | Recetas; `use` `{as:"entry",date,mealType,servings}` o `{as:"favorite"}` |
-| `/api/study/exam-plan` (`/[id]`) | GET, POST · PATCH | Plan hasta el examen `{hours:{examId:h}}` · tachar `{done}` |
-| `/api/study/grades` (`/[id]`) | GET, POST · PATCH, DELETE | Notas con media ponderada |
-| `/api/finance/trips` (`/[id]`) | GET, POST · PATCH, DELETE | Viajes; PATCH `{reimbursed?, link?, unlink?}` |
-| `/api/finance/deadlines` (`/[id]`) | GET, POST · PATCH, DELETE | Plazos con aviso |
+### Cuenta, acceso y ajustes (34)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/account` | DELETE | Sesión | Borra la cuenta y sus datos (contraseña y la palabra «ELIMINAR») |
+| `/api/account/2fa` | GET, POST, PUT, DELETE | Sesión | Estado, activar, confirmar y desactivar la verificación en dos pasos |
+| `/api/account/2fa/recovery-codes` | POST | Sesión | Genera 10 códigos de recuperación nuevos (pide contraseña) |
+| `/api/account/activity` | GET | Sesión | Últimos eventos de seguridad de la cuenta |
+| `/api/account/ai-consent` | GET, PUT | Sesión | Ver y cambiar el consentimiento para la IA |
+| `/api/account/ai-provider` | GET, PUT, DELETE | Sesión | Ver, guardar y borrar la IA propia (la clave nunca se devuelve) |
+| `/api/account/ai-provider/test` | POST | Sesión | Probar la conexión con la IA guardada |
+| `/api/account/email` | POST | Sesión | Cambiar el correo (contraseña y, con 2FA, código o llave) |
+| `/api/account/export` | GET | Sesión | Descargar mis datos en JSON, entero o por módulos |
+| `/api/account/health-consent` | GET, POST, DELETE | Sesión | Estado, dar y retirar el consentimiento de salud |
+| `/api/account/onboarded` | POST | Sesión | Marcar el primer uso como hecho o descartado |
+| `/api/account/passkeys` | GET, POST | Sesión | Listar llaves de acceso y registrar una nueva |
+| `/api/account/passkeys/[id]` | DELETE | Sesión | Borrar una llave de acceso |
+| `/api/account/password` | POST | Sesión | Cambiar la contraseña (cierra todas las sesiones) |
+| `/api/account/privacy` | GET, POST | Sesión | Consentimientos, derechos RGPD y limitación del tratamiento |
+| `/api/account/reauth-options` | POST | Sesión | Reto de llave de acceso para confirmar operaciones sensibles |
+| `/api/account/restore` | GET, POST | Sesión | Saber si la cuenta está vacía y restaurar un JSON exportado |
+| `/api/account/sessions` | DELETE | Sesión | Cerrar sesión en todos los dispositivos |
+| `/api/account/telegram` | GET, POST, PATCH, DELETE | Sesión | Vincular, pausar y desvincular Telegram |
+| `/api/account/terms` | POST | Sesión | Aceptar la versión vigente de condiciones y privacidad |
+| `/api/auth/[...nextauth]` | GET, POST | Pública (Auth.js) | Inicio y cierre de sesión, sesión y CSRF |
+| `/api/auth/register` | POST | Pública (límite por IP) | Crear cuenta de atleta; respeta `ALLOW_REGISTRATION` |
+| `/api/csp-report` | POST | Pública (límite por IP) | Informes de violación de la CSP |
+| `/api/health` | GET | Pública (detalle con sesión) | Salud del servicio (Docker, `update.sh`, vigilante) |
+| `/api/passkeys/login-options` | POST | Pública (límite por IP) | Reto para entrar con una llave de acceso |
+| `/api/profile` | GET, PATCH | Sesión | Perfil del atleta |
+| `/api/settings/apple-fitness/test` | POST | Sesión | Probar el envío con el token |
+| `/api/settings/apple-fitness/token` | GET, POST, DELETE | Sesión | Estado, generar y revocar el token de Apple |
+| `/api/settings/prefs` | GET, PATCH | Sesión | «Mis reglas»: umbrales y ajustes |
+| `/api/settings/rules` | GET, POST | Sesión | Reglas propias de aviso |
+| `/api/settings/rules/[key]` | PATCH, DELETE | Sesión | Editar, activar o borrar una regla |
+| `/api/settings/rules/export` | GET | Sesión | Exportar las reglas a JSON |
+| `/api/settings/rules/import` | POST | Sesión | Importar reglas (vista previa y aceptar) |
+| `/api/usage` | GET, POST | Sesión | Uso local de la app (solo en esta instalación) |
+
+### Administración (17)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/admin/backups` | GET | ADMIN con 2FA | Listar las copias cifradas del servidor |
+| `/api/admin/backups/[file]` | GET | ADMIN con 2FA | Descargar una copia (cifrada con age) |
+| `/api/admin/backups/drive` | GET, POST, PUT, DELETE | ADMIN con 2FA | Estado, credenciales, subida manual y desconexión de Google Drive |
+| `/api/admin/backups/drive/callback` | GET | ADMIN con 2FA | Vuelta de Google: guarda la conexión y empieza la subida |
+| `/api/admin/backups/drive/connect` | GET | ADMIN con 2FA | Empezar la conexión OAuth con Google Drive |
+| `/api/admin/catalog-sync` | GET, POST | ADMIN con 2FA | Estado y pasada corta de la sincronización del catálogo de alimentos |
+| `/api/admin/demo` | GET, POST | ADMIN con 2FA | Listar y crear cuentas demo |
+| `/api/admin/demo/[id]` | DELETE | ADMIN con 2FA | Borrar una cuenta demo |
+| `/api/admin/integrity` | POST | ADMIN con 2FA | Revisión de integridad (solo lectura) |
+| `/api/admin/invitations` | GET, POST | ADMIN con 2FA | Listar y crear invitaciones |
+| `/api/admin/invitations/[id]` | DELETE | ADMIN con 2FA | Revocar una invitación |
+| `/api/admin/reference-foods` | GET, POST | ADMIN con 2FA | Estado de los alimentos de laboratorio y borradores de nombres en español |
+| `/api/admin/reference-foods/[id]` | PATCH | ADMIN con 2FA | Aceptar, corregir o descartar el nombre en español |
+| `/api/admin/rotate-keys` | POST | ADMIN con 2FA | Volver a cifrar todo con la clave actual |
+| `/api/admin/status` | GET | ADMIN con 2FA | Estado del servidor |
+| `/api/admin/users` | GET | ADMIN con 2FA | Cuentas de la instalación (solo datos de acceso) |
+| `/api/admin/users/[id]` | POST | ADMIN con 2FA | Suspender, reactivar o crear un enlace de contraseña nueva |
+
+### Entrenamiento (54)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/training/aliases` | POST | Sesión | Enlazar un ejercicio del plan con el catálogo o la RM |
+| `/api/training/apple-fitness` | POST | Pública con token personal | Entrenos del Atajo de iOS → bandeja |
+| `/api/training/apple-fitness/import` | POST | Sesión | Entrenos del `export.xml` leídos en el navegador |
+| `/api/training/apple-fitness/pending` | GET | Sesión | Bandeja de borradores del reloj |
+| `/api/training/apple-fitness/pending/[id]` | POST | Sesión | Completar, crear o descartar un borrador |
+| `/api/training/equipment` | GET, POST | Sesión | Material y desgaste |
+| `/api/training/equipment/[id]` | PATCH, DELETE | Sesión | Anotar usos, retirar o borrar |
+| `/api/training/exercises` | GET, POST | Sesión · coach: SESSIONS (lectura) | Catálogo de ejercicios |
+| `/api/training/exercises/[id]` | GET, PATCH, DELETE | Sesión · coach: SESSIONS (lectura) | Ver, editar (grupo muscular, tipo de carga) o borrar |
+| `/api/training/exercises/[id]/video` | GET, PUT, DELETE | Sesión · coach: SESSIONS (lectura) | Vídeo de un ejercicio |
+| `/api/training/history-import` | POST | Sesión | Importar historial: vista previa y guardar |
+| `/api/training/history-import/template` | GET | Sesión | Plantilla CSV o XLSX |
+| `/api/training/import` | POST | Sesión | Importar un archivo `.fit`, `.gpx` o `.tcx` |
+| `/api/training/minimums` | GET, POST | Sesión | Mínimas y objetivos |
+| `/api/training/minimums/[id]` | DELETE | Sesión | Borrar una mínima |
+| `/api/training/pmc` | GET | Sesión · coach: LOAD | Serie PMC y recuperación |
+| `/api/training/prehab` | GET, POST | Sesión | Rutinas de prehabilitación |
+| `/api/training/prehab/[id]` | PATCH | Sesión | Editar o archivar |
+| `/api/training/prehab/[id]/toggle` | POST | Sesión | Marcar el día |
+| `/api/training/recompute` | POST | Sesión · coach: LOAD (write) | Recalcular TSS y PMC |
+| `/api/training/records` | GET | Sesión · coach: LOAD | Marcas personales |
+| `/api/training/reference-curves` | GET, POST | Sesión (crear: entrenadora o ADMIN) | Curvas de referencia citadas |
+| `/api/training/reference-curves/[id]` | DELETE | Sesión (autora) | Borrar una curva |
+| `/api/training/reference-curves/[id]/compare` | GET | Sesión · coach: LOAD | Comparar tus resultados con la curva |
+| `/api/training/rm` | GET, POST | Sesión | Tabla de RM |
+| `/api/training/rm/[id]` | DELETE | Sesión | Borrar un valor |
+| `/api/training/rm/import` | GET, POST | Sesión | Importar la RM del anexo del plan |
+| `/api/training/rm/test` | POST | Sesión | Serie de test → RM estimada |
+| `/api/training/run-ups` | POST | Sesión | Crear un talonamiento |
+| `/api/training/run-ups/[id]` | PATCH, DELETE | Sesión | Editar o borrar un talonamiento |
+| `/api/training/run-ups/[id]/checks` | POST | Sesión | Anotar que se usó |
+| `/api/training/run-ups/[id]/checks/[checkId]` | DELETE | Sesión | Borrar ese apunte |
+| `/api/training/sessions` | GET, POST | Sesión · coach: SESSIONS (crear: write) | Listar y crear sesiones |
+| `/api/training/sessions/[id]` | GET, PATCH, DELETE | Sesión · coach: SESSIONS | Ver, editar o enviar a la papelera |
+| `/api/training/sessions/[id]/close` | POST | Sesión | Cierre rápido de la sesión |
+| `/api/training/sessions/[id]/comments` | GET, POST, DELETE | Sesión · coach: SESSIONS | Comentarios atleta–entrenadora |
+| `/api/training/sessions/[id]/move` | POST | Sesión | Mover o duplicar una sesión planificada |
+| `/api/training/sessions/[id]/pain` | GET, POST | Sesión | Dolor por zona (salud) |
+| `/api/training/sessions/[id]/reschedule` | GET | Sesión | Huecos sugeridos para recolocar |
+| `/api/training/templates` | GET, POST | Sesión | Plantillas de sesión |
+| `/api/training/templates/[id]` | PATCH, DELETE | Sesión (compartir: COACH) | Borrar o compartir una plantilla |
+| `/api/training/templates/[id]/copy` | POST | Sesión | Copiar una plantilla compartida |
+| `/api/training/tests` | GET, POST | Sesión | Tests físicos |
+| `/api/training/tests/[id]` | DELETE | Sesión | Borrar un test |
+| `/api/training/tests/fv` | GET, POST | Sesión | Perfil fuerza-velocidad |
+| `/api/training/tests/fv/[id]` | DELETE | Sesión | Borrar una serie F-V |
+| `/api/training/tests/jump` | POST | Sesión | Saltos medidos en vídeo |
+| `/api/training/thresholds` | GET, POST | Sesión · coach: LOAD (guardar: write) | Umbrales por fecha de vigencia |
+| `/api/training/throw-videos` | GET, POST | Sesión | Vídeos de lanzamientos (solo la dueña) |
+| `/api/training/throw-videos/[id]` | GET, PATCH, DELETE | Sesión | Ver, asignar, medir o borrar un vídeo |
+| `/api/training/throw-videos/[id]/comments/[commentId]` | DELETE | dueña del vídeo | Quitar un comentario |
+| `/api/training/throw-videos/[id]/shares` | POST, DELETE | dueña del vídeo | Compartir o dejar de compartir con una entrenadora |
+| `/api/training/throw-videos/shares` | GET, DELETE | dueña del vídeo | Contar y dejar de compartir todos |
+| `/api/training/week/export` | GET | Sesión | Exportar una semana en Markdown o JSON |
+
+### Planificación y plan con IA (34)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/ai-plan` | POST | Sesión | Cuestionario → plan con IA en borrador |
+| `/api/ai-plan/[code]/activate` | POST | Sesión · coach: PLANNING (write) | Activar el borrador (crea las sesiones planificadas) |
+| `/api/ai-plan/[code]/feedback` | POST | Sesión | Valorar la semana y proponer cambios (no toca el plan) |
+| `/api/ai-plan/[code]/feedback/apply` | POST | Sesión | Aplicar al plan los cambios propuestos |
+| `/api/ai-plan/[code]/regenerate` | POST | Sesión | Generar otro borrador con las mismas respuestas |
+| `/api/goals` | GET, POST | Sesión | Objetivos con su progreso |
+| `/api/goals/[id]` | PATCH, DELETE | Sesión | Actualizar o borrar un objetivo |
+| `/api/habits` | GET, POST | Sesión | Hábitos y rachas |
+| `/api/habits/[id]` | PATCH, DELETE | Sesión | Renombrar, archivar o borrar un hábito |
+| `/api/habits/[id]/toggle` | POST | Sesión | Marcar o desmarcar un día |
+| `/api/planning/competitions/import` | POST | Sesión | Añadir competiciones de un calendario |
+| `/api/planning/competitions/parse` | POST | Sesión | Leer el calendario de la federación o del club |
+| `/api/planning/cycles` | GET, POST | Sesión · coach: PLANNING | Ciclos de la temporada |
+| `/api/planning/cycles/[id]` | DELETE | Sesión · coach: PLANNING (write) | Borrar un ciclo y sus subciclos |
+| `/api/planning/events` | GET, POST | Sesión · coach: PLANNING | Eventos del calendario |
+| `/api/planning/events/[id]` | PATCH, DELETE | Sesión · coach: PLANNING (write) | Cambiar el lugar o borrar un evento |
+| `/api/planning/import` | POST | Sesión · coach: PLANNING (write) | Importar el plan (PDF, zip o Word) |
+| `/api/planning/manual` | GET, POST | Sesión · coach: PLANNING (write) | Crear un plan propio |
+| `/api/planning/manual/[code]/duplicate` | POST | Sesión · coach: PLANNING (write) | Copiar una semana en la siguiente |
+| `/api/planning/manual/[code]/week-template` | POST, PUT | Sesión · coach: PLANNING (write) | Guardar o aplicar una semana tipo |
+| `/api/planning/manual/day/[id]` | PUT | Sesión · coach: PLANNING (write) | Guardar un día del plan propio |
+| `/api/planning/manual/day/[id]/all-weeks` | POST | Sesión · coach: PLANNING (write) | Llevar cambios a todas las semanas (con vista previa) |
+| `/api/planning/plan` | GET | Sesión | Bloques importados con sus versiones |
+| `/api/planning/plan/[code]` | DELETE | Sesión · coach: PLANNING (write) | Borrar un bloque importado |
+| `/api/planning/plan/day/[id]` | POST | Sesión | Versión suave, otro sitio o ejercicio alternativo |
+| `/api/planning/plan/variant` | POST | Sesión · coach: PLANNING (write) | Activar otra versión de un bloque |
+| `/api/planning/taper` | GET, POST | Sesión · coach: PLANNING (write) | Proponer, aplicar o quitar el afinamiento |
+| `/api/review` | GET, PUT | Sesión | Revisión semanal |
+| `/api/routine` | GET, POST | Sesión | Rutinas del cuestionario (borrador, sin IA) |
+| `/api/routine/[id]/tests` | POST | Sesión | Anotar un retest |
+| `/api/tasks` | GET, POST | Sesión | Tareas (también repetidas) |
+| `/api/tasks/[id]` | PATCH, DELETE | Sesión | Editar o borrar una tarea |
+| `/api/trash` | GET | Sesión | Papelera (7 días) |
+| `/api/trash/[id]/restore` | POST | Sesión | Deshacer un borrado |
+
+### Recuperación, salud y seguridad (49)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/health/biomarkers` | GET, POST | Sesión | Biomarcadores propios (cifrados) |
+| `/api/health/biomarkers/[id]` | PATCH, DELETE | Sesión | Editar o borrar un biomarcador |
+| `/api/health/biomarkers/[id]/entries` | PUT, DELETE | Sesión | Guardar o borrar un valor |
+| `/api/health/body-composition` | GET, POST, DELETE | Sesión | Composición corporal ISAK (solo la dueña) |
+| `/api/health/body-composition/import` | POST | Sesión | Importar mediciones ISAK (CSV o JSON) |
+| `/api/health/body-composition/preview` | POST | Sesión | Calcular sin guardar |
+| `/api/health/cycle` | GET, PUT, DELETE | Sesión | Ajustes del ciclo (cifrados) y borrado |
+| `/api/health/cycle/log` | POST | Sesión | Registro diario del ciclo |
+| `/api/health/reports` | GET, POST | Sesión | Enlaces temporales para médica, fisio o informe anual |
+| `/api/health/reports/[id]` | DELETE | Sesión | Revocar un enlace |
+| `/api/health/women` | GET, PUT, DELETE | Sesión | Salud de la mujer (cifrada) |
+| `/api/health/women/log` | POST, DELETE | Sesión | Cribado, analítica, suelo pélvico y descansos |
+| `/api/recovery` | GET, POST | Sesión · coach: RECOVERY | Registro diario de recuperación (calcula readiness) |
+| `/api/recovery/apple-health` | POST | Pública con token personal (salud exige consentimiento) | Métricas diarias del Atajo de iOS |
+| `/api/recovery/apple-health/conflicts/[id]` | POST | Sesión | Elegir el valor en un conflicto |
+| `/api/recovery/appointments` | GET, POST | Sesión | Citas médicas o de fisio |
+| `/api/recovery/appointments/[id]` | DELETE | Sesión | Borrar una cita |
+| `/api/recovery/body` | GET, POST | Sesión | Perímetros y pliegues (cifrados) |
+| `/api/recovery/body/[id]` | DELETE | Sesión | Borrar una medida |
+| `/api/recovery/import` | POST | Sesión | Importar VFC y sueño en CSV |
+| `/api/recovery/import/days` | POST | Sesión | Totales diarios de Apple Salud leídos en el navegador |
+| `/api/recovery/import/glucose` | POST | Sesión | Muestras de glucosa del `export.xml` |
+| `/api/recovery/injuries` | GET, POST | Sesión · coach: RECOVERY (lectura) | Lesiones y molestias |
+| `/api/recovery/injuries/[id]` | PATCH, DELETE | Sesión | Editar o borrar una lesión |
+| `/api/recovery/injuries/[id]/photos` | POST | Sesión | Subir una foto de la molestia |
+| `/api/recovery/injuries/[id]/protocol` | GET, POST, PUT, DELETE | Sesión · coach: RECOVERY (lectura) | Vuelta por fases |
+| `/api/recovery/injuries/[id]/protocol/step` | POST | Sesión | Aceptar subir o bajar de escalón |
+| `/api/recovery/morning` | GET, POST, DELETE | Sesión · coach: RECOVERY (lectura) | Control de la mañana |
+| `/api/recovery/morning/symptoms` | GET, POST | Sesión | Síntomas propios del control |
+| `/api/recovery/morning/symptoms/[id]` | PATCH, DELETE | Sesión | Editar o borrar un síntoma |
+| `/api/recovery/morning/zones` | GET, POST | Sesión | Zonas propias del control |
+| `/api/recovery/morning/zones/[id]` | PATCH, DELETE | Sesión | Editar o borrar una zona |
+| `/api/recovery/photos/[id]` | GET, DELETE | Sesión | Ver o borrar una foto de molestia |
+| `/api/recovery/physio` | GET, POST | entrenadora (crear) · atleta (ver) | Protocolos de fisio |
+| `/api/recovery/physio/[id]` | GET, PATCH, DELETE | entrenadora autora | Ver, editar o borrar un protocolo |
+| `/api/recovery/physio/[id]/shares` | POST, DELETE | entrenadora autora | Compartir o dejar de compartir |
+| `/api/recovery/physio/shared/[shareId]` | GET, PATCH | atleta destinataria | Seguir el protocolo compartido |
+| `/api/recovery/progress-photos` | GET, POST | Sesión | Fotos de progreso (solo la dueña) |
+| `/api/recovery/progress-photos/[id]` | GET, DELETE | Sesión | Ver o borrar una foto |
+| `/api/recovery/supplements` | GET, POST | Sesión | Suplementos (sin dosis) |
+| `/api/recovery/supplements/[id]` | PATCH, DELETE | Sesión | Editar o terminar un suplemento |
+| `/api/recovery/supplements/[id]/log` | POST | Sesión | Marcar la toma de un día |
+| `/api/recovery/trends` | GET | Sesión | Tendencias de meses |
+| `/api/recovery/wellbeing` | GET, POST | Sesión | Diario de bienestar |
+| `/api/recovery/wellbeing/[id]` | DELETE | Sesión | Borrar una entrada |
+| `/api/safety` | GET | Sesión | «Entreno sola»: estado |
+| `/api/safety/contacts` | POST | Sesión | Invitar a un contacto de confianza |
+| `/api/safety/contacts/[id]` | PATCH | Sesión | Aceptar o quitar un contacto |
+| `/api/safety/trip` | POST, DELETE | Sesión | Salir y llegar |
+
+### Nutrición y OCR (59)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/nutrition/advisor` | POST | Sesión | Consejos o tendencia redactados por la IA local |
+| `/api/nutrition/allergies` | GET, PUT, DELETE | Sesión | Alergias e intolerancias (salud cifrada) |
+| `/api/nutrition/day-plan` | GET | Sesión | Contexto del editor por unidades de un día |
+| `/api/nutrition/day-target` | PUT, DELETE | Sesión | Marcar o quitar a mano el objetivo de una fecha |
+| `/api/nutrition/day-view` | GET | Sesión | Todo lo que pinta `/nutrition` para un día |
+| `/api/nutrition/diet-templates/apply` | POST | Sesión | Aceptar una plantilla de dieta |
+| `/api/nutrition/energy` | GET | Sesión | Basal, semana con macros y borrador de calibración |
+| `/api/nutrition/energy/calibration` | POST | Sesión | Aceptar la calibración del gasto |
+| `/api/nutrition/entries` | GET, POST | Sesión | Diario: ver un día y añadir una toma |
+| `/api/nutrition/entries/[id]` | PATCH, DELETE | Sesión | Marcar hierro u hora, o enviar a la papelera |
+| `/api/nutrition/entries/bulk` | POST | Sesión | Copiar, mover o borrar varias tomas |
+| `/api/nutrition/fasting` | GET, POST | Sesión | Ayuno: estado e inicio |
+| `/api/nutrition/fasting/[id]` | PATCH, DELETE | Sesión | Parar, editar o borrar un ayuno |
+| `/api/nutrition/fasting/schedule` | PUT, DELETE | Sesión | Horario previsto de ayuno |
+| `/api/nutrition/foods` | GET, POST | Sesión | Alimentos propios |
+| `/api/nutrition/foods/[id]` | DELETE | Sesión | Borrar un alimento propio |
+| `/api/nutrition/goals` | GET, POST | Sesión | Objetivos de nutrición por fecha de vigencia |
+| `/api/nutrition/informe/pdf` | GET | Sesión | Informe de nutrición en PDF |
+| `/api/nutrition/label` | POST | Sesión | Foto de etiqueta → borrador de alimento (IA local) |
+| `/api/nutrition/meal-templates` | GET, POST | Sesión | Comidas favoritas |
+| `/api/nutrition/meal-templates/[id]` | DELETE | Sesión | Borrar una favorita |
+| `/api/nutrition/meal-templates/[id]/apply` | POST | Sesión | Anotar una favorita en un día |
+| `/api/nutrition/meal-text` | POST | Sesión | Comida descrita por voz o texto → borrador |
+| `/api/nutrition/meals/copy` | POST | Sesión | Repetir la comida de otro día |
+| `/api/nutrition/measure-adjust` | GET | Sesión | Borrador de kcal según medidas |
+| `/api/nutrition/measure-adjust/accept` | POST | Sesión | Aceptar ese ajuste |
+| `/api/nutrition/menus` | GET | clienta | Menús recibidos |
+| `/api/nutrition/menus/[id]` | GET | clienta | Detalle de un menú recibido |
+| `/api/nutrition/menus/[id]/accept` | POST | clienta | Aceptar el menú, entero o por días |
+| `/api/nutrition/menus/[id]/reject` | POST | clienta | Rechazar un menú |
+| `/api/nutrition/pantry` | GET, POST | Sesión | Despensa: listar, añadir y pasar lo comprado |
+| `/api/nutrition/pantry/[id]` | PATCH, DELETE | Sesión | Cambiar o borrar un artículo |
+| `/api/nutrition/photo` | POST | Sesión | Foto de la comida → borrador |
+| `/api/nutrition/plan` | GET, POST | Sesión | Plan semanal de comidas |
+| `/api/nutrition/plan/[id]` | DELETE | Sesión | Borrar una comida del plan |
+| `/api/nutrition/plan/accept` | POST | Sesión | Aceptar una propuesta de semana |
+| `/api/nutrition/plan/shopping` | POST | Sesión | Lista de la compra de la semana planificada |
+| `/api/nutrition/plan/suggest` | POST | Sesión | Propuesta de semana con tus recetas (IA, borrador) |
+| `/api/nutrition/products/[barcode]` | GET | Sesión | Buscar por código de barras |
+| `/api/nutrition/recipes` | GET, POST | Sesión | Recetas con macros |
+| `/api/nutrition/recipes/[id]` | DELETE | Sesión | Borrar una receta |
+| `/api/nutrition/recipes/[id]/use` | POST | Sesión | Anotar una receta o guardarla como favorita |
+| `/api/nutrition/recipes/draft` | POST | Sesión | Texto de receta → borrador (IA local) |
+| `/api/nutrition/recipes/photo` | POST | Sesión | Foto de receta o plato → borrador (IA local) |
+| `/api/nutrition/recurring` | GET, POST | Sesión | Elementos recurrentes |
+| `/api/nutrition/recurring/[id]` | PATCH, DELETE | Sesión | Editar o borrar un recurrente |
+| `/api/nutrition/recurring/[id]/resolve` | POST | Sesión | «Anotar» u «Hoy no» sobre el borrador del día |
+| `/api/nutrition/search` | GET | Sesión | Buscar productos (catálogo local y OpenFoodFacts) |
+| `/api/nutrition/shares` | GET, POST | Sesión | Alimentos y recetas compartidos |
+| `/api/nutrition/shares/[id]` | PATCH, DELETE | Sesión | Aceptar, rechazar o revocar un envío |
+| `/api/nutrition/shares/claim` | POST | Sesión | Canjear un enlace de un solo uso |
+| `/api/nutrition/shopping` | GET, POST, DELETE | Sesión | Lista de la compra |
+| `/api/nutrition/shopping/[id]` | PATCH | Sesión | Marcar un artículo |
+| `/api/nutrition/sweat` | GET, POST | Sesión | Pruebas de tasa de sudoración |
+| `/api/nutrition/sweat/[id]` | DELETE | Sesión | Borrar una prueba |
+| `/api/nutrition/water` | GET, POST, DELETE | Sesión | Agua del día |
+| `/api/nutrition/weight-goal` | GET, PUT, DELETE | Sesión | Peso objetivo con barreras fijas |
+| `/api/ocr/label` | POST | Sesión | Leer la tabla nutricional de una foto |
+| `/api/ocr/receipt` | POST | Sesión | Leer un ticket o factura |
+
+### Finanzas (36)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/finance/accounts` | GET, POST | Sesión | Listar y crear cuentas de dinero |
+| `/api/finance/accounts/[id]` | PATCH | Sesión | Archivar o reactivar una cuenta |
+| `/api/finance/budgets` | GET, POST, PUT | Sesión | Ver y fijar presupuestos |
+| `/api/finance/budgets/[id]` | DELETE | Sesión | Quitar el presupuesto de un mes en adelante |
+| `/api/finance/cashflow` | GET | Sesión | Ingresos y gastos por mes |
+| `/api/finance/categories` | GET, POST | Sesión | Listar y crear categorías |
+| `/api/finance/category-rules` | GET | Sesión | Reglas de categoría aprendidas |
+| `/api/finance/category-rules/[id]` | DELETE | Sesión | Borrar una regla de categoría |
+| `/api/finance/deadlines` | GET, POST | Sesión | Plazos (inscripciones, licencia, becas) |
+| `/api/finance/deadlines/[id]` | PATCH, DELETE | Sesión | Editar o borrar un plazo |
+| `/api/finance/history` | GET | Sesión | Histórico filtrado de movimientos |
+| `/api/finance/import` | POST | Sesión | Importar un extracto (CSV o Norma 43) |
+| `/api/finance/import/profiles` | GET, POST, DELETE | Sesión | Mapeos de columnas por banco |
+| `/api/finance/overview` | GET | Sesión | Datos de la portada de Finanzas |
+| `/api/finance/price-changes/[id]` | POST | Sesión | Marcar como visto un aviso de subida de precio |
+| `/api/finance/receipts/[id]` | GET, DELETE | Sesión | Ver o borrar un justificante |
+| `/api/finance/savings` | GET, POST | Sesión | Metas de ahorro con su cuota mensual |
+| `/api/finance/savings/[id]` | PATCH, DELETE | Sesión | Editar o borrar una meta |
+| `/api/finance/savings/[id]/entries` | POST | Sesión | Apuntar una aportación o retirada |
+| `/api/finance/savings/[id]/entries/[entryId]` | DELETE | Sesión | Borrar una aportación |
+| `/api/finance/season-budget` | GET, PUT | Sesión | Presupuesto de la temporada deportiva |
+| `/api/finance/shared` | GET, POST | Sesión | Grupos de gastos compartidos (quién debe a quién) |
+| `/api/finance/shared/[id]` | PATCH, DELETE | Sesión | Editar o borrar un grupo y sus personas |
+| `/api/finance/shared/[id]/movements` | POST | Sesión | Apuntar un gasto del grupo o un pago |
+| `/api/finance/shared/[id]/movements/[movementId]` | DELETE | Sesión | Borrar un apunte del grupo |
+| `/api/finance/spending` | GET | Sesión | Gasto por categoría |
+| `/api/finance/subscriptions` | GET, POST | Sesión | Suscripciones: listar y crear |
+| `/api/finance/subscriptions/[id]` | PATCH | Sesión | Cambiar importe, fecha o pausar |
+| `/api/finance/subscriptions/detected` | GET, POST | Sesión | Cobros repetidos propuestos y descartarlos |
+| `/api/finance/subscriptions/run` | POST | Sesión | Contabilizar los cobros vencidos |
+| `/api/finance/transactions` | GET, POST | Sesión | Listar y crear movimientos |
+| `/api/finance/transactions/[id]` | PUT, PATCH, DELETE | Sesión | Editar, marcar como deportivo o enviar a la papelera |
+| `/api/finance/transactions/[id]/category` | PUT | Sesión | Cambiar la categoría y aprender la regla |
+| `/api/finance/transactions/[id]/receipts` | POST | Sesión | Subir un justificante |
+| `/api/finance/trips` | GET, POST | Sesión | Viajes de competición |
+| `/api/finance/trips/[id]` | PATCH, DELETE | Sesión | Editar, reembolsar, enlazar gastos, huso horario o borrar |
+
+### Estudio e IA de apuntes (57)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/ai/ask` | POST | Sesión | Preguntar a tus datos de entreno (resumen numérico, sin salud) |
+| `/api/ai/coach/weekly` | GET, POST | Sesión · coach: REPORTS | Ver informes semanales, vista previa del resumen y generar uno |
+| `/api/ai/documents` | GET, POST | Sesión | Listar apuntes y subir uno (PDF, TXT, MD o DOCX) |
+| `/api/ai/documents/[id]` | DELETE | Sesión | Borrar un apunte |
+| `/api/ai/documents/[id]/retry` | POST | Sesión | Reintentar un apunte que falló |
+| `/api/ai/documents/status` | GET | Sesión | Estado ligero de varios apuntes |
+| `/api/ai/flashcards/[id]` | PATCH, DELETE | Sesión | Editar o borrar una tarjeta (dueña del mazo) |
+| `/api/ai/flashcards/[id]/review` | POST | Sesión | Anotar un repaso (FSRS), con nota de 0 a 5 |
+| `/api/ai/flashcards/decks` | GET | Sesión | Mazos propios y compartidos conmigo |
+| `/api/ai/flashcards/decks/[id]` | DELETE | Sesión | Borrar un mazo (dueña) |
+| `/api/ai/flashcards/decks/[id]/shares` | GET, POST, DELETE | Sesión | Compartir un mazo, dejar de compartirlo o abandonarlo |
+| `/api/ai/flashcards/due` | GET | Sesión | Tarjetas que tocan hoy, con tope diario |
+| `/api/ai/flashcards/generate` | POST | Sesión | Generar tarjetas desde un apunte |
+| `/api/ai/study/adapt` | POST | Sesión | Resumen para TDAH, esquema o informe desde un apunte |
+| `/api/ai/study/adapt/save` | POST | Sesión | Guardar el resultado como apunte nuevo |
+| `/api/ai/study/chat` | POST | Sesión | Preguntar sobre los apuntes con citas (RAG) |
+| `/api/ai/study/chunk` | POST | Sesión | Partir un apunte o tema en micro-pasos |
+| `/api/ai/study/pack` | POST | Sesión | Lanzar el paquete de estudio de un tema |
+| `/api/ai/study/pack/[topicId]` | GET | Sesión | Estado del paquete de un tema |
+| `/api/ai/study/practice` | POST | Sesión | Proponer ejercicios con pistas |
+| `/api/ai/study/practice/review` | POST | Sesión | Corregir con IA el código escrito (no se ejecuta) |
+| `/api/ai/study/quest` | POST | Sesión | Preguntas de un nivel del Modo Juego |
+| `/api/ai/study/self-test` | POST | Sesión | Redactar un test de autoevaluación |
+| `/api/ai/study/threads` | GET | Sesión | Hilos de chat de estudio |
+| `/api/ai/study/threads/[id]` | GET, DELETE | Sesión | Ver o borrar un hilo |
+| `/api/ai/voice` | POST | Sesión | Texto dictado → borrador de sesión de fuerza |
+| `/api/study/anki/import` | POST | Sesión | Importar un mazo `.apkg` |
+| `/api/study/assignments` | GET, POST | Sesión | Trabajos y entregas |
+| `/api/study/assignments/[id]` | PATCH, DELETE | Sesión | Editar o borrar una entrega |
+| `/api/study/card-images/[id]` | GET | Sesión (dueña o mazo compartido) | Imagen de una tarjeta, descifrada al vuelo |
+| `/api/study/card-notes` | POST | Sesión | Frase con huecos → tarjetas |
+| `/api/study/card-notes/[id]` | PATCH, DELETE | Sesión | Editar o borrar una nota de tarjetas |
+| `/api/study/card-notes/image` | POST | Sesión | Imagen con zonas tapadas → tarjetas |
+| `/api/study/cards` | POST | Sesión | Tarjetas a mano |
+| `/api/study/cards/import` | POST | Sesión | Tarjetas desde un resumen o paquete |
+| `/api/study/classes` | GET, POST | Sesión | Horario y exámenes, con choques con entrenos |
+| `/api/study/classes/[id]` | DELETE | Sesión | Borrar una clase o examen |
+| `/api/study/classes/import` | POST | Sesión | Importar clases del `.ics` de la universidad |
+| `/api/study/decks/[id]/anki` | GET | Sesión | Exportar un mazo a Anki |
+| `/api/study/exam-plan` | GET, POST | Sesión | Ver y regenerar el plan hasta los exámenes |
+| `/api/study/exam-plan/[id]` | PATCH | Sesión | Tachar un bloque |
+| `/api/study/grades` | GET, POST | Sesión | Notas y media |
+| `/api/study/grades/[id]` | PATCH, DELETE | Sesión | Editar o borrar una nota |
+| `/api/study/manual` | POST | Sesión | Manual práctico en PDF desde los apuntes |
+| `/api/study/micro-sessions` | GET, POST | Sesión | Sesiones de micro-pasos |
+| `/api/study/mock-exam` | POST, PUT | Sesión | Examen simulado |
+| `/api/study/modules` | GET, POST | Sesión | Asignaturas |
+| `/api/study/modules/[id]` | GET, PATCH, DELETE | Sesión | Ver, editar o borrar una asignatura |
+| `/api/study/modules/[id]/documents` | POST, DELETE | Sesión | Asignar o quitar un apunte |
+| `/api/study/modules/[id]/exam-format` | GET, PUT | Sesión | Formato de examen |
+| `/api/study/modules/[id]/plan` | GET, POST | Sesión | Borrador y aceptación de la ruta de estudio |
+| `/api/study/modules/[id]/topics` | POST | Sesión | Añadir un tema |
+| `/api/study/quest-progress/[moduleId]` | GET, PUT, DELETE | Sesión | Progreso del Modo Juego |
+| `/api/study/self-test-history/[moduleId]` | GET, POST | Sesión | Historial de autoevaluación |
+| `/api/study/sessions` | GET, POST | Sesión | Horas de estudio |
+| `/api/study/sessions/[id]` | DELETE | Sesión | Borrar un bloque de estudio |
+| `/api/study/topics/[id]` | PATCH, DELETE | Sesión | Editar o borrar un tema |
+
+### Entrenadora y clubes (47)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/clubs` | GET, POST | Sesión | Mis clubes e invitaciones; crear un club (solo COACH o ADMIN) |
+| `/api/clubs/[id]/events` | GET, POST | miembro · crear: staff del club | Listar y crear eventos (también semanales) |
+| `/api/clubs/[id]/events/[eventId]` | PATCH, DELETE | staff del club | Editar o borrar un evento, o la serie desde él |
+| `/api/clubs/[id]/events/[eventId]/attendance` | PUT | staff del club | Pasar lista |
+| `/api/clubs/[id]/events/[eventId]/ics` | GET | miembro | `.ics` de un evento |
+| `/api/clubs/[id]/events/[eventId]/response` | PUT | miembro | Responder sí, no o quizá (con aforo y espera) |
+| `/api/clubs/[id]/events/[eventId]/rides` | PUT | miembro (mayor de 18 o staff) | Ofrecer coche |
+| `/api/clubs/[id]/events/[eventId]/rides/[rideId]` | DELETE | miembro | Quitar un coche |
+| `/api/clubs/[id]/events/[eventId]/rides/[rideId]/seat` | PUT, DELETE | miembro (mayor de 18 o staff) | Ocupar o dejar plaza |
+| `/api/clubs/[id]/fees` | GET, POST | atleta: las suyas · ADMIN del club: todas y alta | Cuotas del club (solo apuntes) |
+| `/api/clubs/[id]/fees/[feeId]` | PATCH | ADMIN del club | Marcar una cuota como pagada o pendiente |
+| `/api/clubs/[id]/members` | POST | staff: ADMIN del club | Invitar por correo |
+| `/api/clubs/[id]/members/[memberId]` | PATCH, DELETE | propia o ADMIN del club | Aceptar, conceder permisos, cambiar rol, salir o expulsar |
+| `/api/clubs/[id]/notices` | GET, POST | miembro · publicar: staff del club | Tablón de avisos (sin respuestas) |
+| `/api/clubs/[id]/notices/[noticeId]` | DELETE | staff del club | Borrar un aviso |
+| `/api/coach/athletes` | GET, POST | entrenadora | Cartera: fichas y atletas vinculados; crear una ficha |
+| `/api/coach/athletes/[id]` | PATCH, DELETE | entrenadora de la ficha | Editar, archivar o borrar una ficha |
+| `/api/coach/athletes/[id]/allergies` | GET | entrenadora con permiso de nutrición | Alergias de la clienta (solo lectura) |
+| `/api/coach/athletes/[id]/claim` | GET, POST, DELETE | entrenadora de la ficha | Enlace de un solo uso para reclamar la ficha |
+| `/api/coach/athletes/[id]/export` | GET | entrenadora de la ficha | Ficha entera en JSON (acceso y portabilidad) |
+| `/api/coach/athletes/[id]/fees` | GET, POST | entrenadora de la ficha | Cuotas de la ficha |
+| `/api/coach/athletes/[id]/fees/[feeId]` | PATCH, DELETE | entrenadora de la ficha | Cambiar o borrar una cuota |
+| `/api/coach/athletes/[id]/fees/[feeId]/income` | POST | entrenadora de la ficha | Aceptar la cuota como ingreso propio |
+| `/api/coach/athletes/[id]/marks` | POST | entrenadora de la ficha | Anotar una marca |
+| `/api/coach/athletes/[id]/marks/[markId]` | DELETE | entrenadora de la ficha | Borrar una marca |
+| `/api/coach/athletes/[id]/menus` | GET, POST | entrenadora o nutricionista con permiso | Menús para una clienta: listar y crear |
+| `/api/coach/athletes/[id]/notes` | GET, POST | autora (profesional) | Notas privadas sobre una clienta |
+| `/api/coach/athletes/[id]/notes/[noteId]` | PATCH, DELETE | autora (profesional) | Editar o borrar una nota |
+| `/api/coach/athletes/[id]/nutrition` | GET | profesional con permiso de nutrición | Diario de la clienta (solo lectura) |
+| `/api/coach/athletes/[id]/plan-links` | GET, POST | entrenadora de la ficha | Enlaces de solo lectura del plan |
+| `/api/coach/athletes/[id]/plan-links/[linkId]` | DELETE | entrenadora de la ficha | Revocar un enlace del plan |
+| `/api/coach/athletes/[id]/plan/pdf` | GET | entrenadora de la ficha | Plan de la ficha en PDF |
+| `/api/coach/athletes/[id]/restriction` | PUT | entrenadora de la ficha | Limitar el tratamiento de la ficha (art. 18) |
+| `/api/coach/athletes/[id]/sessions/[sessionId]` | PATCH | entrenadora de la ficha | Anotar el resultado de una sesión |
+| `/api/coach/athletes/[id]/tests` | POST | entrenadora de la ficha | Anotar un test físico |
+| `/api/coach/athletes/[id]/tests/[testId]` | DELETE | entrenadora de la ficha | Borrar un test |
+| `/api/coach/links` | GET, POST | Sesión (invitar: COACH o ADMIN) | Vínculos como entrenadora y como atleta; invitar |
+| `/api/coach/links/[id]` | PATCH | parte del vínculo | Aceptar, conceder permisos o revocar |
+| `/api/coach/menus/[menuId]` | GET, PUT, DELETE | autora del menú | Ver, editar o borrar un menú propio |
+| `/api/coach/menus/[menuId]/apply` | POST | entrenadora de la ficha | Aplicar el menú a una ficha sin cuenta |
+| `/api/coach/menus/[menuId]/send` | POST | autora del menú | Enviar el menú a la clienta |
+| `/api/coach/menus/[menuId]/withdraw` | POST | autora del menú | Retirar un menú enviado |
+| `/api/coach/multi-plan` | GET, POST | entrenadora | Asignar un plan a varias atletas: vista previa y aplicar |
+| `/api/coach/recovery-consent` | GET, POST | Sesión | Confirmar el consentimiento de recuperación pendiente |
+| `/api/coach/videos/[id]` | GET | entrenadora con la que se comparte | Ver el vídeo compartido (sin descarga) |
+| `/api/coach/videos/[id]/comments` | GET, POST | entrenadora con la que se comparte | Ver y añadir comentarios del vídeo |
+| `/api/coach/videos/[id]/comments/[commentId]` | DELETE | autora del comentario | Borrar mi comentario |
+
+### Avisos, integraciones y enlaces públicos (18)
+
+| Ruta | Métodos | Permiso | Para qué |
+|---|---|---|---|
+| `/api/calendar/feed` | GET, POST, DELETE | Sesión | Estado, crear y revocar el enlace `.ics` |
+| `/api/calendar/ics/[token]` | GET | Pública con token (límite por IP) | Calendario `.ics` |
+| `/api/export/[kind]` | GET | Sesión (ficha: su entrenadora) | CSV de entreno, plan, finanzas, recuperación, nutrición o estudio |
+| `/api/notifications` | GET, POST | Sesión | Bandeja de avisos; marcar todos como leídos |
+| `/api/push` | GET | Sesión | Clave VAPID pública y número de dispositivos |
+| `/api/push/snooze` | POST | Sesión | Recordar un aviso en 1 h |
+| `/api/push/subscription` | POST, DELETE | Sesión | Dar de alta o baja un navegador |
+| `/api/push/test` | POST | Sesión | Notificación de prueba |
+| `/api/report/[token]` | GET | Pública con token (7 días) | Informe para la entrenadora (HTML sin JavaScript) |
+| `/api/reports` | GET, POST | Sesión | Enlaces del informe |
+| `/api/reports/[id]` | DELETE | Sesión | Revocar un enlace del informe |
+| `/api/shared/health/[token]` | GET | Pública con token (7 días) | Resumen para médica o fisio |
+| `/api/shared/plan/[token]` | GET | Pública con token | Plan de una ficha (HTML sin JavaScript) |
+| `/api/shared/plan/[token]/ics` | GET | Pública con token | `.ics` del mismo enlace |
+| `/api/strava` | GET, DELETE | Sesión | Estado de la conexión y desconectar |
+| `/api/strava/callback` | GET | Sesión | Vuelta de Strava |
+| `/api/strava/connect` | GET | Sesión | Empezar la conexión OAuth |
+| `/api/strava/sync` | POST | Sesión | Importar actividades nuevas |
 
 ---
 
 ## 7. Pruebas
 
 ```bash
-npm test             # tests unitarios (motor de carga, contabilidad, OFF, troceado, SM-2, formatos,
-                     #   limitador, scrypt, CSP, CSV, subidas, 2FA, cifrado, push RFC 8291, FIT/GPX/TCX,
-                     #   CSV bancario y Norma 43, temporizador, agenda, lesiones, e1RM, plan en PDF con PDF sintéticos…)
-                     # Con DATABASE_URL además los de integración (*.int.test.ts): ingesta con pg-boss y
-                     #   pgvector, push contra la BD, importación de extractos sin duplicados y plan importado
-                     #   (reimportar, respetar lo hecho, versiones, rama con fecha de competición)
-npm run typecheck    # next typegen + tsc
-npm run lint
-npm run e2e          # recorrido de la UI en Chromium (app con ALLOW_REGISTRATION=true; BASE_URL)
-npm run e2e:plan     # importar un plan sintético en 390 px: vista previa, versiones, plan del día y anexos
-                     #   (PLAN_ZIP=ruta prueba tu propio zip en local; nunca lo subas al repositorio)
-npm run e2e:v18      # v1.8 en 390 px: axe en las páginas clave, módulos, letra y contraste, uso local, CSP,
-                     #   administración con segundo factor, primer uso, papelera, notificaciones, compartir,
-                     #   objetivos, revisión, examen simulado, mi semana, temporada, reglas de categoría y CSV
-npm run budget       # presupuesto de JS por página (gzip, 380 KB) tras el build
-npm run e2e:v14      # v1.4 en 390 px (con LIFEOS_FAKE_AI=1): crear plan con IA, ciclo, RM y kg, registrar desde
-                     #   el plan, control rápido y avisos, competición, .ics, semana, sensaciones, búsqueda,
-                     #   sin conexión, hidratos, gastos deportivos e informe para la entrenadora
-npm run e2e:v15      # v1.5 en 390 px: salud de la mujer (RED-S, analíticas, suelo pélvico, posparto, ciclo en
-                     #   el plan), carga y bienestar, CSV de VFC, vuelta por fases, agua, tests físicos, plan
-                     #   propio, imprimible, mover sesión, pregunta a tus datos, dictado, horario y exámenes,
-                     #   pomodoro, hábitos, becas, material, comentario de la entrenadora y estado del servidor
-npm run e2e:v16      # v1.6 en 390 px: mujeres (patrón, predicción, cribado óseo, enlace médico, hierro, entreno
-                     #   sola), kg del día, afinamiento, recolocar, semáforo, semanas tipo, temporadas, prehab,
-                     #   antropometría, jabalina, Apple Health, mapa del dolor, citas, sin conexión, restaurar,
-                     #   panel multiatleta, cocina, plan de estudio, notas, .ics, viajes y plazos
-npm run e2e:v17      # v1.7 en 390 px (usa `npm run user`: necesita DATABASE_URL): llave de acceso con
-                     #   autenticador virtual, privacidad y limitación, rutina del cuestionario y proyección,
-                     #   diario técnico, comparador, simulador, importar calendario, bienestar, fotos cifradas,
-                     #   anticoncepción y menopausia, informe anual, plan de comidas, sudoración, suplementos,
-                     #   tarjetas a mano, trabajos, presupuesto de temporada, justificante, subida de precio,
-                     #   agua sin conexión, «De un vistazo» y cuenta demo (con una cuenta ADMIN)
-npm run e2e:security # registro cerrado, límites por IP, bloqueo de cuenta, revocación de sesiones y caché,
-                     #   2FA (erróneos, reutilizados, recuperación), auditoría, permisos del coach,
-                     #   consentimiento IA, editar sesión, exportación y borrado de cuenta
-                     #   (servidor recién arrancado con ALLOW_REGISTRATION=false y DATABASE_URL)
+npm run typecheck && npm run lint
+npx vitest run                       # unitarios; con DATABASE_URL, también los de integración (*.int.test.ts)
+npm run build && sh scripts/dev/e2e.sh <suite|grupo>   # recorridos en Chromium (lista en package.json)
+sh scripts/dev/e2e.sh all            # solo al cerrar versión
+sh scripts/dev/test-migration.sh     # migración de la versión sobre una copia
+npm run a11y:contrast                # contraste de colores
+node scripts/third-party-notices.mjs --check
 ```
 
+Sin `. ./.env.local`, `vitest` salta los tests de integración y puede dar un verde falso. Las E2E necesitan claves VAPID de CI en `.env.local`. Detalle de cada suite en [`.claude/rules/e2e.md`](.claude/rules/e2e.md).
+
 La CI (`.github/workflows/ci.yml`) ejecuta:
-- `npm audit` (producción), lint, tipos, tests y build;
-- Semgrep (reglas propias de `.semgrep.yml`, bloqueantes; desde PyPI);
-- los tests de integración y todos los E2E contra PostgreSQL + pgvector;
-- el **stack Docker real**:
-  - healthcheck;
-  - Trivy y SBOM;
-  - copia cifrada con restauración comprobada;
-  - `scripts/update.sh` con contenedor huérfano, límites de la BD y vuelta atrás forzada.
+- `npm audit` de producción, lint, tipos, tests, build y Semgrep;
+- los tests de integración y las E2E contra PostgreSQL + pgvector (repartidas; no corre `e2e.sh all`);
+- el **stack Docker real**: healthcheck, Trivy y SBOM, copia cifrada con restauración comprobada y `scripts/update.sh` con vuelta atrás forzada.
 
-Las imágenes de Docker Hub pasan por el espejo `mirror.gcr.io`, para no chocar con el límite de descargas anónimas de los runners. Un test (`src/test/api-auth.test.ts`) falla si alguna ruta `/api` nueva no llama a `requireUser()`. Los E2E fallan ante cualquier error de consola, lo que incluye violaciones de la CSP.
+`src/test/api-auth.test.ts` falla si una ruta `/api` nueva no llama a `requireUser()`; las rutas con `[id]` deben probar el aislamiento entre cuentas.
 
-**Sin probar contra los servicios reales:**
-
-- **IA real:** el entorno de desarrollo no tiene claves. Se verificó la degradación (503 y avisos en la UI), la extracción de PDF en el build standalone, el SQL de pgvector con vectores sintéticos y, desde la v1.9, el recorrido completo con un servidor simulado compatible con OpenAI y otro con la API de Anthropic (integración y E2E v19).
-- **OpenFoodFacts:** estaba bloqueado por el proxy. El cliente está cubierto con `fetch` simulado y se verificó el respaldo en caché.
+**Sin probar contra los servicios reales:** IA real (solo con simulados), OpenFoodFacts desde CI, Strava y Google Drive.
 
 ---
 
-## 8. Limitaciones conocidas y próximos pasos
+## 8. Limitaciones conocidas y pendientes
 
-- **Importar la planificación:** el lector está hecho para la maquetación de los PDF «día a día» del plan 2026-27 (cabeceras «M5 · S1 · LUNES 26/10 · …», tabla de 6 columnas). Si una versión futura cambia esa maquetación, la vista previa lo dirá (bloques no reconocidos, semanas sin días, días sin tabla) **antes** de importar. Los %RM se convierten a kg con la tabla de RM (v1.4).
-
-- **Crear plan con IA:** probado con una IA simulada (la CI no tiene clave). La calidad real del plan depende del modelo; la validación del servidor impide material o zonas no permitidas y progresiones bruscas, pero no sustituye a un entrenador. Las semanas de VFC «marcadas» del plan no se leen del PDF: el aviso de VFC usa cualquier semana con ≥ 3 mañanas.
-- **Recordatorios push:** se evalúan cada hora; con el contenedor apagado a esa hora, llegan en la siguiente pasada del día.
-
-- **Importar del reloj:** los tests usan ficheros FIT generados con el codificador de `fit-file-parser` (MIT, `e2e/fit-builder.mjs`) imitando a cada marca, y GPX/TCX escritos según cada formato; **no** ficheros exportados de relojes físicos. Si un reloj concreto escribe algo inesperado, la vista previa lo muestra antes de guardar.
-- **Notificaciones en iPhone:** solo con la PWA instalada en la pantalla de inicio (iOS 16.4+). La vibración del temporizador no existe en Safari.
-- **Commits de la v1.2 no del todo independientes:** comparten una migración y algún módulo (p. ej. la auditoría se usa en los permisos del coach); revertir uno puede exigir revertir otro.
-- **OCR (v1.10):** Tesseract acierta bien con tickets y etiquetas nítidos. Con fotos torcidas, poca luz o letra térmica gastada, el importe o la fecha pueden salir mal o vacíos. Por eso todo queda en el formulario para revisar. Un PDF escaneado de más de 20 páginas solo se lee hasta la 20.
-- **Catálogo de OpenFoodFacts (v1.10):** son datos de la comunidad: hay productos sin micronutrientes, con valores por ración en vez de por 100 g o desactualizados. La primera sincronización completa tarda horas por el límite de 10 peticiones por minuto. BEDCA no se incluye por su licencia.
-- **Strava (v1.10):**
-  - por sus condiciones de API, las sesiones importadas no llegan a la IA ni a la entrenadora. El coach semanal ve menos carga de la real si entrenas sobre todo con Strava y omite el PMC esa semana;
-  - es por sondeo horario, sin webhook: una actividad puede tardar hasta una hora en aparecer;
-  - no se ha probado contra la API real de Strava (la CI usa un servidor simulado).
-- **Telegram (v1.10):** el sondeo cada 30 s hace que vincular tarde hasta 30 s. Si el mismo bot tiene un webhook puesto por otro programa, `getUpdates` falla.
-- **Foto de la comida y plan con IA (v1.10):** probados con una IA simulada; la estimación de gramos de una foto es aproximada y depende del modelo. Los modelos sin visión devuelven un error.
-- **Calendarios en PDF (v1.10):** se leen por líneas «fecha + nombre + lugar». Una tabla con columnas partidas en varias líneas puede no reconocerse; la vista previa lo muestra antes de añadir nada.
-- **Salud de la mujer:** el cribado de RED-S no es el LEAF-Q validado y la disponibilidad energética es una estimación (MET por RPE, % de grasa de báscula). Sirven para detectar señales, no para diagnosticar.
-- **Pregunta a tus datos y dictado:** probados con una IA simulada; la calidad real depende del modelo. El dictado depende de la API de voz del navegador (Chrome/Android sí; Firefox no).
-- **Estado del servidor:** la «última copia» solo aparece si el servicio `backup` está activo y reconstruido desde la v1.5; la copia previa de `update.sh` no se registra.
-- **v1.6 · Sin conexión:** solo las sesiones van a la bandeja; agua y hábitos todavía no. La bandeja vive en el navegador de ese móvil: si borras los datos del sitio antes de recuperar cobertura, se pierde.
-- **v1.6 · Restaurar:** no entran finanzas ni viajes (asientos que dependen de cuentas), apuntes ni planes importados; los vínculos con coach y contactos de «entreno sola» hay que rehacerlos.
-- **v1.6 · Entreno sola:** depende del push (sin SMS ni email) y de que el contenedor esté encendido; el aviso puede llegar hasta 5 min tarde. No sustituye a avisar a alguien de viva voz.
-- **v1.6 · Predicciones (ciclo, previsión de marca, equivalencia entre implementos):** estadística sencilla sobre tus propios datos; con pocos datos lo dicen y no dan cifra, pero con pocos más siguen siendo orientativas.
-- **Limitador en memoria:** vale para un único contenedor `web`. Con varias réplicas habría que moverlo a PostgreSQL o Redis; lo mismo para el planificador (se ejecutaría en cada réplica).
-- **Marcas personales al editar:** se recalculan las de la sesión editada; las de sesiones posteriores que se compararon con ella no se reevalúan.
-- **Índice parcial `Exercise_global_name_key` (v1.9):** impide duplicar ejercicios globales. Prisma no lo modela (está en SQL dentro de la migración v1_9 y comentado en `schema.prisma`). Prisma 7.10 no propone borrarlo al comparar la BD con el esquema (comprobado con `migrate diff`), pero conviene revisarlo si cambia la versión de Prisma.
-- **IA propia (v1.9):**
-  - La comprobación de URL resuelve el DNS antes de cada llamada, pero no impide un *DNS rebinding* entre esa resolución y la conexión. Por eso las redes internas solo se permiten en `AI_LOCAL_BASE_URLS`, que define la administración.
-  - Con Anthropic o sin modelo de embeddings, los apuntes se buscan por texto: funciona bien con las palabras de la pregunta y peor con sinónimos.
-  - La calidad de las respuestas depende del modelo elegido; un modelo local pequeño puede no respetar el JSON de los planes (entonces da 502 y se puede reintentar).
-- **Calibraciones heurísticas:** `TSS_PER_HARD_SET = 5`, `TSS_PER_TECHNICAL_ATTEMPT = 1,5` y los pesos del readiness son puntos de partida razonables, no valores validados. Conviene ajustarlos a cada atleta con su propio histórico.
+- **Plan importado:** el lector de PDF está hecho para la maquetación «día a día» actual; la vista previa avisa de lo que no reconoce.
+- **IA:** la calidad depende del modelo; los asistentes están probados con IA simulada. La voz y el dictado dependen del navegador.
+- **Fotos, OCR y calendarios en PDF:** son propuestas para revisar. Un PDF escaneado se lee hasta la página 20.
+- **Importar del reloj:** probado con ficheros generados, no con los de un reloj físico concreto.
+- **OpenFoodFacts:** datos de la comunidad, a veces incompletos. BEDCA no se incluye por su licencia.
+- **Strava:** lo importado no llega a la IA ni a la entrenadora; sondeo horario; sin probar contra la API real.
+- **Vídeo:** un navegador no impide grabar la pantalla; las imágenes HEVC de un iPhone deben probarse en el dispositivo; los vídeos quedan fuera de las copias.
+- **Sin red:** el registro de sesiones funciona si el formulario ya estaba abierto; abrir «+ Sesión» sin cobertura no guarda en el móvil (decisión de privacidad de `public/sw.js`).
+- **Restaurar** una exportación: solo en una cuenta vacía; no todo vuelve (ver la cabecera de `src/lib/account/restore.ts`).
+- **Saldo previsto:** ignora cuotas en otra moneda y no estima gasto diario.
+- **Predicciones y avisos:** estadística sencilla sobre tus datos, no son diagnósticos. Las calibraciones de carga (`TSS_PER_HARD_SET`, etc.) no están validadas.
+- **Notificaciones en iPhone:** solo con la PWA instalada.
+- **Telegram:** funciona por sondeo (hasta 30 s de retraso).
+- **Índice parcial `Exercise_global_name_key`:** Prisma no lo modela; revisarlo si cambia la versión de Prisma.

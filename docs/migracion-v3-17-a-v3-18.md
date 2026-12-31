@@ -1,5 +1,7 @@
 # Migración técnica de v3.17.0 a v3.18.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: v3.18.0 cerrada (propuesta; el número lo decide la usuaria).** Sirve desde v3.17.x; desde una anterior, lee también las guías intermedias.
 
 **Con migración:** `20280901080000_v3_18_features` (solo añade la columna `measure` a `ThrowVideo`). Sin variables, dependencias ni cambios de condiciones.

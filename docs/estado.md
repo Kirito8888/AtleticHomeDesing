@@ -3,16 +3,28 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (31/12/2026)
-- **Encargo v3.21 a v3.28**, la última en PR; avance y decisiones en `docs/roadmap-v3-21.md`.
-- **v3.21.0 en `main`** (PR 304, fuerza). **v3.22.0 en `main`** (PR 305, recuperación y general). **v3.23.0 en `main`** (PR 306, finanzas; `TERMS_VERSION` 2026-12-31). **v3.24.0 en `main`** (PR 307, tarjetas). **v3.25.0 en `main`** (PR 308; `TERMS_VERSION` 2027-01-01). **v3.26.0 en `main`** (PR 309; `TERMS_VERSION` 2027-01-02). **v3.27.0 en `main`** (PR 310; sin puntos WA por licencia). **v3.28.0 en PR** (compartir un vídeo con la entrenadora; `TERMS_VERSION` 2027-01-03). **Drive, sin probar contra el Google real.**
-- **Servidor:** v3.18.0 confirmada el 28/12/2026. V1, V2 y V3 comprobados por la usuaria en iPhone. El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone.
-- **Última migración:** `20290701080000_v3_28_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.27 constan desplegadas.
+- **v3.28.0 en `main`.** El encargo v3.21 a v3.28 está fusionado (PR 304 a 311): fuerza, recuperación y general, finanzas, tarjetas, estudio y nutrición, clubes, atletismo y vídeo con la entrenadora. Funciones y decisiones en `docs/roadmap-v3-21.md`; omitidos, solo los puntos World Athletics (licencia).
+- **`TERMS_VERSION` = `2027-01-03`** (subió en v3.23, v3.25, v3.26 y v3.28): al actualizar, cada persona acepta de nuevo las condiciones.
+- **Servidor:** v3.18.0 es la última confirmada (28/12/2026). El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone. **Google Drive, sin probar contra el Google real.**
+- **Última migración:** `20290701080000_v3_28_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.27 constan desplegadas. Cómo saltar: `manual_docker_debian.md` § 8, «De v3.18 a v3.28 de una vez».
+- **Documentación:** puesta al día con la v3.28.0; índice en `docs/README.md`.
+
+## Probar en el iPhone (tras desplegar)
+- **v3.28:** compartir un vídeo HEVC y verlo en el visor de la entrenadora; dejar de compartir.
+- **v3.27:** superponer dos vídeos.
+- **v3.26:** pasar lista, lista de espera y coche compartido.
+- **v3.25:** escuchar un resumen, dictar una comida y receta desde foto, con tu modelo (solo probado con voz y modelo simulados).
+- **v3.24:** repasar tarjetas e importar un mazo tuyo de Anki.
+- **v3.23:** un extracto real de tu banco.
+- **v3.22:** el número de avisos en el icono.
+- **v3.21:** superseries sin cobertura.
 
 ## Siguiente bloque
 - **Nada comprometido** tras la v3.28. Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
 - **Vídeo de lanzamientos:** V1, V2 y V3 hechos. **V4 (seguimiento semiautomático), en prototipo:** con un vídeo real (en mano, nocturno, 25 fps) la cámara se compensa y la cola de la jabalina se sigue 3 fotogramas (cifras en `estado-historico.md`). **Antes de integrarlo:** dos vídeos más de la usuaria, uno de lado a 120–240 fps. Superponer, hecho en v3.27. Compartir uno a uno con la entrenadora, en v3.28. Fuera, sin autorizar: compartir de otra forma y tendencias. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)
+- **Decidir:** si las atletas de 14 a 17 pueden compartir vídeos (v3.28); la edad del coche compartido, hoy solo mayores de 18 (v3.26); y si «+ Sesión» debe funcionar sin red sin abrirla antes (v3.21).
 - Resubir los adjuntos del Gem (`docs/gemini-gem.md`).
 - **Abogado:** menores de 14 a 17 (también al compartir vídeos), menús sin titulación, notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
 - Conectar Google Drive en Administración (v3.19) y comprobar que se abre una copia bajada de allí con la clave privada.
@@ -25,6 +37,7 @@
 - Respaldo a Gemini con la IA local apagada, DOCX reales de Word, fotos HEIC de móvil y extractos reales de banco.
 
 ## Deuda conocida
+- Comentario en `lib/ai/data-ai.ts` (dictado): dice que el audio no sale del móvil; lo transcribe el navegador y puede salir a su fabricante. La pantalla y la política ya lo dicen bien.
 - `router.refresh()`: 218 usos (O16; por zonas, hecho en Finanzas y Nutrición). Medir antes y después con `scripts/dev/perf.sh`.
 - Índices de O14 que faltan: `TrainingCycle(parentId)`, `TrainingSession(userId, startedAt)`. Sin lentitud medida: van en la migración que haga falta por otro motivo.
 - Ficheros largos, a partir cuando toque trabajar en ellos: `settings/page.tsx`, `finance-forms.tsx`, `training/service.ts`.

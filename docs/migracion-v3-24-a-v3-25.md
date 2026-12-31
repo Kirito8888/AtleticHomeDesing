@@ -1,5 +1,7 @@
 # Migración técnica de v3.24.0 a v3.25.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 **Con migración:** `20290401080000_v3_25_features`. Solo añade la tabla `PantryItem` (despensa). No cambia ningún dato guardado. Sin variables nuevas. Desde una versión anterior se puede saltar directamente: `update.sh` aplica las migraciones que falten.
 
 ```bash

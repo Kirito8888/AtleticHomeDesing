@@ -21,22 +21,23 @@ Respondo en cuanto pueda; es un proyecto personal sin plazos garantizados. Si el
 **Fuera:**
 - ataques que requieren acceso de administrador al servidor o a la BD;
 - denegación de servicio por volumen;
-- fallos de servicios de terceros (Gemini, OpenFoodFacts, servicios push), salvo que Atlenza los use de forma insegura.
+- fallos de servicios de terceros (proveedores de IA, OpenFoodFacts, Google Drive, Telegram, servicios push), salvo que Atlenza los use de forma insegura.
 
 ## Medidas que ya existen
 
 **Acceso**
 - Registro cerrado por defecto, con límites de intentos por IP y por cuenta, y bloqueo temporal.
-- 2FA TOTP opcional, con anti-reutilización y códigos de recuperación de un solo uso.
+- Contraseñas con Argon2id. Llaves de acceso (passkeys).
+- 2FA TOTP con anti-reutilización y códigos de recuperación de un solo uso; obligatorio para administración y entrenadoras desde una fecha configurable.
 - Sesiones revocables: cambiar la contraseña invalida los tokens ya emitidos.
 - Logs de logins fallidos para fail2ban.
 
 **Navegador**
 - CSP con nonce por petición, HSTS y cabeceras de aislamiento.
-- El service worker no guarda en caché las páginas privadas y se vacía al cerrar sesión.
+- El service worker no guarda salud, finanzas ni diarios. Solo las páginas del plan del día, para verlas sin red: caducan a las 24 h y se borran al cerrar o perder la sesión.
 
 **Datos**
-- Secretos 2FA cifrados (AES-256-GCM).
+- Datos de salud, fotos, vídeos y secretos cifrados (AES-256-GCM), con rotación de claves.
 - Copias de seguridad cifradas con la clave pública de `age`: el servidor no puede leerlas.
 - La IA está desactivada hasta que el usuario da su consentimiento; las lesiones nunca se envían a la IA.
 
@@ -47,7 +48,7 @@ Respondo en cuanto pueda; es un proyecto personal sin plazos garantizados. Si el
 - Push solo a dominios de servicios push conocidos (anti-SSRF).
 
 **Desarrollo**
-- CI con `npm audit`, reglas Semgrep propias (bloqueantes) y un test que falla si una ruta `/api` no exige sesión.
+- CI con `npm audit`, Trivy sobre las imágenes, reglas Semgrep propias (bloqueantes), un test que falla si una ruta `/api` no exige sesión y pruebas de aislamiento entre cuentas.
 - Dependabot semanal.
 
 ## Datos personales y este repositorio

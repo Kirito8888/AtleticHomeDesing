@@ -18,6 +18,8 @@ Todos aceptan `--help`; `backup-lifeos.sh`, `verify-backup.sh` y `secure-env-per
 **Sigue siendo la opción recomendada.** Estos scripts son la vía «cron del host»: sirven si el servicio no está levantado o como segunda copia independiente.
 Pueden convivir (el servicio corre a las 03:30 de Madrid; el cron de abajo a las 04:00 UTC).
 
+**Google Drive (v3.19 y v3.20):** la app sube cada hora las copias nuevas del servicio `backup`, ya cifradas. No sube las de los scripts de esta página. Se configura en *Administración → Copias de seguridad* ([manual § 8](../manual_docker_debian.md#automáticas-servicio-backup-recomendado)). No se ha probado contra Google real.
+
 ## Cifrado (importante)
 Un volcado en claro contiene datos de salud. Desde la v3.16.1, `backup-lifeos.sh` **no copia si no puede cifrar**:
 
@@ -68,7 +70,7 @@ Si las copias las hace el servicio `backup` de compose (no el cron), están en `
 ```sh
 sudo BACKUP_AGE_IDENTITY=<RUTA_CLAVE_PRIVADA> bash scripts/ops/verify-backup.sh --restore-test
 ```
-Para descifrar hace falta la **clave privada** age; la pública (`BACKUP_AGE_RECIPIENT`) solo cifra. Guárdala fuera del servidor (gestor de contraseñas y un USB): tráela solo para la comprobación y bórrala después (`shred -u <RUTA_CLAVE_PRIVADA>`). Sin `BACKUP_REMOTE`, todas las copias viven en el mismo disco que la BD.
+Para descifrar hace falta la **clave privada** age; la pública (`BACKUP_AGE_RECIPIENT`) solo cifra. Guárdala fuera del servidor (gestor de contraseñas y un USB): tráela solo para la comprobación y bórrala después (`shred -u <RUTA_CLAVE_PRIVADA>`). Sin `BACKUP_REMOTE` ni Google Drive, todas las copias viven en el mismo disco que la BD.
 
 ## Restauración ante desastre
 Una copia que nunca se ha restaurado no es una copia. Ensáyalo con `--restore-test` antes de necesitarlo.

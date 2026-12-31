@@ -1,5 +1,7 @@
 # Auditoría UX/UI a 390 px · rutas de entrenamiento y ajustes (exploratorio v2.3)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > Documento temporal de trabajo. **Ningún cambio de código aplicado**: cada hallazgo espera confirmación de la usuaria.
 > Fecha: 16/10/2026 · Base: v2.2.0 (`main`).
 

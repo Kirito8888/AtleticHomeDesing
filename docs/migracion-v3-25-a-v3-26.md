@@ -1,5 +1,7 @@
 # Migración técnica de v3.25.0 a v3.26.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 **Con migración:** `20290501080000_v3_26_features`. Solo añade: las tablas `OrgAttendance`, `OrgNotice`, `OrgRide` y `OrgRideSeat`, dos tipos y las columnas `OrgEvent.capacity|seriesId` y `OrgEventResponse.yesAt`. No cambia ningún dato guardado. Sin variables ni dependencias nuevas. Desde una versión anterior se puede saltar directamente: `update.sh` aplica las migraciones que falten.
 
 ```bash

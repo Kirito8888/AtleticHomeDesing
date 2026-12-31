@@ -1,5 +1,7 @@
 # Rendimiento v3.10 · AT12 (solo medir)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 Medida, no optimización: no se ha tocado código de producto ni la BD. Lo que se arregle es AT13, y solo sobre estos puntos.
 
 ## Cómo reproducirlo

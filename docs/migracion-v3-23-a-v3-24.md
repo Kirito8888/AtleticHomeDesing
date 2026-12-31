@@ -1,5 +1,7 @@
 # Migración técnica de v3.23.0 a v3.24.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 **Con migración:** `20290301080000_v3_24_features`. Añade las tablas `FlashcardNote`, `FlashcardImage` y `FlashcardReviewLog`, el tipo `FlashcardNoteKind`, cuatro columnas en `Flashcard` (`noteId`, `ord`, `frontImageId`, `backImageId`) y dos en `FlashcardReview` (`stability`, `difficulty`). No cambia ningún dato guardado. Sin variables nuevas. Desde una versión anterior se puede saltar directamente: `update.sh` aplica las migraciones que falten.
 
 ```bash

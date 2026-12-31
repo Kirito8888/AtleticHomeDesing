@@ -1,5 +1,7 @@
 # Roadmap v3.0 · propuesta por bloques para autorizar (Bloque B)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Propuesta, no compromiso.** Base: `main` tras v2.11.0 + Ops `doctor.sh`; cruza **todos** los hallazgos de `docs/auditoria-v3-0.md` (IDs V3-S, V3-A, V3-D, V3-N, V3-L). Fecha: 14/11/2026.
 > Solo documentación: no cambia código, esquema, dependencias ni `package.json`. Qué se autoriza, en qué orden y el número de versión final lo decide la usuaria; Claude no empieza un bloque sin encargo.
 > **Confianza:** [Seguro] comprobado en el repo o en la auditoría · [Probable] inferencia sólida · [Suponiendo] hueco sin prueba (código no leído o sin uso real).

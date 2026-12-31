@@ -1,5 +1,7 @@
 # Auditoría v3.0 · producto, diseño, accesibilidad, seguridad y propiedad intelectual (Bloque A)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > Base técnica para planificar la versión mayor 3.0. **Solo documentación**: no cambia código, esquema ni dependencias. El roadmap definitivo (`docs/roadmap-v3-0.md`) es el Bloque B.
 > Fecha: 14/11/2026 · Base: `main` tras v2.11.0 + Ops `doctor.sh` · Autoría de la revisión: IA, lectura estática.
 > **El repo es público:** este documento describe clases de fallo y ubicaciones, **no** pruebas de concepto, cargas útiles ni datos del servidor real. Cualquier hallazgo Alto o Crítico explotable que aparezca en una revisión posterior se resume aquí como «pendiente» y su detalle va fuera del repo.
