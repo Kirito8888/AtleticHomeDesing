@@ -10,9 +10,10 @@ export const PATCH = route(async (req, ctx: RouteContext<"/api/clubs/[id]/events
   return { id: ev.id };
 });
 
-export const DELETE = route(async (_req, ctx: RouteContext<"/api/clubs/[id]/events/[eventId]">) => {
+/** `?scope=following` borra también los siguientes de la serie semanal. */
+export const DELETE = route(async (req, ctx: RouteContext<"/api/clubs/[id]/events/[eventId]">) => {
   const user = await requireUser();
   const { id, eventId } = await ctx.params;
-  await deleteEvent(user, id, eventId);
-  return { ok: true };
+  const scope = new URL(req.url).searchParams.get("scope") === "following" ? "following" : "one";
+  return { ok: true, ...(await deleteEvent(user, id, eventId, scope)) };
 });

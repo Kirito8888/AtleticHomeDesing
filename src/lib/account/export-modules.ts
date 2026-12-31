@@ -68,7 +68,7 @@ export const EXPORT_MODULES: readonly ExportModule[] = [
   {
     key: "clubs",
     label: "Clubes",
-    includes: ["Tus membresías (club, rol y permisos)", "Tus propias cuotas"],
+    includes: ["Tus membresías (club, rol y permisos)", "Tus propias cuotas", "Tus respuestas, asistencia y coche compartido", "Los avisos del tablón que escribiste"],
     sections: ["clubs"],
   },
 ];

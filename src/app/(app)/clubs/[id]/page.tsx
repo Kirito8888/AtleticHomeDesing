@@ -3,13 +3,16 @@ import { notFound } from "next/navigation";
 
 import { FeeForm, FeeToggle, InviteMember, RemoveMember } from "@/components/clubs/club-forms";
 import { EventForm, EventList } from "@/components/clubs/event-list";
+import { NoticeBoard } from "@/components/clubs/notice-board";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { pageUser } from "@/lib/auth/page";
 import { ApiError } from "@/lib/api";
 import { clubSections } from "@/lib/clubs/club-layout";
 import { loadClubPanel } from "@/lib/clubs/club-panel";
-import { listEvents } from "@/lib/clubs/events-service";
+import { listNotices } from "@/lib/clubs/board-service";
+import { ATTENDANCE_DAYS } from "@/lib/clubs/club-rules";
+import { attendanceStats, listEvents } from "@/lib/clubs/events-service";
 import { feeSummary, formatAmount } from "@/lib/clubs/fees";
 import { listFees } from "@/lib/clubs/service";
 import { addDays, today, toIsoDay } from "@/lib/dates";
@@ -28,7 +31,8 @@ export default async function ClubPage(props: PageProps<"/clubs/[id]">) {
   const staff = me.role !== "ATHLETE";
   const panel = staff ? await loadClubPanel(user, id).catch((e) => (e instanceof ApiError ? null : Promise.reject(e))) : null;
   if (staff && !panel) notFound();
-  const [fees, { events }] = await Promise.all([listFees(user, id), listEvents(user, id)]);
+  const [fees, { events, rideAccess }, notices, attendance] = await Promise.all([listFees(user, id), listEvents(user, id), listNotices(user, id), attendanceStats(user, id)]);
+  const myRate = staff ? null : attendance[0];
   const todayIso = toIsoDay(today());
   const summary = feeSummary(fees.map((f) => ({ amountCents: f.amountCents, status: f.status, dueDate: toIsoDay(f.dueDate) })), todayIso);
   const isAdmin = me.role === "ADMIN";
@@ -79,10 +83,19 @@ export default async function ClubPage(props: PageProps<"/clubs/[id]">) {
         </nav>
       ) : null}
       <div className="grid gap-6">
+        <section id="avisos" aria-label="Avisos del club" className="grid scroll-mt-20 gap-2">
+          <h2 className={h2}>Avisos</h2>
+          <NoticeBoard orgId={id} notices={notices} staff={staff} />
+        </section>
         <section id="eventos" aria-label="Eventos del club" className="grid scroll-mt-20 gap-2">
           <h2 className={h2}>Eventos</h2>
           <p className="text-xs text-muted-foreground">Responde en un toque. Solo ves tu respuesta; Atlenza no cobra nada ni tiene chat.</p>
-          <EventList orgId={id} events={events} canDelete={staff} />
+          <EventList orgId={id} events={events} canDelete={staff} rideAccess={rideAccess} />
+          {myRate ? (
+            <p className="text-sm tabular-nums" data-testid="my-attendance">
+              Tu asistencia ({ATTENDANCE_DAYS} días): {myRate.pct == null ? "sin datos" : `${myRate.pct} % (${myRate.present} de ${myRate.total})`}
+            </p>
+          ) : null}
           {staff ? (
             <details className="rounded-md border">
               <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">Crear un evento</summary>
@@ -94,6 +107,21 @@ export default async function ClubPage(props: PageProps<"/clubs/[id]">) {
         </section>
         {panel ? (
           <>
+            <details id="asistencia" className="scroll-mt-20 rounded-md border">
+              <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">Asistencia ({ATTENDANCE_DAYS} días)</summary>
+              <ul className="grid gap-1 p-3 pt-0 text-sm tabular-nums" aria-label="Asistencia por atleta">
+                {attendance.length ? (
+                  attendance.map((a) => (
+                    <li key={a.memberId} className="flex justify-between gap-2">
+                      <span className="min-w-0 truncate">{a.name}</span>
+                      <span className="shrink-0 text-muted-foreground">{a.pct == null ? "sin datos" : `${a.pct} % (${a.present}/${a.total})`}</span>
+                    </li>
+                  ))
+                ) : (
+                  <li className="text-muted-foreground">El club no tiene atletas.</li>
+                )}
+              </ul>
+            </details>
             <section id="alertas" aria-label="Alertas de grupo" className="grid scroll-mt-20 gap-2">
               <h2 className={h2}>Alertas de grupo{panel.alerts.length ? ` (${panel.alerts.length})` : ""}</h2>
               {panel.alerts.length ? (

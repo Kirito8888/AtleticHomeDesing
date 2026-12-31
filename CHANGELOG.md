@@ -2,6 +2,16 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.26.0 — Clubes (31/12/2026)
+
+**Con migración** (`20290501080000_v3_26_features`, solo añade); sin páginas, variables ni dependencias nuevas. **`TERMS_VERSION` = `2027-01-02`:** la política de privacidad explica la asistencia, la lista de espera, el tablón y el coche compartido. Guía: `docs/migracion-v3-25-a-v3-26.md`.
+
+- **Pasar lista:** el staff marca quién vino desde el día del evento; porcentaje de los últimos 90 días (cada atleta ve solo el suyo).
+- **Eventos cada semana** (hasta 26 seguidos, a la misma hora aunque cambie el horario); se borra uno o ese y los siguientes.
+- **Aforo y lista de espera:** al liberarse una plaza entra quien lleva más tiempo esperando y recibe un aviso; la cuota solo se apunta a quien tiene plaza.
+- **Tablón de avisos** del club: publica el staff; no hay respuestas.
+- **Coche compartido** entre mayores de edad, con puntos de encuentro de una lista cerrada (no se guarda ninguna dirección).
+
 ## v3.25.0 — Estudio y Nutrición (31/12/2026)
 
 **Con migración** (`20290401080000_v3_25_features`, solo añade una tabla); sin páginas, variables ni dependencias nuevas. **`TERMS_VERSION` = `2027-01-01`:** la política de privacidad explica las fotos y descripciones de comidas y recetas que mandas a la IA y el dictado del navegador, y al entrar se aceptan de nuevo las condiciones. Guía: `docs/migracion-v3-24-a-v3-25.md`.

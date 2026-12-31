@@ -41,6 +41,9 @@ export default async function PrivacyPolicy() {
         <li>
           Gastos compartidos: los nombres o motes de las personas con las que divides un gasto, y lo que debe cada una. Base: art. 6.1.b. Son apuntes tuyos: solo los ves tú, esas personas no reciben nada y no se cobra a nadie. Usa un nombre corto o un mote y no apuntes más datos suyos de los que necesites.
         </li>
+        <li>
+          Clubes: tu respuesta a los eventos, tu puesto en la lista de espera, la asistencia que apunta el staff, los avisos que publiques si eres del staff y, si eres mayor de edad y lo usas, el coche compartido (plazas, hora y un punto de encuentro de una lista cerrada; nunca tu dirección). Base: art. 6.1.b. El staff de tu club ve las respuestas, las esperas y la asistencia; el resto de atletas no. Quienes usan el coche compartido ven quién conduce, y quién va lo ven solo quien conduce y el staff. Los menores de edad no lo ven ni lo usan.
+        </li>
         <li>Importaciones (archivos de actividad, Strava, extractos bancarios) y lo que anota tu entrenador/a: proceden de ti o de quien te entrena (art. 14).</li>
         <li>
           Si una profesional te atiende, puede tomar notas privadas sobre ti. Van cifradas, solo las ve ella y no salen en tu descarga: si quieres saber qué dicen, pídeselo (art. 15).

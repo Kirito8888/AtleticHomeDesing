@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { type AuditContext, recordEvent } from "@/lib/security/audit";
 
 import { parseAmount } from "./fees";
+import { futureYesEvents, notifyAll, reseat } from "./seats-service";
 
 const isoToDate = (d: string) => new Date(`${d}T00:00:00Z`);
 const ROLE: Record<OrgRole, string> = { ADMIN: "administración", COACH: "entrenadora", ATHLETE: "atleta" };
@@ -64,7 +65,9 @@ export async function updateMember(
       if (admins < 2) throw new ApiError(409, "Debe quedar al menos una administradora");
     }
   } else if (!own) throw new ApiError(403, "Sin permiso");
-  const updated = await prisma.orgMember.update({
+  // v3.26 · cambiar de atleta a staff (o al revés) mueve las plazas de sus eventos futuros
+  const seatEvents = data.role && data.role !== m.role ? await futureYesEvents(m.id) : [];
+  const change = {
     where: { id: m.id },
     data: {
       role: data.role,
@@ -73,7 +76,9 @@ export async function updateMember(
       canPlan: data.canPlan,
       acceptedAt: data.status === "ACTIVE" && !m.acceptedAt ? new Date() : undefined,
     },
-  });
+  };
+  let updated = m;
+  await notifyAll(await reseat(seatEvents, async (tx) => void (updated = await tx.orgMember.update(change))));
   // Salud (art. 9): marcar «Recuperación y lesiones» al aceptar es el consentimiento expreso; sin él, el staff no la ve
   if (own && data.scopes) {
     await syncRecoveryConsent(user.id, ctx, data.scopes.includes("RECOVERY") && updated.status === "ACTIVE");
@@ -106,7 +111,8 @@ export async function removeMember(user: CurrentUser, orgId: string, memberId: s
   else if (m.role === "ADMIN" && m.status === "ACTIVE" && (await prisma.orgMember.count({ where: { orgId, role: "ADMIN", status: "ACTIVE" } })) < 2) {
     throw new ApiError(409, "Debe quedar al menos una administradora");
   }
-  await prisma.orgMember.delete({ where: { id: m.id } });
+  // v3.26 · su plaza pasa a la lista de espera y sus cuotas pendientes se van con la membresía
+  await notifyAll(await reseat(await futureYesEvents(m.id), async (tx) => void (await tx.orgMember.deleteMany({ where: { id: m.id } }))));
   // Si ya no queda ninguna vía con RECOVERY, el consentimiento de salud se retira
   await syncRecoveryConsent(m.userId, m.userId === user.id ? ctx : {}, false);
   await syncNutritionConsent(m.userId, m.userId === user.id ? ctx : {}, false);

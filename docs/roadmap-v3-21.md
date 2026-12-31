@@ -40,11 +40,11 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - [x] Avisos de alérgenos donde corresponda
 
 ## v3.26 · Clubes
-- [ ] Pasar lista con asistencia real y porcentaje
-- [ ] Eventos semanales repetidos
-- [ ] Aforo y lista de espera
-- [ ] Tablón de avisos sin respuestas
-- [ ] Coche compartido sin guardar direcciones particulares
+- [x] Pasar lista con asistencia real y porcentaje
+- [x] Eventos semanales repetidos
+- [x] Aforo y lista de espera
+- [x] Tablón de avisos sin respuestas
+- [x] Coche compartido sin guardar direcciones particulares
 
 ## v3.27 · Atletismo
 - [ ] Talonamiento estructurado (carrera, marcas, viento)
@@ -93,3 +93,11 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - Receta desde foto: solo IA local, como la receta desde texto. Vale una receta escrita o un plato (se marca como estimada).
 - Despensa: cruce por nombre; descuenta solo si sabe los gramos; sin gramos solo avisa; no baja sola al cocinar.
 - `TERMS_VERSION` sube a `2027-01-01`: descripciones de comidas y fotos de recetas pasan a la IA cuando la usuaria lo pide.
+
+**v3.26**
+- Semanales: cada semana es un evento propio (hasta 26) unido por una serie; editar afecta a uno. En «Clubes», «sin responder» cuenta solo el próximo de cada serie.
+- Aforo solo cuenta atletas; el orden es el del «Sí». La cuota se apunta solo con plaza; la atleta ve su puesto, nunca nombres ni recuentos.
+- Lista: desde el día del evento; porcentaje sobre las listas pasadas de los últimos 90 días; sin lista, «sin datos».
+- Tablón sin respuestas y sin notificación; los últimos 30.
+- Coche compartido: solo mayores de 18 (atleta sin fecha de nacimiento, no) y staff, para no abrir datos de menores; punto de encuentro de una lista cerrada, sin texto libre.
+- `TERMS_VERSION` sube a `2027-01-02`: asistencia, espera, avisos y coche.
