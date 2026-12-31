@@ -39,6 +39,7 @@
 - Toda ruta nueva que lea sesiones de otra persona entra en `strava/privacy.int.test.ts`.
 
 ## Trampas
+- `e2e:hoy-atleta` falla entre las 23:00 y las 06:00 de Madrid (de noche «Ahora» no propone comida y no hay botón): repetir con `faketime` de día (`docs/como-trabajar.md`).
 - Los tests de límite por IP (`security.mjs` §2, `v20e` §2) esperan a pasar el corte de la ventana fija (:00/:15/:30/:45; hora para `sharedReport`): un rojo ahí cerca del corte era el test, no la app (PR #144).
 - `npm run test` sin `. ./.env.local` omite 48 ficheros de integración (falso verde).
 - Las E2E necesitan VAPID en `.env.local`: sirven las claves solo-CI de `ci.yml`.
