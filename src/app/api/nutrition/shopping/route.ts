@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseBody, parseQuery, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 import { recipeSchema, shoppingFromFavorites, shoppingItemSchema } from "@/lib/nutrition/kitchen";
+import { addToShopping } from "@/lib/nutrition/pantry-service";
 import { prisma } from "@/lib/prisma";
 
 /** Lista de la compra: listar · añadir uno o desde favoritas · borrar lo comprado. */
@@ -26,8 +27,7 @@ export const POST = route(async (req) => {
       favs.map((f) => ({ items: ingredients.get(f.name) ?? f.items.map((i) => ({ name: i.foodProduct?.name ?? i.customName ?? "", grams: i.quantityG })) })),
       have.map((h) => h.name),
     );
-    if (items.length) await prisma.shoppingItem.createMany({ data: items.map((i) => ({ userId: user.id, name: i.name.slice(0, 80), qty: i.qty })) });
-    return { added: items.length };
+    return addToShopping(user.id, items);
   }
   return prisma.shoppingItem.create({ data: { userId: user.id, name: body.name, qty: body.qty ?? null }, select: { id: true } });
 });

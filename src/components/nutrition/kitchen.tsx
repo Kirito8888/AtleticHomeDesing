@@ -5,19 +5,33 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/form/chips";
+import { AllergenNote } from "@/components/nutrition/allergen-note";
+import { OcrFill } from "@/components/ocr-fill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { BarcodeScanner } from "@/components/nutrition/barcode-scanner";
 import { api } from "@/lib/client-api";
 import { recipeMacros, type RecipeItem } from "@/lib/nutrition/kitchen";
+import { pantryKey, shoppingSummary, type ShoppingAdded } from "@/lib/nutrition/pantry";
 import { cn } from "@/lib/utils";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 
 // ---------- Lista de la compra ----------
-export function ShoppingList({ items: initial, favorites }: { items: Array<{ id: string; name: string; qty: string | null; done: boolean }>; favorites: Array<{ id: string; name: string }> }) {
+type Stock = { id: string; name: string; grams: number | null };
+
+export function ShoppingList({ items: initial, favorites, pantry: initialPantry }: { items: Array<{ id: string; name: string; qty: string | null; done: boolean }>; favorites: Array<{ id: string; name: string }>; pantry: Stock[] }) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
+  const [pantry, setPantry] = useState(initialPantry);
+  const [pName, setPName] = useState("");
+  const [pGrams, setPGrams] = useState("");
+  const [scanWarning, setScanWarning] = useState<string | null>(null);
+  const stock = new Map(pantry.map((x) => [pantryKey(x.name), x]));
+  const stockNote = (name: string) => {
+    const s = stock.get(pantryKey(name));
+    return s ? `En casa: ${s.grams ? `${s.grams} g` : "sin cantidad"}` : null;
+  };
   const [name, setName] = useState("");
   const [fav, setFav] = useState<string[]>([]);
   async function call(fn: () => Promise<unknown>, ok?: string) {
@@ -31,6 +45,7 @@ export function ShoppingList({ items: initial, favorites }: { items: Array<{ id:
   }
   async function reload() {
     setItems(await api("/api/nutrition/shopping"));
+    setPantry(await api("/api/nutrition/pantry"));
   }
   return (
     <div className="grid gap-4 text-sm">
@@ -49,7 +64,7 @@ export function ShoppingList({ items: initial, favorites }: { items: Array<{ id:
       <ul className="grid gap-1" aria-label="Lista de la compra">
         {items.map((it) => (
           <li key={it.id}>
-            <label className={cn("flex items-center gap-2 rounded-md border px-2 py-1.5", it.done && "text-muted-foreground line-through")}>
+            <label className={cn("flex min-h-11 items-center gap-2 rounded-md border px-2 py-1.5", it.done && "text-muted-foreground line-through")}>
               <input
                 type="checkbox"
                 className="size-4"
@@ -59,7 +74,14 @@ export function ShoppingList({ items: initial, favorites }: { items: Array<{ id:
                   await call(() => api(`/api/nutrition/shopping/${it.id}`, { method: "PATCH", body: { done: !it.done } }));
                 }}
               />
-              <span className="min-w-0 flex-1 truncate">{it.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{it.name}</span>
+                {!it.done && stockNote(it.name) ? (
+                  <span className="block text-xs text-muted-foreground" data-testid="in-pantry">
+                    {stockNote(it.name)}
+                  </span>
+                ) : null}
+              </span>
               {it.qty ? <span className="shrink-0 text-xs text-muted-foreground">{it.qty}</span> : null}
             </label>
           </li>
@@ -69,10 +91,12 @@ export function ShoppingList({ items: initial, favorites }: { items: Array<{ id:
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">Escanear en el súper</summary>
         <div className="mt-2 grid gap-2">
           <p className="text-xs text-muted-foreground">Si el producto está en la lista se tacha; si no, se añade. Datos de Open Food Facts.</p>
+          <AllergenNote text={scanWarning} />
           <BarcodeScanner
             onCode={(code) =>
               call(async () => {
-                const p = await api<{ name: string; brand: string | null; nutriScore: string | null }>(`/api/nutrition/products/${encodeURIComponent(code)}`);
+                const p = await api<{ name: string; brand: string | null; nutriScore: string | null; warning: string | null }>(`/api/nutrition/products/${encodeURIComponent(code)}`);
+                setScanWarning(p.warning ? `${p.name}: ${p.warning}` : null);
                 const key = p.name.trim().toLowerCase();
                 const hit = items.find((x) => !x.done && (key.includes(x.name.trim().toLowerCase()) || x.name.trim().toLowerCase().includes(key)));
                 const score = p.nutriScore ? ` · Nutri-Score ${p.nutriScore}` : "";
@@ -90,10 +114,73 @@ export function ShoppingList({ items: initial, favorites }: { items: Array<{ id:
         </div>
       </details>
       {items.some((x) => x.done) ? (
-        <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={() => call(async () => (await api("/api/nutrition/shopping?done=1", { method: "DELETE" }), await reload()), "Lista limpia")}>
-          Quitar lo comprado
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() =>
+              call(async () => {
+                const r = await api<{ moved: number }>("/api/nutrition/pantry", { body: { fromShopping: true } });
+                toast.success(`${r.moved} cosas guardadas en la despensa`);
+                await reload();
+              })
+            }
+          >
+            Guardar lo comprado en la despensa
+          </Button>
+          <Button type="button" variant="ghost" className="min-h-11" onClick={() => call(async () => (await api("/api/nutrition/shopping?done=1", { method: "DELETE" }), await reload()), "Lista limpia")}>
+            Quitar lo comprado
+          </Button>
+        </div>
       ) : null}
+      <details className="rounded-md border p-2" data-testid="pantry">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">Despensa ({pantry.length})</summary>
+        <div className="mt-2 grid gap-2">
+          <p className="text-xs text-muted-foreground">Al crear la lista desde el plan o tus favoritas se descuentan los gramos que tengas. Sin gramos no se descuenta, solo te aviso. No baja sola al cocinar.</p>
+          <form
+            className="grid grid-cols-[1fr_5rem_auto] gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!pName.trim()) return;
+              void call(async () => {
+                await api("/api/nutrition/pantry", { body: { name: pName, grams: n(pGrams) || null } });
+                setPName("");
+                setPGrams("");
+                await reload();
+              });
+            }}
+          >
+            <Input className="min-h-11 min-w-0" aria-label="Qué hay en casa" placeholder="Arroz" value={pName} maxLength={80} onChange={(e) => setPName(e.target.value)} />
+            <Input className="min-h-11 min-w-0" aria-label="Gramos que hay" placeholder="g" inputMode="numeric" value={pGrams} onChange={(e) => setPGrams(e.target.value)} />
+            <Button type="submit" variant="outline" className="min-h-11">
+              Apuntar
+            </Button>
+          </form>
+          <ul className="grid gap-1" aria-label="Despensa">
+            {pantry.map((x) => (
+              <li key={x.id} className="grid grid-cols-[1fr_5rem_auto] items-center gap-2">
+                <span className="min-w-0 truncate">{x.name}</span>
+                <Input
+                  key={`${x.id}:${x.grams}`}
+                  className="min-h-11 min-w-0"
+                  aria-label={`Gramos de ${x.name} en casa`}
+                  inputMode="numeric"
+                  placeholder="g"
+                  defaultValue={x.grams ? String(x.grams) : ""}
+                  onBlur={(e) => {
+                    const grams = n(e.target.value) || null;
+                    if (grams !== x.grams) void call(async () => (await api(`/api/nutrition/pantry/${x.id}`, { method: "PATCH", body: { grams } }), await reload()));
+                  }}
+                />
+                <Button type="button" variant="ghost" className="min-h-11" aria-label={`Quitar ${x.name} de la despensa`} onClick={() => call(async () => (await api(`/api/nutrition/pantry/${x.id}`, { method: "DELETE" }), await reload()))}>
+                  Quitar
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </details>
       {favorites.length ? (
         <div className="grid gap-2 border-t pt-3">
           <p className="font-medium">Desde tus comidas favoritas</p>
@@ -116,8 +203,8 @@ export function ShoppingList({ items: initial, favorites }: { items: Array<{ id:
             disabled={!fav.length}
             onClick={() =>
               call(async () => {
-                const r = await api<{ added: number }>("/api/nutrition/shopping", { body: { favorites: fav } });
-                toast.success(`${r.added} ingredientes añadidos`);
+                const r = await api<ShoppingAdded>("/api/nutrition/shopping", { body: { favorites: fav } });
+                toast.success(shoppingSummary(r));
                 setFav([]);
                 await reload();
               })
@@ -132,10 +219,10 @@ export function ShoppingList({ items: initial, favorites }: { items: Array<{ id:
 }
 
 // ---------- Recetas ----------
-type Row = { name: string; grams: string; kcal100: string; protein100: string; carbs100: string; fat100: string; foodId?: string; line?: string; alts?: Found[]; unlinked?: boolean };
+type Row = { warning?: string | null; name: string; grams: string; kcal100: string; protein100: string; carbs100: string; fat100: string; foodId?: string; line?: string; alts?: Found[]; unlinked?: boolean };
 const emptyRow = (): Row => ({ name: "", grams: "", kcal100: "", protein100: "", carbs100: "", fat100: "" });
 const n = (s: string) => Number(s.replace(",", ".")) || 0;
-type Found = { id?: string; name: string; kcalPer100g: number | null; proteinPer100g: number | null; carbsPer100g: number | null; fatPer100g: number | null };
+type Found = { id?: string; name: string; kcalPer100g: number | null; proteinPer100g: number | null; carbsPer100g: number | null; fatPer100g: number | null; warning?: string | null };
 
 export function RecipeBuilder() {
   const router = useRouter();
@@ -169,30 +256,35 @@ export function RecipeBuilder() {
     setFound([]);
     setQ("");
   }
-  /** v3.4 NC3 · Texto pegado → borrador con la IA local (no se descarga ninguna URL; nada se guarda hasta «Guardar receta»). */
+  type M = { id: string; name: string; kcalPer100g: number; proteinPer100g: number; carbsPer100g: number; fatPer100g: number; warning: string | null };
+  type Draft = { name: string; servings: number; items: Array<{ line: string; name: string; grams: number | null; match: M | null; alternatives: M[]; warning: string | null }>; unmatched: number; urlsRemoved: boolean; fromDish?: boolean };
+  /** Vuelca un borrador (texto o foto) en el formulario: nada se guarda hasta «Guardar receta». */
+  function applyDraft(d: Draft) {
+    const asFound = (m: M): Found => ({ ...m });
+    const next: Row[] = d.items.map((i) => ({
+      foodId: i.match?.id,
+      name: i.match?.name ?? i.name,
+      grams: i.grams ? String(i.grams) : "",
+      kcal100: i.match ? String(i.match.kcalPer100g) : "",
+      protein100: i.match ? String(i.match.proteinPer100g) : "",
+      carbs100: i.match ? String(i.match.carbsPer100g) : "",
+      fat100: i.match ? String(i.match.fatPer100g) : "",
+      line: i.line,
+      alts: i.alternatives.map(asFound),
+      unlinked: !i.match,
+      warning: i.warning,
+    }));
+    if (d.name) setName(d.name);
+    setServings(String(d.servings));
+    setRows(next.length ? next : [emptyRow()]);
+    setDraftNotice(`Borrador de ${next.length} ingredientes${d.unmatched ? ` (${d.unmatched} sin enlazar)` : ""}${d.urlsRemoved ? " · los enlaces del texto se han quitado" : ""}${d.fromDish ? " · estimados a partir del plato" : ""}. Revisa gramos y alimentos antes de guardar.`);
+  }
+  /** v3.4 NC3 · Texto pegado → borrador con la IA local (no se descarga ninguna URL). */
   async function fromText() {
     setDrafting(true);
     setDraftNotice(null);
     try {
-      type M = { id: string; name: string; kcalPer100g: number; proteinPer100g: number; carbsPer100g: number; fatPer100g: number };
-      const d = await api<{ name: string; servings: number; items: Array<{ line: string; name: string; grams: number | null; match: M | null; alternatives: M[] }>; unmatched: number; urlsRemoved: boolean }>("/api/nutrition/recipes/draft", { body: { text } });
-      const asFound = (m: M): Found => ({ id: m.id, name: m.name, kcalPer100g: m.kcalPer100g, proteinPer100g: m.proteinPer100g, carbsPer100g: m.carbsPer100g, fatPer100g: m.fatPer100g });
-      const next: Row[] = d.items.map((i) => ({
-        foodId: i.match?.id,
-        name: i.match?.name ?? i.name,
-        grams: i.grams ? String(i.grams) : "",
-        kcal100: i.match ? String(i.match.kcalPer100g) : "",
-        protein100: i.match ? String(i.match.proteinPer100g) : "",
-        carbs100: i.match ? String(i.match.carbsPer100g) : "",
-        fat100: i.match ? String(i.match.fatPer100g) : "",
-        line: i.line,
-        alts: i.alternatives.map(asFound),
-        unlinked: !i.match,
-      }));
-      if (d.name) setName(d.name);
-      setServings(String(d.servings));
-      setRows(next.length ? next : [emptyRow()]);
-      setDraftNotice(`Borrador de ${next.length} ingredientes${d.unmatched ? ` (${d.unmatched} sin enlazar)` : ""}${d.urlsRemoved ? " · los enlaces del texto se han quitado" : ""}. Revisa gramos y alimentos antes de guardar.`);
+      applyDraft(await api<Draft>("/api/nutrition/recipes/draft", { body: { text } }));
     } catch (e) {
       setDraftNotice((e as Error).message);
     } finally {
@@ -202,7 +294,7 @@ export function RecipeBuilder() {
   function swap(i: number, id: string) {
     const f = rows[i].alts?.find((a) => a.id === id);
     if (!f) return;
-    setRows(rows.map((r, j) => (j === i ? { ...r, foodId: f.id, name: f.name, kcal100: String(f.kcalPer100g ?? 0), protein100: String(f.proteinPer100g ?? 0), carbs100: String(f.carbsPer100g ?? 0), fat100: String(f.fatPer100g ?? 0), unlinked: false } : r)));
+    setRows(rows.map((r, j) => (j === i ? { ...r, foodId: f.id, name: f.name, kcal100: String(f.kcalPer100g ?? 0), protein100: String(f.proteinPer100g ?? 0), carbs100: String(f.carbsPer100g ?? 0), fat100: String(f.fatPer100g ?? 0), unlinked: false, warning: f.warning } : r)));
   }
   async function save() {
     try {
@@ -226,13 +318,26 @@ export function RecipeBuilder() {
           <Button type="button" variant="outline" className="justify-self-start" disabled={drafting || text.trim().length < 3} onClick={fromText}>
             {drafting ? "Preparando…" : "Preparar borrador con la IA local"}
           </Button>
-          {draftNotice ? (
-            <p role="status" className="rounded-md border border-dashed p-2" data-testid="recipe-draft-notice">
-              {draftNotice}
-            </p>
-          ) : null}
         </div>
       </details>
+      <details className="rounded-md border" data-testid="recipe-from-photo">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3">Desde una foto (IA local)</summary>
+        <div className="grid gap-2 p-3">
+          <p className="text-xs text-muted-foreground">Una receta escrita (libro, apunte, pantalla) o un plato. La foto no se guarda.</p>
+          <OcrFill<Draft>
+            endpoint="/api/nutrition/recipes/photo"
+            accept="image/*"
+            label="Elegir o hacer la foto"
+            onError={setDraftNotice}
+            onResult={(d) => (d.items.length ? applyDraft(d) : setDraftNotice("No he reconocido una receta en la foto"))}
+          />
+        </div>
+      </details>
+      {draftNotice ? (
+        <p role="status" className="rounded-md border border-dashed p-2" data-testid="recipe-draft-notice">
+          {draftNotice}
+        </p>
+      ) : null}
       <div className="grid grid-cols-[1fr_5rem] gap-2">
         <Field label="Receta" htmlFor="rc-name">
           <Input id="rc-name" className="w-full min-w-0" value={name} maxLength={80} placeholder="Arroz con pollo" onChange={(e) => setName(e.target.value)} />
@@ -265,6 +370,7 @@ export function RecipeBuilder() {
               <Input aria-label={`Ingrediente ${i + 1}`} className="w-full min-w-0" value={r.name} onChange={(e) => set(i, "name", e.target.value)} placeholder="Ingrediente" />
               <Input aria-label={`Gramos ${i + 1}`} inputMode="decimal" className="w-full min-w-0" value={r.grams} onChange={(e) => set(i, "grams", e.target.value)} placeholder="g" />
             </div>
+            <AllergenNote text={r.warning} />
             {r.line ? <p className="text-xs text-muted-foreground">Texto: {r.line}</p> : null}
             {r.unlinked ? <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Sin enlazar: busca el alimento arriba o escribe sus valores</p> : null}
             {r.alts?.length ? (

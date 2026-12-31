@@ -50,6 +50,7 @@ export const OWNED_ROUTES = [
   "nutrition/products/[barcode]",
   "nutrition/recipes/[id]",
   "nutrition/recipes/[id]/use",
+  "nutrition/pantry/[id]",
   "nutrition/shopping/[id]",
   "nutrition/sweat/[id]",
   "planning/manual/[code]/duplicate",

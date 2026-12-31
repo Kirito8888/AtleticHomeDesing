@@ -300,6 +300,10 @@ dc up -d --build web
 docker image prune -f
 ```
 
+#### De v3.24 a v3.25 (estudio y nutrición)
+
+Con migración `20290401080000_v3_25_features` (una tabla nueva, la despensa). Sin variables nuevas. `./scripts/update.sh` y `bash scripts/ops/doctor.sh --all`. Al entrar se vuelven a aceptar las condiciones. Detalle: `docs/migracion-v3-24-a-v3-25.md`.
+
 #### De v3.23 a v3.24 (tarjetas de estudio)
 
 `./scripts/update.sh`: la migración solo añade tablas y columnas; sin variables nuevas. Las fechas de repaso no cambian. Detalle: [`docs/migracion-v3-23-a-v3-24.md`](docs/migracion-v3-23-a-v3-24.md).

@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Activity, Camera, ChefHat, Droplets, Dumbbell, PackagePlus, Plus, ScanBarcode, Scale, Search, UtensilsCrossed } from "lucide-react";
+import { Activity, Camera, ChefHat, Droplets, Dumbbell, Mic, PackagePlus, Plus, ScanBarcode, Scale, Search, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 
 import { AddFoodSheet } from "@/components/nutrition/add-food-sheet";
-import { FoodPhoto } from "@/components/nutrition/food-ai";
+import { FoodDescribe, FoodPhoto } from "@/components/nutrition/food-ai";
 import type { MealTemplateSummary } from "@/components/nutrition/meal-shortcuts";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -24,6 +24,7 @@ export function AddMenu({ date, menus, recents }: { date: string; menus: MealTem
   const refresh = useZoneRefresh();
   const [open, setOpen] = useState(false);
   const [photo, setPhoto] = useState(false);
+  const [describe, setDescribe] = useState(false);
   const [add, setAdd] = useState<Add>({ open: false, n: 0, mode: "search" });
   const item = "min-h-11 justify-start";
   const openAdd = (a: Omit<Add, "open" | "n">) => {
@@ -49,7 +50,10 @@ export function AddMenu({ date, menus, recents }: { date: string; menus: MealTem
         open={open}
         onOpenChange={(o) => {
           setOpen(o);
-          if (!o) setPhoto(false);
+          if (!o) {
+            setPhoto(false);
+            setDescribe(false);
+          }
         }}
       >
         <SheetContent>
@@ -68,6 +72,10 @@ export function AddMenu({ date, menus, recents }: { date: string; menus: MealTem
               <Camera /> Foto del plato
             </Button>
             {photo ? <FoodPhoto date={date} /> : null}
+            <Button variant="outline" className={item} aria-expanded={describe} onClick={() => setDescribe(!describe)}>
+              <Mic /> Describir (voz o texto)
+            </Button>
+            {describe ? <FoodDescribe date={date} /> : null}
             <Button variant="outline" className={item} onClick={() => openAdd({ mode: "search", tab: "menus" })}>
               <UtensilsCrossed /> Menús guardados
             </Button>
