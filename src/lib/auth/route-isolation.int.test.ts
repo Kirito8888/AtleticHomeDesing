@@ -67,6 +67,8 @@ const TESTED_ELSEWHERE = [
   /^training\/sessions\/\[id\]\/(close|pain)/,
   // v3.8 AT7a · medidas y fotos del domingo: probadas a nivel de servicio y de ruta en `recovery/body-measures.int.test.ts`
   /^recovery\/(body|progress-photos)\/\[id\]/,
+  // v3.28 · vídeos compartidos con la entrenadora: todos los actores, a nivel de servicio y de ruta, en `training/throw-video-share.int.test.ts`
+  /^coach\/videos\/\[id\]/,
 ];
 /** Sin vínculo con una cuenta (token, lista cerrada, solo ADMIN o gestionada por Auth.js). */
 const EXCLUDED = [/^admin\//, /^auth\//, /^calendar\/ics\//, /^report\/\[token\]$/, /^shared\/(health|plan)\//, /^export\//];

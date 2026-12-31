@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { GuidedExport } from "@/components/privacy/guided-export";
 import { GiveHealthConsent, WithdrawHealthConsent } from "@/components/privacy/health-consent";
 import { PrivacyRequestForm, RestrictionToggle } from "@/components/privacy/privacy-controls";
+import { StopSharingVideos } from "@/components/training/throw-video-stop-sharing";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { pageUser } from "@/lib/auth/page";
@@ -12,6 +13,7 @@ import { hasHealthConsent } from "@/lib/privacy/health-consent";
 import { retentionDays } from "@/lib/privacy/retention";
 import { CONSENT_TEXT, consentOverview, RIGHTS, type ConsentPurpose } from "@/lib/privacy/service";
 import { formatDateTime } from "@/lib/format";
+import { countShares } from "@/lib/training/throw-video-share-service";
 
 export const metadata = { title: "Privacidad y derechos · Atlenza" };
 
@@ -20,11 +22,12 @@ const fmt = (d: Date) => formatDateTime(d, { day: "numeric", month: "short", yea
 /** v1.7 · Privacidad (RGPD y LOPDGDD): consentimientos con historial, derechos y plazos de conservación. */
 export default async function PrivacyPage() {
   const user = await pageUser();
-  const [me, consents, requests, healthOk] = await Promise.all([
+  const [me, consents, requests, healthOk, videoShares] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { processingRestrictedAt: true } }),
     consentOverview(user.id),
     prisma.privacyRequest.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 30 }),
     hasHealthConsent(user.id),
+    countShares(user.id),
   ]);
   const days = retentionDays(process.env);
   return (
@@ -52,13 +55,14 @@ export default async function PrivacyPage() {
                         <WithdrawHealthConsent />
                       </div>
                     ) : null}
+                    {p === "COACH_VIDEO" && videoShares ? <StopSharingVideos count={videoShares} /> : null}
                     {c ? <p className="mt-1 text-xs text-muted-foreground">Último cambio: {fmt(c.createdAt)} (texto versión {c.version})</p> : null}
                   </li>
                 );
               })}
             </ul>
             <p className="text-xs text-muted-foreground">
-              Se cambian donde se usan: IA en Ajustes → Privacidad e IA; salud, aquí mismo; entrenador/a en Ajustes → Entrenador; «Entreno sola» en su página.
+              Se cambian donde se usan: IA en Ajustes → Privacidad e IA; salud, aquí mismo; entrenador/a en Ajustes → Entrenador; vídeos, en cada vídeo de tu sesión; «Entreno sola» en su página.
             </p>
           </CardContent>
         </Card>

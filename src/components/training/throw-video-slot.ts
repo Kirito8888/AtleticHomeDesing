@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 
 import { useFrameSeek } from "@/components/training/use-frame-seek";
 import { purgePrivateCaches } from "@/lib/offline/private-cache";
-import { VIDEO_MISSING } from "@/lib/training/throw-video";
+import { PLAYER_HEADER, VIDEO_MISSING } from "@/lib/training/throw-video";
 import { type OpenClip, openClip, visibleClip } from "@/lib/training/video-cut";
 
-/** v3.17 V2 · Un vídeo de la comparación: se descarga, se leen sus fotogramas y se avanza por ellos. */
-export function useVideoSlot(id: string) {
+/**
+ * v3.17 V2 · Un vídeo de la comparación: se descarga, se leen sus fotogramas y se avanza por ellos.
+ * v3.28 · `shared`: el que me han compartido (`id` es el de la compartición); solo vive en memoria mientras se ve.
+ */
+export function useVideoSlot(id: string, shared = false) {
   const [src, setSrc] = useState<string | null>(null);
   const [clip, setClip] = useState<OpenClip | null>(null);
   const [ready, setReady] = useState(false);
@@ -20,7 +23,7 @@ export function useVideoSlot(id: string) {
     const ctl = new AbortController();
     let url: string | null = null;
     (async () => {
-      const res = await fetch(`/api/training/throw-videos/${id}`, { signal: ctl.signal });
+      const res = await fetch(shared ? `/api/coach/videos/${id}` : `/api/training/throw-videos/${id}`, { signal: ctl.signal, headers: shared ? { [PLAYER_HEADER]: "1" } : undefined });
       if (res.status === 401) void purgePrivateCaches();
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
@@ -39,7 +42,7 @@ export function useVideoSlot(id: string) {
       ctl.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id]);
+  }, [id, shared]);
 
   return {
     ...seeker,
@@ -53,7 +56,7 @@ export function useVideoSlot(id: string) {
       setSize({ w: v.videoWidth, h: v.videoHeight });
       setReady(true);
     },
-    onError: () => setError("Este navegador no puede reproducir el vídeo (HEVC del iPhone): míralo desde el móvil o descárgalo."),
+    onError: () => setError(shared ? "Este navegador no puede reproducir el vídeo (HEVC del iPhone): ábrelo desde un iPhone, un iPad o un Mac." : "Este navegador no puede reproducir el vídeo (HEVC del iPhone): míralo desde el móvil o descárgalo."),
   };
 }
 

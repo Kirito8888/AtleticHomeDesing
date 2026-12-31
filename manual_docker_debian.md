@@ -300,6 +300,10 @@ dc up -d --build web
 docker image prune -f
 ```
 
+#### De v3.27 a v3.28 (vídeo con la entrenadora)
+
+Con migración `20290701080000_v3_28_features` (dos tablas). Sin variables nuevas. `./scripts/update.sh` y `bash scripts/ops/doctor.sh --all`. Al entrar se vuelven a aceptar las condiciones. Detalle: `docs/migracion-v3-27-a-v3-28.md`.
+
 #### De v3.26 a v3.27 (atletismo)
 
 Con migración `20290601080000_v3_27_features` (dos tablas y una columna). Sin variables nuevas. `./scripts/update.sh` y `bash scripts/ops/doctor.sh --all`. Detalle: `docs/migracion-v3-26-a-v3-27.md`.

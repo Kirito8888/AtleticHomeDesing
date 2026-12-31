@@ -7,6 +7,7 @@ import { syncRecoveryConsent } from "@/lib/coach/recovery-consent";
 import { prisma } from "@/lib/prisma";
 import { recordConsent } from "@/lib/privacy/service";
 import { auditContext, recordEvent } from "@/lib/security/audit";
+import { unshareWithCoach } from "@/lib/training/throw-video-share-service";
 
 const schema = z.object({
   status: z.enum(["ACTIVE", "REVOKED"]).optional(),
@@ -53,6 +54,8 @@ export const PATCH = route(async (req, ctx: RouteContext<"/api/coach/links/[id]"
     await syncRecoveryConsent(link.athleteId, {}, false);
     await syncNutritionConsent(link.athleteId, {}, false);
   }
+  // v3.28 · Vídeos compartidos: sin vínculo no hay acceso, y volver a vincularse no los reabre
+  if (data.status === "REVOKED") await unshareWithCoach(link.athleteId, link.coachId, isAthlete ? auditContext(req.headers) : {});
   if (isAthlete && data.status) await recordConsent(user.id, "COACH", data.status === "ACTIVE", auditContext(req.headers));
   return updated;
 });

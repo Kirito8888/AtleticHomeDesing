@@ -98,6 +98,9 @@ export default async function CoachPage() {
             Comentar en bloque
           </a>
         ) : null}
+        <Link href="/coach/videos" className="flex min-h-11 items-center rounded-md border px-3 text-sm hover:bg-accent">
+          Vídeos compartidos
+        </Link>
         <Link href="/recovery/fisio" className="flex min-h-11 items-center rounded-md border px-3 text-sm hover:bg-accent">
           Protocolos de fisio
         </Link>

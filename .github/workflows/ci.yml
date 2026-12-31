@@ -196,7 +196,7 @@ jobs:
       matrix:
         include:
           - shard: "1/3"
-            suites: "v20b v20d v23b v23c v24a v24c v25a v25b v25e v25h quest v30g comparar-video medir-video"
+            suites: "v20b v20d v23b v23c v24a v24c v25a v25b v25e v25h quest v30g comparar-video medir-video compartir-video"
           - shard: "2/3"
             suites: "v20a v20c v21a v22b v24b v25c v25f v25j v25l v25n v26pack superseries habitos tarjetas cocina clubes atletismo a11y"
           - shard: "3/3"

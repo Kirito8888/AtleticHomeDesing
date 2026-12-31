@@ -160,6 +160,8 @@ model User {
   hydrationLogs          HydrationLog[]
   sessionComments        SessionComment[]        @relation("CommentAthlete")
   authoredComments       SessionComment[]        @relation("CommentAuthor")
+  sharedVideos           ThrowVideoShare[]       @relation("VideoShareCoach")
+  videoComments          ThrowVideoComment[]     @relation("VideoCommentAuthor")
   // v1.6
   healthReports          HealthReport[]
   safetyContacts         SafetyContact[]         @relation("SafetyOwner")
@@ -2876,10 +2878,44 @@ model ThrowVideo {
   trashItemId String?
   createdAt   DateTime  @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shares   ThrowVideoShare[]
+  comments ThrowVideoComment[]
 
   @@index([userId, sessionId])
   @@index([trashItemId])
+}
+
+/// v3.28 · Un vídeo concreto que su dueña comparte con una entrenadora con vínculo 1:1 (nunca un club). Dejar de compartir borra la
+/// fila; el `id` es lo único que conoce la entrenadora y cambia si se vuelve a compartir.
+model ThrowVideoShare {
+  id        String   @id @default(cuid())
+  videoId   String
+  coachId   String
+  createdAt DateTime @default(now())
+
+  video ThrowVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  coach User       @relation("VideoShareCoach", fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, coachId])
+  @@index([coachId, createdAt])
+}
+
+/// v3.28 · Comentario de la entrenadora sobre un vídeo compartido (sin respuestas). Se queda con la dueña aunque deje de compartirlo.
+model ThrowVideoComment {
+  id        String   @id @default(cuid())
+  videoId   String
+  authorId  String
+  body      String
+  /// Momento del vídeo al que se refiere, en ms del fichero (null = al vídeo entero)
+  atMs      Int?
+  createdAt DateTime @default(now())
+
+  video  ThrowVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  author User       @relation("VideoCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([videoId, createdAt])
+  @@index([authorId])
 }
 
 model ProgressPhoto {

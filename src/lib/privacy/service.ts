@@ -43,6 +43,11 @@ export const CONSENT_TEXT = {
     label: "Alergias e intolerancias para tu profesional",
     text: "La profesional con la que compartes tu nutrición ve la lista de tus alergias e intolerancias (datos de salud, art. 9 RGPD) y le avisa al preparar menús. Solo lo activas tú, aparte del permiso de nutrición, y lo retiras cuando quieras o al quitar ese permiso. Ella no puede cambiarlas.",
   },
+  COACH_VIDEO: {
+    version: "2026-12-31",
+    label: "Vídeos concretos para tu entrenador/a",
+    text: "Tu entrenador/a con vínculo directo (nunca tu club) ve el vídeo que elijas, con su fecha y su disciplina, y puede comentarlo. No ve tus otros vídeos ni tus medidas, y la IA no recibe nada. No tiene botón de descarga, pero nadie puede impedir que grabe su pantalla. Cada vídeo se comparte aparte. Lo retiras cuando quieras y deja de verlo al momento; sus comentarios se quedan contigo y puedes borrarlos. Si sale otra persona, pídele permiso antes. Si eres menor de edad, háblalo antes con tu familia.",
+  },
   SAFETY: {
     version: "2026-10",
     label: "Contacto de «Entreno sola»",

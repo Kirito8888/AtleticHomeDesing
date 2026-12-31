@@ -18,3 +18,4 @@ Cada suite, qué cubre y desde cuándo. El estado del servidor y de la versión 
 - **`e2e:tarjetas` (v3.24, grupo `v3.24`):** paso de SM-2 a FSRS sin mover fechas, huecos, zonas de una imagen, mazos reales de Anki (`src/lib/study/anki/fixtures`), exportar y volver a leer, y otra cuenta con y sin el mazo compartido.
 - **v3.26.0:** `e2e:clubes` (tablón sin respuestas, semanal de 7, aforo y espera con aviso, coche solo entre mayores, pasar lista y porcentaje, 390 px, axe).
 - **v3.27.0:** `e2e:atletismo` (grupo `v3.27`: talonamiento con viento, cambio de huso, otra cuenta, 390 px, axe); la superposición de vídeos se prueba en `e2e:comparar-video`.
+- **v3.28.0:** `e2e:compartir-video` (grupo `v3.28`, necesita `ffmpeg`: por defecto nada, casilla, solo el elegido, comentario en un fotograma, club, ADMIN y otras cuentas 404, dejar de compartir cierra el vídeo abierto, 390 px, axe).

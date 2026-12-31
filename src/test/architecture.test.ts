@@ -156,11 +156,23 @@ describe("arquitectura: lib/ai no alcanza la salud cifrada", () => {
       /^src\/app\/\(app\)\/training\/\[id\]\/page\.tsx$/,
       /^src\/components\/training\/throw-video/,
       /^src\/app\/\(app\)\/training\/videos\//, // v3.17 V2: comparar, solo la dueña
+      // v3.28: la entrenadora con la que se comparte un vídeo (nunca el club), la baja del vínculo y «dejar de compartir todos»
+      /^src\/app\/api\/coach\/(videos\/|links\/\[id\]\/route\.ts$)/,
+      /^src\/app\/\(app\)\/coach\/videos\//,
+      /^src\/app\/\(app\)\/settings\/privacy\/page\.tsx$/,
       /^src\/test\/isolation-owned-routes\.ts$/, // solo el nombre de la ruta
       /^src\/generated\/prisma\//,
     ];
-    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /training\/throw-video|throwVideo\b|throw-videos/.test(readFileSync(f, "utf8")));
+    const bad = listSources("src").filter((f) => !ALLOWED.some((a) => a.test(f)) && /training\/throw-video|throwVideo(Share|Comment)?\b|throw-videos/.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);
+  });
+
+  it("v3.28: ni la IA, ni los clubes, ni el panel de la entrenadora, ni los informes o enlaces llegan a los vídeos compartidos", () => {
+    const roots = listSources("src").filter((f) => /^src\/lib\/(ai|clubs|report|managed|coach)\/|^src\/app\/(api|\(app\))\/clubs\/|^src\/app\/api\/(shared|report|ai|ai-plan)\//.test(f) && !/\.test\.ts$/.test(f));
+    expect(roots.length).toBeGreaterThan(40);
+    const bad = roots.filter((f) => /throwVideo|throw-video|sharedVideos|videoComments|COACH_VIDEO/.test(readFileSync(f, "utf8")));
+    expect(bad).toEqual([]);
+    expect(forbiddenChains(roots.filter((f) => /^src\/lib\/ai\//.test(f))).filter((c) => /throw-video/.test(c.at(-1)!))).toEqual([]);
   });
 
   it("v3.18 V3: ni el informe semanal, ni los calendarios .ics, ni la IA llegan a las medidas del vídeo por ningún import", () => {

@@ -88,5 +88,8 @@ export const OWNED_ROUTES = [
   "training/tests/[id]",
   // v3.16 V1 · vídeos de lanzamientos
   "training/throw-videos/[id]",
+  // v3.28 · compartirlo y quitar comentarios: solo la dueña
+  "training/throw-videos/[id]/shares",
+  "training/throw-videos/[id]/comments/[commentId]",
   "training/tests/fv/[id]",
 ] as const;
