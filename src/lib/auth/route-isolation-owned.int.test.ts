@@ -50,6 +50,12 @@ const LOAD: Record<(typeof OWNED_ROUTES)[number], () => Promise<unknown>> = {
   "finance/deadlines/[id]": () => import("@/app/api/finance/deadlines/[id]/route"),
   "finance/price-changes/[id]": () => import("@/app/api/finance/price-changes/[id]/route"),
   "finance/subscriptions/[id]": () => import("@/app/api/finance/subscriptions/[id]/route"),
+  "finance/savings/[id]": () => import("@/app/api/finance/savings/[id]/route"),
+  "finance/savings/[id]/entries": () => import("@/app/api/finance/savings/[id]/entries/route"),
+  "finance/savings/[id]/entries/[entryId]": () => import("@/app/api/finance/savings/[id]/entries/[entryId]/route"),
+  "finance/shared/[id]": () => import("@/app/api/finance/shared/[id]/route"),
+  "finance/shared/[id]/movements": () => import("@/app/api/finance/shared/[id]/movements/route"),
+  "finance/shared/[id]/movements/[movementId]": () => import("@/app/api/finance/shared/[id]/movements/[movementId]/route"),
   "habits/[id]/toggle": () => import("@/app/api/habits/[id]/toggle/route"),
   "health/reports/[id]": () => import("@/app/api/health/reports/[id]/route"),
   "nutrition/entries/[id]": () => import("@/app/api/nutrition/entries/[id]/route"),
@@ -174,6 +180,12 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     R.deadline = snap("deadline", await prisma.deadline.create({ data: { userId: a, title: "RIO-PLAZO", kind: "OTHER", dueOn: day } }));
     R.subscription = snap("subscription", await prisma.subscription.create({ data: { userId: a, name: "RIO-SUSCRIPCION", amountCents: 999, nextChargeDate: day, accountId: R.account } }));
     R.priceChange = snap("subscriptionPriceChange", await prisma.subscriptionPriceChange.create({ data: { subscriptionId: R.subscription, fromCents: 899, toCents: 999, on: day } }));
+    R.savings = snap("savingsGoal", await prisma.savingsGoal.create({ data: { userId: a, name: "RIO-META", targetCents: 100_000, dueOn: new Date(Date.UTC(2099, 0, 1)) } }));
+    R.savingsEntry = snap("savingsEntry", await prisma.savingsEntry.create({ data: { goalId: R.savings, date: day, amountCents: 500 } }));
+    R.split = snap("splitGroup", await prisma.splitGroup.create({ data: { userId: a, name: "RIO-GRUPO" } }));
+    R.splitMe = snap("splitMember", await prisma.splitMember.create({ data: { groupId: R.split, name: "RIO-YO", isMe: true } }));
+    R.splitAna = snap("splitMember", await prisma.splitMember.create({ data: { groupId: R.split, name: "RIO-ANA", order: 1 } }));
+    R.splitExpense = snap("splitExpense", await prisma.splitExpense.create({ data: { groupId: R.split, paidById: R.splitMe, date: day, description: "RIO-CENA", amountCents: 1000, shares: { create: [{ memberId: R.splitAna, amountCents: 1000 }] } } }));
     // hábitos, informes y salud
     R.habit = snap("habit", await prisma.habit.create({ data: { userId: a, name: "RIO-HABITO" } }));
     R.healthReport = snap("healthReport", await prisma.healthReport.create({ data: { userId: a, kind: "PHYSIO", tokenHash: `rio-h-${t}`, expiresAt: new Date(Date.now() + 864e5) } }));
@@ -246,6 +258,12 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     { route: "finance/deadlines/[id]", url: () => `/api/finance/deadlines/${R.deadline}`, params: id("deadline"), bodies: { PATCH: { done: true } } },
     { route: "finance/price-changes/[id]", url: () => `/api/finance/price-changes/${R.priceChange}`, params: id("priceChange") },
     { route: "finance/subscriptions/[id]", url: () => `/api/finance/subscriptions/${R.subscription}`, params: id("subscription"), bodies: { PATCH: { amountCents: 1 } } },
+    { route: "finance/savings/[id]", url: () => `/api/finance/savings/${R.savings}`, params: id("savings"), bodies: { PATCH: { name: "Otra" } } },
+    { route: "finance/savings/[id]/entries", url: () => `/api/finance/savings/${R.savings}/entries`, params: id("savings"), bodies: { POST: { amountCents: 100, date: "2026-10-05" } } },
+    { route: "finance/savings/[id]/entries/[entryId]", url: () => `/api/finance/savings/${R.savings}/entries/${R.savingsEntry}`, params: () => ({ id: R.savings, entryId: R.savingsEntry }) },
+    { route: "finance/shared/[id]", url: () => `/api/finance/shared/${R.split}`, params: id("split"), bodies: { PATCH: { name: "Otro" } } },
+    { route: "finance/shared/[id]/movements", url: () => `/api/finance/shared/${R.split}/movements`, params: id("split"), bodies: () => ({ POST: { kind: "EXPENSE", date: "2026-10-05", description: "Cena", amountCents: 100, paidById: R.splitMe, memberIds: [R.splitMe] } }) },
+    { route: "finance/shared/[id]/movements/[movementId]", url: () => `/api/finance/shared/${R.split}/movements/${R.splitExpense}`, params: () => ({ id: R.split, movementId: R.splitExpense }) },
     { route: "habits/[id]/toggle", url: () => `/api/habits/${R.habit}/toggle`, params: id("habit"), bodies: { POST: { date: "2026-10-05" } } },
     { route: "health/reports/[id]", url: () => `/api/health/reports/${R.healthReport}`, params: id("healthReport") },
     { route: "nutrition/entries/[id]", url: () => `/api/nutrition/entries/${R.entry}`, params: id("entry"), bodies: { PATCH: { time: "10:00" } } },

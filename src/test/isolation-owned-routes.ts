@@ -29,6 +29,13 @@ export const OWNED_ROUTES = [
   "finance/deadlines/[id]",
   "finance/price-changes/[id]",
   "finance/subscriptions/[id]",
+  // v3.23 · metas de ahorro y gastos compartidos
+  "finance/savings/[id]",
+  "finance/savings/[id]/entries",
+  "finance/savings/[id]/entries/[entryId]",
+  "finance/shared/[id]",
+  "finance/shared/[id]/movements",
+  "finance/shared/[id]/movements/[movementId]",
   "habits/[id]/toggle",
   "health/reports/[id]",
   "nutrition/entries/[id]",

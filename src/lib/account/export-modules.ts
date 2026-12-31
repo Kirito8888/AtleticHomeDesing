@@ -50,7 +50,7 @@ export const EXPORT_MODULES: readonly ExportModule[] = [
   {
     key: "finance",
     label: "Finanzas",
-    includes: ["Cuentas, categorías y movimientos", "Presupuestos, suscripciones y viajes", "Plazos, presupuesto de temporada y reglas de categoría", "Justificantes (solo datos, no el fichero)"],
+    includes: ["Cuentas, categorías y movimientos", "Presupuestos, suscripciones y viajes", "Plazos, presupuesto de temporada y reglas de categoría", "Metas de ahorro y gastos compartidos", "Justificantes (solo datos, no el fichero)"],
     sections: ["finance"],
   },
   {

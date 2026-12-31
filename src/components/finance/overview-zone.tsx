@@ -108,6 +108,9 @@ export function FinanceOverviewZone({
             { href: "/finance/budgets", label: "Presupuestos del mes" },
             { href: "/finance/more", label: "Presupuestos y temporada" },
             { href: "/finance/trips", label: "Viajes y plazos" },
+            { href: "/finance/savings", label: "Metas de ahorro" },
+            { href: "/finance/forecast", label: "Saldo previsto y patrimonio" },
+            { href: "/finance/shared", label: "Gastos compartidos" },
           ].map((l) => (
             <Link key={l.href} href={l.href} className="flex min-h-11 items-center justify-between border-b py-2 text-sm last:border-b-0">
               {l.label}

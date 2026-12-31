@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CashflowChart } from "@/components/charts/lazy";
 import { RunSubscriptionsButton } from "@/components/finance/finance-forms";
+import { DetectedSubscriptions } from "@/components/finance/detected-subs";
 import { PageHeader } from "@/components/page-header";
 import { StatusLabel } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,8 @@ import { formatDate, formatEur, formatNum } from "@/lib/format";
 
 import { CategoryRules } from "@/components/finance/categorize";
 import { emergencyFund } from "@/lib/finance/emergency";
+import { effectiveNextCharge } from "@/lib/finance/forecast";
+import { detectedSubscriptions } from "@/lib/finance/forecast-service";
 import { listRules } from "@/lib/finance/category-rules-service";
 import { getPrefs } from "@/lib/rules/prefs-service";
 import { EmergencyMonthsSelect } from "@/components/settings/app-preferences";
@@ -43,8 +46,8 @@ export default async function FinanceMorePage() {
     listAccounts(user.id),
   ]);
   const season = Number(toIsoDay(now).slice(0, 4));
-  const [sb, priceAl] = await Promise.all([seasonBudgetView(user.id, season, toIsoDay(now)), subscriptionAlerts(user.id, toIsoDay(now))]);
-  const { netCents: netWorth } = moneySummary(accounts);
+  const [sb, priceAl, detected] = await Promise.all([seasonBudgetView(user.id, season, toIsoDay(now)), subscriptionAlerts(user.id, toIsoDay(now)), detectedSubscriptions(user.id, toIsoDay(now))]);
+  const { netCents: netWorth, money } = moneySummary(accounts);
   // v1.8 · fondo de emergencia con los 6 meses cerrados
   const fund = emergencyFund(flow.slice(0, -1), netWorth, prefs.emergencyMonths);
   const maxSpend = Math.max(1, ...spending.map((s) => s.totalCents));
@@ -153,13 +156,14 @@ export default async function FinanceMorePage() {
           </CardContent>
         </Card>
 
-        <Card className="gap-3 py-4">
+        <Card className="scroll-mt-20 gap-3 py-4" id="suscripciones">
           <CardHeader className="flex flex-row items-center justify-between px-4">
             <CardTitle className="text-sm">Suscripciones</CardTitle>
             <RunSubscriptionsButton />
           </CardHeader>
           <CardContent className="px-4">
             <PriceAlerts charged={priceAl.charged} edited={priceAl.edited} />
+            <DetectedSubscriptions detected={detected} accounts={money.filter((a) => !a.isArchived).map((a) => ({ id: a.id, name: a.name }))} />
             {subs.subscriptions.length ? (
               <ul className="grid gap-2">
                 {subs.subscriptions.map((s) => (
@@ -170,7 +174,7 @@ export default async function FinanceMorePage() {
                         {!s.isActive ? <span className="text-xs text-muted-foreground"> · pausada</span> : null}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        Próximo: {formatDate(s.nextChargeDate)} {s.autoPost ? "· automático" : ""}
+                        Próximo: {formatDate(effectiveNextCharge({ ...s, nextChargeDate: toIsoDay(s.nextChargeDate) }, toIsoDay(now)))} {s.autoPost ? "· automático" : ""}
                       </div>
                       <SubscriptionAmount id={s.id} name={s.name} amountCents={s.amountCents} />
                     </div>

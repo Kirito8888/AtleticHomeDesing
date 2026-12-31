@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FileUp } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +45,7 @@ function findHeader(rows: string[][]): number {
 
 export function BankImport({ accounts, profiles }: { accounts: Array<{ id: string; name: string }>; profiles: ImportProfile[] }) {
   const refresh = useZoneRefresh();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
@@ -119,6 +121,14 @@ export function BankImport({ accounts, profiles }: { accounts: Array<{ id: strin
         toast.success(`${r.created} movimientos importados${r.skipped ? ` · ${r.skipped} ya existían` : ""}`);
         if (profileName.trim() && mapping && !isN43) {
           await api("/api/finance/import/profiles", { body: { name: profileName.trim(), accountId, mapping } });
+        }
+        // v3.23 · pagos que se repiten: se avisa y se revisan en Suscripciones (si falla, la importación ya está hecha)
+        const { detected } = await api<{ detected: unknown[] }>("/api/finance/subscriptions/detected").catch(() => ({ detected: [] }));
+        if (detected.length) {
+          toast.message(detected.length === 1 ? "Hay un pago que parece una suscripción" : `Hay ${detected.length} pagos que parecen suscripciones`, {
+            duration: 10_000,
+            action: { label: "Revisar", onClick: () => router.push("/finance/more#suscripciones") },
+          });
         }
         setOpen(false);
         setPreview(null);
