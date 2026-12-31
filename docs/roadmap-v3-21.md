@@ -19,11 +19,11 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - [x] Tareas que se repiten
 
 ## v3.23 · Finanzas
-- [ ] Metas de ahorro con fecha y cuota mensual
-- [ ] Saldo previsto a 30, 60 y 90 días con suscripciones, viajes y cuotas
-- [ ] Detectar suscripciones en los extractos y proponerlas
-- [ ] Evolución mensual del patrimonio
-- [ ] Gastos compartidos (quién debe a quién; solo apuntes, sin cobros)
+- [x] Metas de ahorro con fecha y cuota mensual
+- [x] Saldo previsto a 30, 60 y 90 días con suscripciones, viajes y cuotas
+- [x] Detectar suscripciones en los extractos y proponerlas
+- [x] Evolución mensual del patrimonio
+- [x] Gastos compartidos (quién debe a quién; solo apuntes, sin cobros)
 
 ## v3.24 · Estudio, tarjetas
 - [ ] Repaso con FSRS conservando el historial y las fechas actuales
@@ -68,3 +68,12 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - Hora de acostarse: hora de levantarse (la pone la usuaria; sin ella no hay recomendación) − (objetivo de sueño + parte de la deuda, con tope + extra si mañana hay sesión exigente o competición) − minutos en dormirse. Todo ajustable.
 - El número del icono cuenta los avisos sin leer; en iPhone pide la app instalada y notificaciones permitidas.
 - Al completar una tarea repetida nace la siguiente en el primer hueco futuro; desmarcarla retira la siguiente si no se ha tocado.
+
+**v3.23**
+- Metas: las aportaciones son apuntes propios, sin ligarlas a una cuenta ni crear transferencias. La cuota cuenta el mes en curso y el de la fecha.
+- «Cuotas» del saldo previsto = cuotas de club pendientes. Las cuotas de las metas no salen de tu dinero: se enseñan como «sin tocar tus metas».
+- El saldo previsto no estima ingresos ni gasto diario; los reembolsos de viajes se dicen aparte porque no tienen fecha.
+- Detección: mismo comercio, ritmo semanal (4 cobros), mensual o trimestral (3) o anual (2) e importe parecido. Al aceptarla no se apunta sola, porque el cobro ya llega con el extracto.
+- Patrimonio: el saldo inicial cuenta desde el primer movimiento de su cuenta, para que un extracto anterior al alta no salga en negativo.
+- Gastos compartidos: las personas son nombres, sin cuenta. No crean movimientos en Finanzas. Corregir un gasto = borrarlo y apuntarlo otra vez.
+- `TERMS_VERSION` sube a `2026-12-31`: se guardan nombres de otras personas.

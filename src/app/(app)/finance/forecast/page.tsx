@@ -100,7 +100,7 @@ export default async function ForecastPage() {
                     ) : null}
                   </p>
                   <NetWorthChart data={history} />
-                  <p className="text-xs text-muted-foreground">Lo que tienes menos lo que debes, al cierre de cada mes (el actual, hasta hoy). Una cuenta nueva suma su saldo inicial el día en que la creas.</p>
+                  <p className="text-xs text-muted-foreground">Lo que tienes menos lo que debes, al cierre de cada mes (el actual, hasta hoy). El saldo inicial de una cuenta se suma desde su primer movimiento.</p>
                 </>
               ) : (
                 <p className="text-muted-foreground">Con el primer movimiento empieza la evolución.</p>

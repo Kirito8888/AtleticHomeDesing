@@ -14,3 +14,4 @@ Cada suite, qué cubre y desde cuándo. El estado del servidor y de la versión 
 - **La CI no pasa `e2e.sh all`:** solo las suites escritas en `.github/workflows/ci.yml` (`e2e-extra`, por trozos). `video`, `comparar-video` y `medir-video` están (28/12/2026); una suite nueva se añade a mano al trozo que menos tarde.
 - **`e2e:superseries` (v3.21, grupo `v3.21`):** registra una sesión entera sin red (discos, calentamiento, tipos, superserie y pauta) y comprueba en la BD lo que llega al volver.
 - **`e2e:habitos` (v3.22, grupo `v3.22`):** hora de acostarse (Recuperación y «Hoy»), asociación de hábitos con datos sembrados, número del icono (API simulada en la página), tarea semanal y otra cuenta.
+- **`e2e:finanzas` (v3.23, grupo `v3.23`):** meta de ahorro, extracto CSV que propone una suscripción, saldo previsto y patrimonio con cifras exactas, gastos compartidos (partes iguales, a medida y pago) y otra cuenta; comprueba que nada de eso añade apuntes a las cuentas.

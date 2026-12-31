@@ -326,6 +326,16 @@ Sin funciones nuevas: es una versión de velocidad y mantenimiento.
 - **«Hoy»** ordena lo pendiente por estado: dolor por anotar, cierre pendiente, control de la mañana, semáforo y sesión del día (con su tope de lanzamientos si lo has configurado). Un solo botón destacado.
 - **Condiciones y privacidad actualizadas** (zonas, dolor de sesión, medidas y fotos): al entrar tendrás que aceptarlas de nuevo.
 
+## Novedades de la v3.23 (finanzas)
+
+Todo está en **Finanzas → Más de Finanzas**. Al entrar tendrás que aceptar otra vez las condiciones: la política de privacidad explica los nombres que apuntas en los gastos compartidos.
+
+- **Metas de ahorro:** pon para qué, cuánto y para cuándo. Te dice cuánto apartar al mes, contando este mes y el de la fecha. Apuntar una aportación no mueve dinero entre tus cuentas. Retirar, cambiar o borrar está en «Apuntes y cambios».
+- **Saldo previsto:** tu saldo de hoy menos las suscripciones, lo que queda del presupuesto de cada viaje y las cuotas de club pendientes, a 30, 60 y 90 días. No cuenta tu nómina ni tus gastos del día a día, así que no es una predicción de lo que tendrás: es lo que ya está comprometido. Los reembolsos de la federación salen aparte porque no tienen fecha.
+- **Patrimonio mes a mes** (en la misma pantalla): lo que tienes menos lo que debes al cierre de cada mes.
+- **Suscripciones que se repiten:** al importar un extracto, Atlenza busca pagos con el mismo ritmo e importe parecido (mensuales o trimestrales, tres cobros; semanales, cuatro; anuales, dos). Las verás en «Presupuestos y temporada» → Suscripciones: revisa los datos y pulsa «Añadir», o «No es una» para que no vuelva a salir.
+- **Gastos compartidos:** crea un grupo con nombres o motes, apunta quién pagó y entre quiénes se reparte (a partes iguales o a medida) y verás quién debe a quién. «Pagado» lo apunta como saldado. Solo lo ves tú; a las demás personas no les llega nada.
+
 ## Novedades de la v3.22 (recuperación y general)
 
 - **Hábitos y recuperación** (Recuperación → «Hábitos y recuperación»): compara la mañana siguiente a los días con y sin cada hábito. Un día sin marcar cuenta como no hecho. Con menos de 7 días en algún grupo (se cambia abajo) solo dice cuántos faltan. Que dos cosas vayan juntas no quiere decir que una produzca la otra.

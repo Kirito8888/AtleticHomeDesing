@@ -96,6 +96,13 @@ describe.skipIf(!HAS_DB)("finanzas v3.23 (BD real)", () => {
     expect(await fc.netWorthHistory(B, T)).toEqual([]);
   });
 
+  it("patrimonio: un extracto anterior al alta no sale en negativo; el saldo inicial cuenta desde el primer movimiento", async () => {
+    await spend("Anterior al alta", 1_000, inDays(-65));
+    const rows = await fc.netWorthHistory(A, T);
+    expect(rows[0]).toMatchObject({ month: inDays(-65).slice(0, 7), netCents: 99_000 });
+    expect(rows.at(-1)!.netCents).toBe(99_000);
+  });
+
   it("detecta un pago mensual, no escribe nada y al descartarlo no vuelve", async () => {
     for (const d of [-65, -35, -5]) await spend("RECIBO STREAMING PLUS", 1_299, inDays(d));
     const count = await prisma.subscription.count({ where: { userId: A } });

@@ -152,7 +152,7 @@ export function SubscriptionAmount({ id, name, amountCents }: { id: string; name
   const [v, setV] = useState(toEur(amountCents));
   if (!open)
     return (
-      <button type="button" className="text-xs underline underline-offset-2" onClick={() => setOpen(true)}>
+      <button type="button" className="inline-flex min-h-11 items-center text-xs underline underline-offset-2" onClick={() => setOpen(true)}>
         Cambiar importe
       </button>
     );
@@ -170,7 +170,7 @@ export function SubscriptionAmount({ id, name, amountCents }: { id: string; name
         }
       }}
     >
-      <Input aria-label={`Nuevo importe de ${name}`} inputMode="decimal" className="h-7 w-20" value={v} onChange={(e) => setV(e.target.value)} />
+      <Input aria-label={`Nuevo importe de ${name}`} inputMode="decimal" className="w-24" value={v} onChange={(e) => setV(e.target.value)} />
       <Button type="submit" size="sm" variant="outline">
         OK
       </Button>

@@ -37,14 +37,22 @@ export async function financeForecast(userId: string, today: string) {
   };
 }
 
-/** Patrimonio al cierre de cada mes (cuentas archivadas incluidas). El mes en curso llega hasta hoy. */
+/**
+ * Patrimonio al cierre de cada mes (cuentas archivadas incluidas). El mes en curso llega hasta hoy.
+ * El saldo inicial cuenta desde el primer movimiento de su cuenta: al importar un extracto anterior al alta,
+ * esos meses saldrían en negativo y con un salto falso. El último cierre no cambia.
+ */
 export async function netWorthHistory(userId: string, today: string, months = 12) {
   const rows = await prisma.$queryRaw<Array<{ month: string; type: "ASSET" | "LIABILITY"; total: bigint }>>`
-    SELECT to_char(t."date", 'YYYY-MM') AS month, a."type"::text AS type, SUM(p."amountCents")::bigint AS total
-    FROM "Posting" p
-    JOIN "FinancialTransaction" t ON t.id = p."transactionId"
-    JOIN "FinancialAccount" a ON a.id = p."accountId"
-    WHERE t."userId" = ${userId} AND a."type" IN ('ASSET', 'LIABILITY') AND t."date" <= ${dateOnly(today)}
+    SELECT to_char(x.day, 'YYYY-MM') AS month, x.type, SUM(x.cents)::bigint AS total
+    FROM (
+      SELECT a."type"::text AS type, p."amountCents" AS cents,
+             CASE WHEN t."kind" = 'OPENING_BALANCE' THEN MIN(t."date") OVER (PARTITION BY a.id) ELSE t."date" END AS day
+      FROM "Posting" p
+      JOIN "FinancialTransaction" t ON t.id = p."transactionId"
+      JOIN "FinancialAccount" a ON a.id = p."accountId"
+      WHERE t."userId" = ${userId} AND a."type" IN ('ASSET', 'LIABILITY') AND t."date" <= ${dateOnly(today)}
+    ) x
     GROUP BY 1, 2`;
   return netWorthSeries(rows.map((r) => ({ month: r.month, type: r.type, cents: Number(r.total) })), today.slice(0, 7), months);
 }
