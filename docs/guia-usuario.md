@@ -326,6 +326,16 @@ Sin funciones nuevas: es una versión de velocidad y mantenimiento.
 - **«Hoy»** ordena lo pendiente por estado: dolor por anotar, cierre pendiente, control de la mañana, semáforo y sesión del día (con su tope de lanzamientos si lo has configurado). Un solo botón destacado.
 - **Condiciones y privacidad actualizadas** (zonas, dolor de sesión, medidas y fotos): al entrar tendrás que aceptarlas de nuevo.
 
+## Novedades de la v3.26 (clubes)
+
+Todo está en **Clubes →** tu club.
+
+- **Avisos:** arriba. Los publica el staff y nadie responde.
+- **Aforo:** si el evento está completo y dices «Sí», entras en lista de espera y ves tu puesto. Cuando se libere una plaza te avisamos.
+- **Cada semana** (staff): en «Crear un evento» → «Cada semana y aforo». Cada día es un evento propio; puedes borrar uno o ese y los siguientes.
+- **Pasar lista** (staff): desde el día del evento, en la tarjeta → «Pasar lista». Abajo, «Asistencia (90 días)». Cada atleta ve solo su porcentaje; sin lista pasada pone «sin datos».
+- **Coche compartido:** en la tarjeta del evento. Solo mayores de edad (pon tu fecha de nacimiento en Ajustes). Eliges el punto de encuentro de una lista: nunca escribas una dirección. Los nombres de quien va los ven solo quien conduce y el staff.
+
 ## Novedades de la v3.25 (estudio y nutrición)
 
 - **Escuchar un resumen:** en el resumen de un tema, «▶ Escuchar». Puedes oírlo entero o solo «10 minutos», pausar y cambiar la velocidad. Usa la voz del móvil.

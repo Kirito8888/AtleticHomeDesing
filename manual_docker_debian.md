@@ -300,6 +300,10 @@ dc up -d --build web
 docker image prune -f
 ```
 
+#### De v3.25 a v3.26 (clubes)
+
+Con migración `20290501080000_v3_26_features` (cuatro tablas y tres columnas). Sin variables nuevas. `./scripts/update.sh` y `bash scripts/ops/doctor.sh --all`. Al entrar se vuelven a aceptar las condiciones. Detalle: `docs/migracion-v3-25-a-v3-26.md`.
+
 #### De v3.24 a v3.25 (estudio y nutrición)
 
 Con migración `20290401080000_v3_25_features` (una tabla nueva, la despensa). Sin variables nuevas. `./scripts/update.sh` y `bash scripts/ops/doctor.sh --all`. Al entrar se vuelven a aceptar las condiciones. Detalle: `docs/migracion-v3-24-a-v3-25.md`.

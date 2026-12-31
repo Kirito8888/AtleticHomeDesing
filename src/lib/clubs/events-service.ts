@@ -139,7 +139,8 @@ export async function attendanceStats(user: CurrentUser, orgId: string) {
     select: {
       id: true,
       user: { select: { name: true, email: true } },
-      attendances: { where: { event: { orgId, startsAt: { gte: addDays(today(), -ATTENDANCE_DAYS), lte: new Date() } } }, select: { present: true } },
+      // Sin tope superior: la lista de un evento de hoy se pasa antes de su hora (nunca antes de su día)
+      attendances: { where: { event: { orgId, startsAt: { gte: addDays(today(), -ATTENDANCE_DAYS) } } }, select: { present: true } },
     },
     orderBy: { createdAt: "asc" },
   });

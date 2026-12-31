@@ -205,6 +205,7 @@ export function EventForm({ orgId, canFee }: { orgId: string; canFee: boolean })
   const [amount, setAmount] = useState("");
   const [capacity, setCapacity] = useState("");
   const [weeks, setWeeks] = useState("1");
+  const [more, setMore] = useState(false);
   return (
     <form
       className="grid gap-2 sm:grid-cols-2"
@@ -243,9 +244,11 @@ export function EventForm({ orgId, canFee }: { orgId: string; canFee: boolean })
         Lugar (opcional)
         <Input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={120} />
       </label>
-      <details className="sm:col-span-2">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground">Cada semana y aforo (opcional)</summary>
-        <div className="grid gap-2 sm:grid-cols-2">
+      <Button type="button" variant="ghost" className="min-h-11 justify-start px-0 sm:col-span-2" aria-expanded={more} onClick={() => setMore(!more)}>
+        {more ? "▾" : "▸"} Cada semana y aforo (opcional)
+      </Button>
+      {more ? (
+        <div className="grid gap-2 sm:col-span-2 sm:grid-cols-2">
           <label className="grid gap-1 text-xs text-muted-foreground">
             Semanas seguidas (1 = una sola vez)
             <Input type="number" min={1} max={MAX_WEEKS} value={weeks} onChange={(e) => setWeeks(e.target.value)} inputMode="numeric" />
@@ -255,7 +258,7 @@ export function EventForm({ orgId, canFee }: { orgId: string; canFee: boolean })
             <Input type="number" min={1} max={500} value={capacity} onChange={(e) => setCapacity(e.target.value)} inputMode="numeric" />
           </label>
         </div>
-      </details>
+      ) : null}
       {canFee ? (
         <label className="grid gap-1 text-xs text-muted-foreground">
           Cuota por asistente en € (opcional; solo apunte, no se cobra)
