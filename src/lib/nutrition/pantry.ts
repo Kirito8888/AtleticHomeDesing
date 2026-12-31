@@ -40,8 +40,8 @@ export function discountPantry(needs: Array<{ name: string; qty: string | null }
 export type ShoppingAdded = { added: number; covered: string[]; reduced: number };
 
 /** Lo que se dice al crear la lista: cuánto se añade y qué ha quitado la despensa (con nombres, para poder revisarlo). */
-export function shoppingSummary(r: ShoppingAdded): string {
-  const parts = [`${r.added} ingredientes añadidos`];
+export function shoppingSummary(r: ShoppingAdded, what = "añadidos"): string {
+  const parts = [`${r.added} ingredientes ${what}`];
   if (r.reduced) parts.push(`${r.reduced} con menos cantidad por la despensa`);
   if (r.covered.length) parts.push(`ya en casa: ${r.covered.slice(0, 6).join(", ")}${r.covered.length > 6 ? "…" : ""}`);
   return parts.join(" · ");

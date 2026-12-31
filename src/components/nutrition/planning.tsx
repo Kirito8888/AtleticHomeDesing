@@ -124,7 +124,7 @@ export function MealPlanWeek({ week, days, entries, recipes, macros }: { week: s
         disabled={busy || !entries.length}
         onClick={() => run(async () => {
           const r = await api<ShoppingAdded>("/api/nutrition/plan/shopping", { body: { week } });
-          toast.success(r.added || r.covered.length ? shoppingSummary(r) : "La lista ya tenía todo");
+          toast.success(r.added || r.covered.length ? shoppingSummary(r, "a la lista de la compra") : "La lista ya tenía todo");
         })}
       >
         Pasar los ingredientes a la lista de la compra
