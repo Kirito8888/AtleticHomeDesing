@@ -108,6 +108,7 @@ export async function reencryptAll() {
   const keys: [string, string | undefined] = [dataKey(), previousDataKey()];
   const data: Record<string, { rotated: number; current: number; failed: number }> = { ...(await rotateTables(tables, keys)), "fotos de lesión": await rotateFiles(await prisma.injuryPhoto.findMany({ select: { userId: true, path: true } }), keys),
     "fotos de progreso": await rotateFiles(await prisma.progressPhoto.findMany({ where: { path: { not: "" } }, select: { userId: true, path: true } }), keys),
+    "imágenes de tarjetas": await rotateFiles(await prisma.flashcardImage.findMany({ select: { userId: true, path: true } }), keys),
     justificantes: await rotateFiles(await prisma.receipt.findMany({ select: { userId: true, path: true } }), keys),
     // v3.10.2 · Un movimiento en la papelera ya no tiene filas en `Receipt`, pero sus ficheros siguen en disco 7 días y se recuperan al restaurarlo
     "ficheros en la papelera": await rotateFiles(await withoutMissingVideos(await prisma.trashItem.findMany({ where: { files: { isEmpty: false } }, select: { userId: true, files: true } }).then((r) => r.flatMap((t) => t.files.map((path) => ({ userId: t.userId, path }))))), keys),

@@ -2,6 +2,19 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.24.0 — Estudio: tarjetas (31/12/2026)
+
+**Con migración** (`20290301080000_v3_24_features`, solo añade tres tablas, un tipo, columnas e índices) y una página nueva (`/study/cards/<mazo>`); sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-23-a-v3-24.md`.
+
+- **Repaso con FSRS** en vez de SM-2: cada tarjeta vuelve según lo que te cuesta. Las fechas que ya tenías no se mueven; el cálculo nuevo entra al repasar cada una. Los botones dicen cuándo volvería, y puedes elegir cuánto quieres recordar (80–95 %).
+- **Frases con huecos:** escribe la frase, selecciona la palabra y tápala. Cada hueco es una tarjeta.
+- **Imágenes con partes tapadas:** tapa zonas con el dedo o con botones. Cada zona es una tarjeta.
+- **Anki:** importa mazos `.apkg` (formato nuevo y antiguo), con tus fechas si quieres, viendo antes qué entra; y exporta los tuyos.
+- **Ver tarjetas:** buscar, corregir y borrar las de un mazo.
+- Desde ahora se guarda cada repaso, no solo el último.
+- Las imágenes se guardan cifradas y sin metadatos, y cuentan en el espacio de los apuntes.
+- El lector de pantalla ya lee la pregunta y la respuesta al repasar (antes solo decía «Pregunta»).
+
 ## v3.23.0 — Finanzas: metas, previsión y gastos compartidos (31/12/2026)
 
 **Con migración** (`20290201080000_v3_23_features`, solo añade siete tablas, un tipo y tres índices) y tres páginas nuevas (`/finance/savings`, `/finance/forecast`, `/finance/shared`); sin variables ni dependencias nuevas. **`TERMS_VERSION` = `2026-12-31`:** la política de privacidad explica los nombres que apuntas en los gastos compartidos, y al entrar se aceptan de nuevo las condiciones. Guía: `docs/migracion-v3-22-a-v3-23.md`.

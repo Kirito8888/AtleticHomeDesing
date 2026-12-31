@@ -3,12 +3,14 @@ import { z } from "zod";
 
 import { generateJson } from "@/lib/ai/llm";
 import { assertAiAllowed } from "@/lib/ai/guard";
-import { nextReview } from "@/lib/ai/sm2";
 import { ApiError } from "@/lib/api";
 import { localDay } from "@/lib/dates";
 import { getPrefs } from "@/lib/rules/prefs-service";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { CARD_VIEW_SELECT, cardView } from "@/lib/study/cards/card-view";
+import { fromSm2, intervalText, type Memory, type Rating, ratingOf, schedule, type Step } from "@/lib/study/cards/fsrs";
+import { dropUnusedImages } from "@/lib/study/cards/image-service";
 
 /** Límite de texto enviado al modelo por generación (~10k tokens). */
 export const MAX_SOURCE_CHARS = 40_000;
@@ -105,7 +107,7 @@ export async function generateFlashcards(userId: string, params: { documentId: s
 }
 
 // ---------------------------------------------------------------------------
-// v2.0 C · Mazos compartidos en solo lectura. El contenido es de la dueña; el SM-2 es de cada persona.
+// v2.0 C · Mazos compartidos en solo lectura. El contenido es de la dueña; el progreso es de cada persona.
 // ---------------------------------------------------------------------------
 
 export type DeckAccess = "owner" | "reader";
@@ -133,31 +135,63 @@ export const visibleCards = (userId: string) => ({ deck: { OR: [{ userId }, { sh
 
 const isDue = (r: { dueAt: Date } | undefined, now: Date) => !r || r.dueAt <= now;
 
-export async function reviewFlashcard(userId: string, cardId: string, grade: number) {
+type ReviewState = { stability: number | null; difficulty: number | null; easeFactor: number; intervalDays: number; lastReviewedAt: Date | null };
+
+/** v3.24 · Memoria FSRS de un repaso guardado; si aún está en SM-2 se convierte aquí (la fecha que tenía no se toca). */
+function memoryOf(r: ReviewState | null | undefined): Memory | null {
+  if (!r?.lastReviewedAt) return null;
+  if (r.stability != null && r.difficulty != null) return { stability: r.stability, difficulty: r.difficulty };
+  return r.intervalDays > 0 ? fromSm2(r) : null;
+}
+
+/** Los cuatro resultados de repasar ahora. Los días se cuentan de fecha a fecha en Madrid. */
+function stepsFor(r: ReviewState | null | undefined, retention: number, now: Date): Record<Rating, Step> {
+  const days = r?.lastReviewedAt ? Math.round((Date.parse(localDay(now)) - Date.parse(localDay(r.lastReviewedAt))) / 86_400_000) : 0;
+  return schedule(memoryOf(r), Math.max(0, days), retention);
+}
+
+export async function reviewFlashcard(userId: string, cardId: string, grade: number, now = new Date()) {
   const card = await prisma.flashcard.findFirst({ where: { id: cardId, ...visibleCards(userId) }, select: { id: true } });
   if (!card) throw new ApiError(404, "Tarjeta no encontrada");
-  const prev = await prisma.flashcardReview.findUnique({ where: { userId_cardId: { userId, cardId } } });
-  const r = nextReview(prev, grade, new Date());
-  const data = { ...r.state, dueAt: r.dueAt, lastReviewedAt: r.lastReviewedAt, lastGrade: r.lastGrade };
-  return prisma.flashcardReview.upsert({
-    where: { userId_cardId: { userId, cardId } },
-    create: { userId, cardId, ...data },
-    update: data,
-  });
+  const [prev, prefs] = await Promise.all([prisma.flashcardReview.findUnique({ where: { userId_cardId: { userId, cardId } } }), getPrefs(userId)]);
+  const rating = ratingOf(grade);
+  const { stability, difficulty, intervalDays } = stepsFor(prev, prefs.flashcardRetention, now)[rating];
+  const data = {
+    stability, difficulty, intervalDays,
+    repetitions: rating === 1 ? 0 : (prev?.repetitions ?? 0) + 1,
+    dueAt: new Date(now.getTime() + intervalDays * 86_400_000),
+    lastReviewedAt: now,
+    lastGrade: grade,
+  };
+  const [saved] = await prisma.$transaction([
+    prisma.flashcardReview.upsert({ where: { userId_cardId: { userId, cardId } }, create: { userId, cardId, ...data }, update: data }),
+    prisma.flashcardReviewLog.create({ data: { userId, cardId, grade, intervalDays, stability, difficulty, reviewedAt: now } }),
+  ]);
+  return saved;
 }
 
 /** Tarjetas que tocan hoy a esta persona (las que aún no ha visto cuentan como nuevas), las más atrasadas primero. */
 export async function dueCards(userId: string, opts: { deckId?: string; limit: number }) {
   const now = new Date();
-  const cards = await prisma.flashcard.findMany({
+  const mine = { where: { userId }, select: { dueAt: true, stability: true, difficulty: true, easeFactor: true, intervalDays: true, lastReviewedAt: true } } as const;
+  const all = await prisma.flashcard.findMany({
     where: { ...visibleCards(userId), deckId: opts.deckId },
-    select: { id: true, front: true, back: true, deckId: true, createdAt: true, reviews: { where: { userId }, select: { dueAt: true } } },
+    select: { id: true, createdAt: true, reviews: { where: { userId }, select: { dueAt: true } } },
   });
-  return cards
+  const ids = all
     .filter((c) => isDue(c.reviews[0], now))
     .sort((a, b) => (a.reviews[0]?.dueAt ?? a.createdAt).getTime() - (b.reviews[0]?.dueAt ?? b.createdAt).getTime())
     .slice(0, opts.limit)
-    .map((c) => ({ id: c.id, front: c.front, back: c.back, deckId: c.deckId }));
+    .map((c) => c.id);
+  const [rows, prefs] = await Promise.all([prisma.flashcard.findMany({ where: { id: { in: ids } }, select: { ...CARD_VIEW_SELECT, reviews: mine } }), getPrefs(userId)]);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return ids.flatMap((id) => {
+    const c = byId.get(id);
+    if (!c) return [];
+    const s = stepsFor(c.reviews[0], prefs.flashcardRetention, now);
+    // Cuándo volvería con cada botón (por nota de la app: 1, 3, 4 y 5)
+    return [{ ...cardView(c), next: { 1: intervalText(s[1].intervalDays), 3: intervalText(s[2].intervalDays), 4: intervalText(s[3].intervalDays), 5: intervalText(s[4].intervalDays) } }];
+  });
 }
 
 /** v3.2 K (V3-N03) · lo que queda del tope diario; `null` = sin tope (cap 0). */
@@ -267,27 +301,35 @@ export async function unshareDeck(actorId: string, deckId: string, targetUserId:
   await prisma.$transaction([
     prisma.flashcardDeckShare.deleteMany({ where: { deckId, userId: targetUserId } }),
     prisma.flashcardReview.deleteMany({ where: { userId: targetUserId, card: { deckId } } }),
+    prisma.flashcardReviewLog.deleteMany({ where: { userId: targetUserId, card: { deckId } } }),
   ]);
   return { ok: true };
 }
 
 export async function updateCard(userId: string, cardId: string, data: { front?: string; back?: string }) {
-  const card = await prisma.flashcard.findUnique({ where: { id: cardId }, select: { deckId: true } });
+  const card = await prisma.flashcard.findUnique({ where: { id: cardId }, select: { deckId: true, noteId: true, frontImageId: true, backImageId: true } });
   if (!card) throw new ApiError(404, "Tarjeta no encontrada");
   await assertDeckOwner(userId, card.deckId);
+  if (card.noteId) throw new ApiError(409, "Esta tarjeta sale de una frase con huecos o de una imagen: cámbiala allí");
+  if ((data.front === "" && !card.frontImageId) || (data.back === "" && !card.backImageId)) throw new ApiError(400, "Falta la pregunta o la respuesta");
   return prisma.flashcard.update({ where: { id: cardId }, data, select: { id: true, front: true, back: true } });
 }
 
 export async function deleteCard(userId: string, cardId: string) {
-  const card = await prisma.flashcard.findUnique({ where: { id: cardId }, select: { deckId: true } });
+  const card = await prisma.flashcard.findUnique({ where: { id: cardId }, select: { deckId: true, frontImageId: true, backImageId: true, noteId: true, note: { select: { imageId: true, _count: { select: { cards: true } } } } } });
   if (!card) throw new ApiError(404, "Tarjeta no encontrada");
   await assertDeckOwner(userId, card.deckId);
-  await prisma.flashcard.delete({ where: { id: cardId } });
+  // La última tarjeta de una nota se lleva la nota
+  if (card.noteId && card.note?._count.cards === 1) await prisma.flashcardNote.delete({ where: { id: card.noteId } });
+  else await prisma.flashcard.delete({ where: { id: cardId } });
+  await dropUnusedImages([card.frontImageId, card.backImageId, card.note?.imageId]);
   return { ok: true };
 }
 
 export async function deleteDeck(userId: string, deckId: string) {
   await assertDeckOwner(userId, deckId);
+  const images = await prisma.flashcardImage.findMany({ where: { userId, OR: [{ notes: { some: { deckId } } }, { fronts: { some: { deckId } } }, { backs: { some: { deckId } } }] }, select: { id: true } });
   await prisma.flashcardDeck.delete({ where: { id: deckId } });
+  await dropUnusedImages(images.map((i) => i.id));
   return { ok: true };
 }

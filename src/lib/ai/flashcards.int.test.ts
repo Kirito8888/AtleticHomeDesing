@@ -1,4 +1,4 @@
-// Integración con BD real (v2.0 C): mazos compartidos en solo lectura, SM-2 por persona y migración de datos.
+// Integración con BD real (v2.0 C): mazos compartidos en solo lectura, progreso por persona y migración de datos.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -39,7 +39,7 @@ describe.skipIf(!HAS_DB)("flashcards compartidas v2.0 C (BD real)", () => {
     await prisma.user.deleteMany({ where: { id: { in: [owner, reader, stranger] } } });
   });
 
-  it("la lectora ve el mazo y el SM-2 es independiente del de la dueña", async () => {
+  it("la lectora ve el mazo y su progreso es independiente del de la dueña", async () => {
     expect((await svc.listDecks(reader)).find((d) => d.id === deckId)).toMatchObject({ shared: true, total: 3, due: 3, reviewed: 0 });
     const before = await prisma.flashcard.findMany({ where: { deckId }, orderBy: { id: "asc" } });
 
@@ -49,7 +49,9 @@ describe.skipIf(!HAS_DB)("flashcards compartidas v2.0 C (BD real)", () => {
 
     const rr = await prisma.flashcardReview.findUniqueOrThrow({ where: { userId_cardId: { userId: reader, cardId: cardIds[0] } } });
     const ro = await prisma.flashcardReview.findUniqueOrThrow({ where: { userId_cardId: { userId: owner, cardId: cardIds[0] } } });
-    expect(rr).toMatchObject({ repetitions: 2, intervalDays: 6, lastGrade: 5 });
+    expect(rr).toMatchObject({ repetitions: 2, lastGrade: 5 });
+    expect(rr.intervalDays).toBeGreaterThanOrEqual(8); // «Fácil» a la primera (FSRS)
+    expect(rr.stability).toBeGreaterThan(ro.stability!);
     expect(ro).toMatchObject({ repetitions: 0, intervalDays: 1, lastGrade: 1 });
     expect(rr.lastReviewedAt).toBeTruthy();
     // El contenido y el estado heredado de Flashcard no se tocan
@@ -129,9 +131,11 @@ describe.skipIf(!HAS_DB)("flashcards compartidas v2.0 C (BD real)", () => {
     expect(rows.find((x) => x.cardId === c2.id)).toMatchObject({ userId: owner, easeFactor: 2.5, repetitions: 0 });
     // No se vuelca nada a otras personas y no hay reviews cruzadas
     expect(rows.every((x) => x.userId === owner)).toBe(true);
-    // Un repaso posterior continúa desde el estado migrado (4 repeticiones, EF 2.1)
-    const next = await svc.reviewFlashcard(owner, c1.id, 4);
-    expect(next).toMatchObject({ repetitions: 5, intervalDays: Math.round(15 * 2.1) });
+    // Un repaso posterior continúa desde el estado migrado (4 repeticiones, 15 días, EF 2.1): v3.24 lo convierte a FSRS
+    const next = await svc.reviewFlashcard(owner, c1.id, 4, new Date("2026-11-01T09:00:00Z"));
+    expect(next).toMatchObject({ repetitions: 5, easeFactor: 2.1 });
+    expect(next.intervalDays).toBeGreaterThan(15);
+    expect(next.stability).toBeGreaterThan(15);
   });
 
   it("el SQL de datos viaja dentro de la migración (sobrevive a regen-mig)", () => {

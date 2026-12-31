@@ -15,3 +15,4 @@ Cada suite, qué cubre y desde cuándo. El estado del servidor y de la versión 
 - **`e2e:superseries` (v3.21, grupo `v3.21`):** registra una sesión entera sin red (discos, calentamiento, tipos, superserie y pauta) y comprueba en la BD lo que llega al volver.
 - **`e2e:habitos` (v3.22, grupo `v3.22`):** hora de acostarse (Recuperación y «Hoy»), asociación de hábitos con datos sembrados, número del icono (API simulada en la página), tarea semanal y otra cuenta.
 - **`e2e:finanzas` (v3.23, grupo `v3.23`):** meta de ahorro, extracto CSV que propone una suscripción, saldo previsto y patrimonio con cifras exactas, gastos compartidos (partes iguales, a medida y pago) y otra cuenta; comprueba que nada de eso añade apuntes a las cuentas.
+- **`e2e:tarjetas` (v3.24, grupo `v3.24`):** paso de SM-2 a FSRS sin mover fechas, huecos, zonas de una imagen, mazos reales de Anki (`src/lib/study/anki/fixtures`), exportar y volver a leer, y otra cuenta con y sin el mazo compartido.

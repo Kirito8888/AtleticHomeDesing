@@ -153,6 +153,9 @@ const grab = async (testId: string) => {
   const [dl] = await Promise.all([p.waitForEvent("download"), p.getByTestId(testId).click()]);
   return { name: dl.suggestedFilename(), text: readFileSync((await dl.path())!, "utf8") };
 };
+// Desde arriba: Playwright desplaza la página al pulsar y, según dónde pare, la cabecera fija tapa a medias la tira de
+// la semana y axe lo cuenta como «botón pequeño» (aleatorio). Se mide lo mismo, sin nada debajo de la cabecera.
+await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 errors.push(...(await a11y(p, "exportar la semana (/training)", WCAG22)));
 const smallWk = await smallTargets(p, "details");
 need(!smallWk.length, `controles < 44 px en «Exportar la semana»: ${smallWk.join(", ")}`);

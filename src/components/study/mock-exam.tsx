@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/form/chips";
+import { CardFace } from "@/components/study/card-face";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/client-api";
+import type { CardView as Card } from "@/lib/study/cards/card-view";
 import { examScore } from "@/lib/study/mock-exam";
 import { formatNum } from "@/lib/format";
 
-type Card = { id: string; front: string; back: string };
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -84,8 +85,8 @@ export function MockExam({ decks }: { decks: Array<{ id: string; name: string; t
             <ul className="grid gap-1" aria-label="Tarjetas falladas">
               {failed.map((c) => (
                 <li key={c.id} className="rounded border p-2">
-                  <span className="font-medium">{c.front}</span>
-                  <span className="block text-muted-foreground">{c.back}</span>
+                  <span className="font-medium break-words">{c.front || "Tarjeta con imagen"}</span>
+                  <span className="block break-words whitespace-pre-wrap text-muted-foreground">{c.back}</span>
                 </li>
               ))}
             </ul>
@@ -110,10 +111,14 @@ export function MockExam({ decks }: { decks: Array<{ id: string; name: string; t
             {mmss(left)}
           </span>
         </div>
-        <p className="rounded-md border p-4 text-base font-medium">{c.front}</p>
+        <div className="rounded-md border p-4 text-base font-medium">
+          <CardFace card={c} side="front" />
+        </div>
         {shown ? (
           <>
-            <p className="rounded-md bg-muted p-4">{c.back}</p>
+            <div className="rounded-md bg-muted p-4">
+              <CardFace card={c} side="back" />
+            </div>
             <div className="flex gap-2">
               <Button type="button" variant="outline" onClick={() => answer(false)}>
                 La fallé

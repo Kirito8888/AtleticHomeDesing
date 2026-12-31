@@ -71,7 +71,7 @@ model User {
   athleteProfile         AthleteProfile?
   thresholds             ThresholdHistory[]
   trainingSessions       TrainingSession[]
-  plannedSessions        TrainingSession[]      @relation("PlannedBy")
+  plannedSessions        TrainingSession[]       @relation("PlannedBy")
   personalRecords        PersonalRecord[]
   dailyLoads             DailyLoad[]
   recoveryMetrics        RecoveryMetrics[]
@@ -97,17 +97,17 @@ model User {
   morningSymptoms        MorningSymptom[]
   morningChecks          MorningCheck[]
   sessionPains           SessionPain[]
-  proNotesWritten        ProClientNote[]        @relation("ProNotesAuthor")
-  proNotesAbout          ProClientNote[]        @relation("ProNotesClient")
+  proNotesWritten        ProClientNote[]         @relation("ProNotesAuthor")
+  proNotesAbout          ProClientNote[]         @relation("ProNotesClient")
   biomarkerEntries       BiomarkerEntry[]
   healthDaily            HealthDaily[]
   glucoseSamples         GlucoseSample[]
   /// v3.6 NC12 · alimentos y recetas compartidos por copia
-  foodSharesSent         FoodShare[]            @relation("FoodSharesSent")
-  menusAuthored          MealMenu[]             @relation("MealMenusAuthored")
-  menusReceived          MealMenu[]             @relation("MealMenusReceived")
-  foodSharesReceived     FoodShare[]            @relation("FoodSharesReceived")
-  foodSharesClaimed      FoodShare[]            @relation("FoodSharesClaimed")
+  foodSharesSent         FoodShare[]             @relation("FoodSharesSent")
+  menusAuthored          MealMenu[]              @relation("MealMenusAuthored")
+  menusReceived          MealMenu[]              @relation("MealMenusReceived")
+  foodSharesReceived     FoodShare[]             @relation("FoodSharesReceived")
+  foodSharesClaimed      FoodShare[]             @relation("FoodSharesClaimed")
   nutritionGoals         NutritionGoal[]
   studyDocuments         StudyDocument[]
   studyModules           StudyModule[]
@@ -120,6 +120,8 @@ model User {
   flashcardDecks         FlashcardDeck[]
   flashcardShares        FlashcardDeckShare[]
   flashcardReviews       FlashcardReview[]
+  flashcardReviewLogs    FlashcardReviewLog[]
+  flashcardImages        FlashcardImage[]
   coachReports           CoachReport[]
   recoveryCodes          RecoveryCode[]
   securityEvents         SecurityEvent[]
@@ -156,12 +158,12 @@ model User {
   habitLogs              HabitLog[]
   equipment              Equipment[]
   hydrationLogs          HydrationLog[]
-  sessionComments        SessionComment[]       @relation("CommentAthlete")
-  authoredComments       SessionComment[]       @relation("CommentAuthor")
+  sessionComments        SessionComment[]        @relation("CommentAthlete")
+  authoredComments       SessionComment[]        @relation("CommentAuthor")
   // v1.6
   healthReports          HealthReport[]
-  safetyContacts         SafetyContact[]        @relation("SafetyOwner")
-  safetyWatching         SafetyContact[]        @relation("SafetyContactUser")
+  safetyContacts         SafetyContact[]         @relation("SafetyOwner")
+  safetyWatching         SafetyContact[]         @relation("SafetyContactUser")
   safetyTrips            SafetyTrip[]
   minimums               Minimum[]
   weekTemplates          WeekTemplate[]
@@ -201,27 +203,27 @@ model User {
   weeklyReviews          WeeklyReview[]
   goals                  Goal[]
   categoryRules          CategoryRule[]
-  invitationsCreated     Invitation[]           @relation("InvitationCreatedBy")
+  invitationsCreated     Invitation[]            @relation("InvitationCreatedBy")
   passwordResets         PasswordReset[]
   aiCredential           AiCredential?
   // v1.10
   telegramLink           TelegramLink?
   telegramLinkCodes      TelegramLinkCode[]
-  ownFoods               FoodProduct[]          @relation("OwnFoods")
+  ownFoods               FoodProduct[]           @relation("OwnFoods")
   referenceCurves        ReferenceCurve[]
   physioProtocols        PhysioProtocol[]
-  physioShares           PhysioProtocolShare[]  @relation("PhysioShareAthlete")
-  physioSharesGiven      PhysioProtocolShare[]  @relation("PhysioShareBy")
+  physioShares           PhysioProtocolShare[]   @relation("PhysioShareAthlete")
+  physioSharesGiven      PhysioProtocolShare[]   @relation("PhysioShareBy")
   stravaLink             StravaLink?
   // v3.3 · Suite de entrenadora: ficha gestionada (atleta sin cuenta). `managedById` = la entrenadora que la lleva; sin contraseña, sin Account, sin llave
   managedById            String?
-  managedBy              User?                  @relation("ManagedUsers", fields: [managedById], references: [id], onDelete: Restrict)
-  managedUsers           User[]                 @relation("ManagedUsers")
-  managedProfile         ManagedAthlete?        @relation("ManagedProfileUser")
-  managedAthletesOwned   ManagedAthlete[]       @relation("ManagedProfileCoach")
+  managedBy              User?                   @relation("ManagedUsers", fields: [managedById], references: [id], onDelete: Restrict)
+  managedUsers           User[]                  @relation("ManagedUsers")
+  managedProfile         ManagedAthlete?         @relation("ManagedProfileUser")
+  managedAthletesOwned   ManagedAthlete[]        @relation("ManagedProfileCoach")
   // v3.12 E9 · cuotas de una ficha (`userId`) y las que apunta una entrenadora (`coachId`)
-  managedFees            ManagedFee[]           @relation("ManagedFeeUser")
-  managedFeesOwned       ManagedFee[]           @relation("ManagedFeeCoach")
+  managedFees            ManagedFee[]            @relation("ManagedFeeUser")
+  managedFeesOwned       ManagedFee[]            @relation("ManagedFeeCoach")
 
   @@index([managedById])
 }
@@ -913,17 +915,17 @@ enum StrengthSetType {
 }
 
 model StrengthSet {
-  id                String   @id @default(cuid())
+  id                String           @id @default(cuid())
   strengthSessionId String
   exerciseId        String
   order             Int // orden global en la sesión
   setIndex          Int // nº de serie dentro del ejercicio
   reps              Int
-  weightKg          Float    @default(0)
+  weightKg          Float            @default(0)
   rpe               Float? // 6-10 (escala RPE de Tuchscherer)
   rir               Int? // repeticiones en reserva
-  isWarmup          Boolean  @default(false)
-  isFailure         Boolean  @default(false)
+  isWarmup          Boolean          @default(false)
+  isFailure         Boolean          @default(false)
   tempo             String? // "3-1-X-0"
   restSec           Int?
   velocityMs        Float? // velocidad media propulsiva (VBT), si se mide
@@ -937,7 +939,7 @@ model StrengthSet {
   clusterRestSec    Int?
   // v3.21 · superserie o circuito: mismo número = mismos ejercicios encadenados dentro de la sesión (null = suelto)
   groupKey          Int?
-  createdAt         DateTime @default(now())
+  createdAt         DateTime         @default(now())
 
   strengthSession StrengthSession @relation(fields: [strengthSessionId], references: [id], onDelete: Cascade)
   exercise        Exercise        @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
@@ -1198,20 +1200,20 @@ enum TaskStatus {
 }
 
 model Task {
-  id          String       @id @default(cuid())
-  userId      String
-  title       String
-  description String?
-  priority    TaskPriority @default(MEDIUM)
-  status      TaskStatus   @default(TODO)
-  dueDate     DateTime?    @db.Date
-  completedAt DateTime?
-  tags        String[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id              String       @id @default(cuid())
+  userId          String
+  title           String
+  description     String?
+  priority        TaskPriority @default(MEDIUM)
+  status          TaskStatus   @default(TODO)
+  dueDate         DateTime?    @db.Date
+  completedAt     DateTime?
+  tags            String[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
   /// v3.22 · Repetición: al completarla nace la siguiente (`repeatNextId` evita duplicarla).
   repeatUnit      TaskRepeat?
-  repeatEvery     Int         @default(1)
+  repeatEvery     Int          @default(1)
   repeatAnchorDay Int?
   repeatNextId    String?
 
@@ -1762,6 +1764,7 @@ model FlashcardDeck {
 
   user   User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   cards  Flashcard[]
+  notes  FlashcardNote[]
   shares FlashcardDeckShare[]
 
   @@unique([userId, name])
@@ -1794,15 +1797,74 @@ model Flashcard {
   dueAt            DateTime  @default(now())
   lastReviewedAt   DateTime?
   createdAt        DateTime  @default(now())
+  /// v3.24 · Nota de la que sale (huecos o imagen tapada) y qué hueco o zona pregunta (1, 2…). `front`/`back` son su texto ya montado.
+  noteId           String?
+  ord              Int?
+  frontImageId     String?
+  backImageId      String?
 
-  deck           FlashcardDeck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
-  sourceDocument StudyDocument?    @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
+  deck           FlashcardDeck        @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  sourceDocument StudyDocument?       @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
+  note           FlashcardNote?       @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  frontImage     FlashcardImage?      @relation("CardFront", fields: [frontImageId], references: [id], onDelete: NoAction)
+  backImage      FlashcardImage?      @relation("CardBack", fields: [backImageId], references: [id], onDelete: NoAction)
   reviews        FlashcardReview[]
+  logs           FlashcardReviewLog[]
 
+  @@unique([noteId, ord])
   @@index([deckId, dueAt])
+  @@index([frontImageId])
+  @@index([backImageId])
 }
 
-/// v2.0 · Repetición espaciada SM-2 por persona y tarjeta. Sin fila = tarjeta nueva (toca hoy).
+enum FlashcardNoteKind {
+  CLOZE
+  IMAGE
+}
+
+/// v3.24 · Origen de varias tarjetas: una frase con huecos `{{c1::…}}` o una imagen con zonas tapadas.
+model FlashcardNote {
+  id        String            @id @default(cuid())
+  deckId    String
+  kind      FlashcardNoteKind
+  text      String // CLOZE: la frase con sus huecos · IMAGE: título (puede ir vacío)
+  extra     String?
+  imageId   String?
+  masks     Json? // IMAGE: [{ ord, x, y, w, h, label? }] en fracciones de la imagen (0–1)
+  hideAll   Boolean           @default(true) // tapa también las otras zonas al preguntar una
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  deck  FlashcardDeck   @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  image FlashcardImage? @relation(fields: [imageId], references: [id], onDelete: NoAction)
+  cards Flashcard[]
+
+  @@index([deckId])
+  @@index([imageId])
+}
+
+/// v3.24 · Imagen de tarjetas: fichero cifrado (AES-256-GCM) en UPLOAD_DIR/<usuario>/cards, recodificado sin metadatos.
+model FlashcardImage {
+  id        String   @id @default(cuid())
+  userId    String
+  path      String
+  mime      String
+  bytes     Int
+  width     Int
+  height    Int
+  sourceSha String // sha256 del original: la misma imagen no se guarda dos veces
+  createdAt DateTime @default(now())
+
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notes  FlashcardNote[]
+  fronts Flashcard[]     @relation("CardFront")
+  backs  Flashcard[]     @relation("CardBack")
+
+  @@unique([userId, sourceSha])
+}
+
+/// v2.0 · Repetición espaciada por persona y tarjeta. Sin fila = tarjeta nueva (toca hoy).
+/// v3.24 · FSRS: `stability` y `difficulty` vacíos = aún con el estado SM-2, que se convierte en el siguiente repaso (la fecha no cambia).
 model FlashcardReview {
   id             String    @id @default(cuid())
   userId         String
@@ -1813,6 +1875,8 @@ model FlashcardReview {
   dueAt          DateTime  @default(now())
   lastReviewedAt DateTime?
   lastGrade      Int?
+  stability      Float?
+  difficulty     Float?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -1821,6 +1885,24 @@ model FlashcardReview {
 
   @@unique([userId, cardId])
   @@index([userId, dueAt])
+}
+
+/// v3.24 · Un repaso hecho (desde v3.24; antes solo se guardaba el último).
+model FlashcardReviewLog {
+  id           String   @id @default(cuid())
+  userId       String
+  cardId       String
+  grade        Int
+  intervalDays Int
+  stability    Float
+  difficulty   Float
+  reviewedAt   DateTime @default(now())
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card Flashcard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([userId, reviewedAt])
+  @@index([cardId])
 }
 
 /// Informe semanal del Coach de Rendimiento (Gemini).

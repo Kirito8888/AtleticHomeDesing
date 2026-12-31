@@ -62,7 +62,7 @@ flowchart TB
 
 - **Leer:** las páginas llaman a los servicios directamente, sin pasar por HTTP.
 - **Escribir:** los componentes cliente llaman a la API y después `router.refresh()`.
-- **Lógica pura** (sin BD ni red): cálculo de carga, contabilidad, troceado de texto, SM-2 y lectores de ficheros (FIT/GPX/TCX, CSV/Norma 43, plan en PDF). Es lo que más tests tiene.
+- **Lógica pura** (sin BD ni red): cálculo de carga, contabilidad, troceado de texto, FSRS y lectores de ficheros (FIT/GPX/TCX, CSV/Norma 43, plan en PDF). Es lo que más tests tiene.
 
 ## Flujos de datos principales
 

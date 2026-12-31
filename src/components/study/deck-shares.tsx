@@ -14,7 +14,7 @@ interface Share {
   email: string;
 }
 
-/** v2.0 C · La dueña gestiona quién puede ESTUDIAR el mazo (solo lectura; cada persona lleva su propio SM-2). */
+/** v2.0 C · La dueña gestiona quién puede ESTUDIAR el mazo (solo lectura; cada persona lleva su propio progreso). */
 export function DeckShares({ deckId }: { deckId: string }) {
   const router = useRouter();
   const [shares, setShares] = useState<Share[] | null>(null);

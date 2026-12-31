@@ -26,10 +26,10 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - [x] Gastos compartidos (quién debe a quién; solo apuntes, sin cobros)
 
 ## v3.24 · Estudio, tarjetas
-- [ ] Repaso con FSRS conservando el historial y las fechas actuales
-- [ ] Tarjetas con huecos
-- [ ] Tarjetas con partes tapadas de una imagen
-- [ ] Importar y exportar mazos de Anki
+- [x] Repaso con FSRS conservando el historial y las fechas actuales
+- [x] Tarjetas con huecos
+- [x] Tarjetas con partes tapadas de una imagen
+- [x] Importar y exportar mazos de Anki
 
 ## v3.25 · Estudio y Nutrición
 - [ ] Escuchar el resumen con la voz del móvil
@@ -77,3 +77,11 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - Patrimonio: el saldo inicial cuenta desde el primer movimiento de su cuenta, para que un extracto anterior al alta no salga en negativo.
 - Gastos compartidos: las personas son nombres, sin cuenta. No crean movimientos en Finanzas. Corregir un gasto = borrarlo y apuntarlo otra vez.
 - `TERMS_VERSION` sube a `2026-12-31`: se guardan nombres de otras personas.
+
+**v3.24**
+- FSRS-6 propio (sin dependencia), con los parámetros publicados y comprobado contra `ts-fsrs`. La migración no toca ninguna fecha: el estado SM-2 se convierte al repasar cada tarjeta. «Otra vez» sigue volviendo mañana, sin pasos de minutos.
+- Antes solo se guardaba el último repaso, así que el historial completo (`FlashcardReviewLog`) empieza en esta versión.
+- Huecos e imágenes: una nota y una tarjeta por hueco o zona. Editar conserva el progreso de las que siguen.
+- Anki: `.apkg` nuevo y antiguo con el SQLite y el zstd de Node, sin dependencias. Entra texto plano y una imagen por cara; elipses y polígonos pasan a su rectángulo. No entran sonido, fórmulas dibujadas, etiquetas ni el historial de Anki (sí sus fechas).
+- Solo la dueña exporta un mazo; quien lo tiene compartido lo repasa con sus imágenes.
+- `TERMS_VERSION` no cambia: son apuntes de estudio, ya descritos en la política, y nada de esto va a la IA.
