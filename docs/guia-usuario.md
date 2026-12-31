@@ -35,7 +35,9 @@ Cómo usar la app, apartado por apartado. Corresponde a la **v3.28.0**. Para ins
 - **Readiness** (sueño, VFC, FC en reposo), **forma** (fitness, fatiga, forma y ACWR) y **semáforo del día** (normal, suave o descanso).
 - Sesiones de hoy con su plan, próxima competición (enlaza al modo competición), estudio, nutrición, finanzas y tareas.
 - Lo pendiente del atleta, ordenado: dolor por anotar, cierre de sesión, control de la mañana y la sesión (con su tope de lanzamientos si lo tienes).
-- **Avisos de «Mis reglas»** (en ámbar). Son pautas de prudencia, no diagnósticos.
+- **Avisos de «Mis reglas»** (en ámbar): squeeze o talón, codo, peso, VFC, tope de lanzamientos, vídeo contado y molestias anotadas al terminar, según las reglas que tengas activas. Son pautas de prudencia, no diagnósticos; «Ajustar mis reglas» lleva a los umbrales.
+- Si usas «Mi ciclo» y hoy hay síntomas (marcados o previstos), propone la **versión suave** de la sesión.
+- **Sueño de la noche y glucosa del día**, si llegan de [Apple Salud](#apple-fitness-y-apple-salud).
 - **Hábitos** del día (🔥 = racha) y la **hora recomendada para acostarte** (ver [Recuperación](#recuperación-y-salud)).
 - «De un vistazo»: el día en una lista ligera.
 
@@ -43,13 +45,14 @@ Cómo usar la app, apartado por apartado. Corresponde a la **v3.28.0**. Para ins
 
 ### Registrar una sesión (+ Sesión)
 
-- **Fuerza:** busca el ejercicio; «Repetir serie» copia la anterior; al pulsar «Hecha» arranca el descanso. Ves las series de la última vez como referencia.
+- **Fuerza:** busca el ejercicio; «Repetir serie» copia la anterior; al pulsar «Hecha» arranca el descanso (pita al terminar, vibra salvo en iPhone, y la pantalla no se apaga mientras corre). Ves las series de la última vez como referencia; no cuentan hasta que pulsas «Hecha».
 - **Técnica:** cada intento con marca, nulo, notas, tipo (completo, aproximación, de pie, calentamiento, técnica), peso y recuento rápido.
 - **Pista:** distancia, tiempo, FC e intervalos.
 - **Sesión mixta:** activa la casilla y rellena cada pestaña.
 - **Dictar** (con IA): di «sentadilla 3 por 5 a 90, RIR 2» y revisa antes de guardar. La voz la transcribe tu navegador (con el servicio de su fabricante); a Atlenza solo llega el texto.
-- **Plantillas** tuyas y, si tu entrenadora comparte las suyas, «De tu entrenadora».
-- **Sensaciones al terminar:** «+ Añadir una molestia» (zona en la silueta, lado y dolor). La entrenadora no las ve.
+- **Plantillas** tuyas («Guardar como plantilla») y, si tu entrenadora comparte las suyas, «De tu entrenadora».
+- **Sensaciones al terminar:** «+ Añadir una molestia» (zona en la silueta, lado y dolor). Con la regla activa, si el dolor pasa de tu umbral avisa en «Hoy». La entrenadora no las ve.
+- **Desde el detalle de una sesión:** editar o borrar (se recalculan marcas y carga), mover o duplicar una planificada (avisa si dos sesiones de lanzamiento quedan demasiado juntas) y, si viene del plan, lo pedido frente a lo hecho.
 - **Sin cobertura:** con el formulario ya abierto, la sesión, las comidas, el agua y los hábitos se guardan en el móvil y se envían solos. Si cierras la pestaña, el formulario ofrece «Recuperar» (24 h). Al salir de la cuenta se borra lo pendiente (avisa antes). Abrir «+ Sesión» desde cero sin red no guarda en el móvil.
 
 ### Fuerza: superseries, discos y series semanales
@@ -63,7 +66,7 @@ Cómo usar la app, apartado por apartado. Corresponde a la **v3.28.0**. Para ins
 
 ### RM, VBT y kg del día
 
-- **Mis RM:** tabla con historial; «Importar del plan» lee el anexo. **Serie de test** (carga × (1 + reps/30)) y **APRE** solo proponen.
+- **Mis RM:** tabla con historial; «Importar del plan» lee el anexo. **Serie de test** (carga × (1 + reps/30)): propone cambiar la RM solo si varía más que tu umbral (5 % por defecto). **APRE** (3, 6 o 10) dice cuánto subir o bajar según las repeticiones. Ninguno cambia nada solo.
 - **RIR plan/hecho:** con una regla `rir-deviation`, tras varias sesiones desviadas propone los kg de la próxima (borrador).
 - **VBT:** apunta la velocidad de cada serie y verás tu perfil carga-velocidad.
 - **Kg del día:** tras la primera serie con RIR o velocidad aparece «Kg del día», como mucho a un 5 % del plan.
@@ -75,7 +78,7 @@ Cómo usar la app, apartado por apartado. Corresponde a la **v3.28.0**. Para ins
 - **Rendimiento:** PMC, tres mejores por implemento, marcas y 1RM estimado. Debajo de cada número, «¿Por qué?». **Informe de temporada** para imprimir.
 - **Tests:** 30 m, saltos, balón medicinal o los tuyos; **perfil F-V** y **salto con vídeo**; curvas de referencia citadas.
 - **Jabalina:** análisis (clave técnica, equivalencia de pesos, previsión), lanzamientos por implemento y récords por categoría.
-- **Material:** jabalinas, clavos y zapatillas con vida útil; avisa al 80 %.
+- **Material:** jabalinas, clavos y zapatillas con vida útil (usos o meses). Las jabalinas cuentan solas los lanzamientos de su peso desde la compra; «+usos» para lo que no apuntaste. Avisa al 80 % y al 100 % pide reponer.
 - **Prehabilitación, fatiga por zona, temporadas, comparar sesiones y diario técnico** con etiquetas.
 - **Exportar la semana:** en Markdown o JSON (reimportable como plan). La salud solo si la marcas.
 
@@ -132,7 +135,10 @@ Entreno → «Comparar vídeos de lanzamientos». Elige dos, marca la suelta en 
 - **Calendario:** ✓ hecha, ○ planificada, □ tarea que vence; las barras son los ciclos (macro, meso, micro). **+ Añadir** eventos: competición A/B/C, test, taper, examen…
 - **Tareas** con prioridad, fecha y **repetición** (diaria, semanal, quincenal o mensual); al completarla nace la siguiente. Los atrasos no se acumulan.
 - **Plan propio:** días de la semana, edita cada día, duplica semanas, guarda **semanas tipo**, «Aplicar a todas las semanas» con vista previa y actívalo. Versión para imprimir por día.
-- **Crear tu planificación con IA** (Plan → «Créalo con IA»): cuestionario sin escribir. Si marcas un riesgo de salud, no se genera. Queda en borrador hasta «Activar». En cada día: versión suave, ajustar a otro sitio o cambiar un ejercicio. Al acabar la semana, «¿Cómo fue?» propone cambios que solo se aplican si aceptas. Solo se envían tus respuestas (nunca ciclo, recuperación, notas ni nombre).
+- **Crear tu planificación con IA** (Plan → «Créalo con IA»): cuestionario sin escribir. Si marcas un riesgo de salud, no se genera. Queda en borrador hasta «Activar». Necesita tu IA y su permiso. Solo se envían tus respuestas, incluidas las zonas con molestias que marques (nunca ciclo, recuperación, notas ni nombre).
+  - No se genera con dolor en el pecho, mareos, problema cardíaco, embarazo o parto en los últimos 6 meses, cirugía en los últimos 6 meses o el modo embarazo o posparto activo.
+  - En cada día: **versión suave** (menos volumen y sin impactos), **ajustar el día** a otro sitio o material y **cambiar un ejercicio**.
+  - Al acabar la semana, «¿Cómo fue?» propone cambios que solo se aplican si aceptas.
 - **Afinamiento y recolocar:** sugerencias sobre el plan que solo cambian si pulsas.
 - **Competiciones:** importa el calendario (`.ics`, CSV, Excel o PDF). **Modo competición:** cuenta atrás, bolsa, calentamiento cronometrado, simulador de intentos, hoja de 6 intentos, viaje y tiempo y comida del día. Con reglas de competir, dice «Puedes», «No todavía» o «Falta dato»; nunca impide competir.
 - **Mi semana** y **revisión semanal** (tres preguntas y un foco). **Objetivos** con progreso calculado solo.
@@ -144,10 +150,11 @@ Entreno → «Comparar vídeos de lanzamientos». Elige dos, marca la suelta en 
 2. **Revisa la vista previa:** qué es nuevo, qué cambia, qué no se toca y los avisos.
 3. «Importar»: cada día de la versión activa pasa a sesión planificada; las competiciones van al calendario.
 
-- **Versiones del plan:** si un bloque trae alternativas, eliges cuál usar; lo hecho no se toca.
-- **Versión nueva:** súbela igual. Solo cambia lo pendiente.
+- **Versiones del plan:** si un bloque trae alternativas (A o B, el día en que compites, «Si me clasifico»), eliges en la tarjeta «Versiones del plan» y pulsas «Usar esta versión»: se crean sus sesiones y se retiran las pendientes de la otra. «Ver sus N días» permite compararlas antes. Lo hecho no se toca.
+- **Versión nueva:** súbela igual. Solo cambia lo pendiente; los días que ya no trae se retiran del calendario.
 - **Kg:** con tu tabla de RM, cada %RM muestra los kg.
-- **Registrar:** abre la sesión planificada y pulsa «Registrar»; llega precargada.
+- **El día del plan:** apartados (calentamiento, horario…), una tarjeta por ejercicio con series, repeticiones, carga, RIR y descanso, y «Por qué» plegado. El nombre del bloque abre sus objetivos, reglas, semanas, anexos y cumplimiento.
+- **Registrar:** abre la sesión planificada y pulsa «Registrar»; llega precargada. Desmarca «Guardar como planificada». Si un ejercicio no está en el catálogo, lo eliges una vez y se recuerda.
 - Los PDF no se guardan en el servidor. **No los subas a GitHub** (es público).
 
 ## Recuperación y salud
@@ -163,26 +170,55 @@ Entreno → «Comparar vídeos de lanzamientos». Elige dos, marca la suelta en 
 - **Tendencias** de meses; **importar** VFC y sueño (CSV); antropometría, citas y suplementos (la app no dice si algo está permitido).
 - **Protocolos de fisio** que te comparta tu entrenadora.
 - **Informes por enlace** para médica, fisio o informe anual (caducan y se revocan).
-- **Salud de la mujer** (cifrado; ni IA ni entrenadora): ciclo y síntomas, patrón aprendido, cribado de RED-S, analíticas, suelo pélvico, embarazo y posparto, salud ósea, hierro, anticoncepción y menopausia. Orientativo, no es diagnóstico.
-- **Entreno sola, con aviso:** invita a un contacto de confianza; al salir pon cuánto tardas. Si se pasa la hora, recibe un push. Solo push: no sustituye avisar de viva voz.
+- **Salud de la mujer:** [apartado propio](#salud-de-la-mujer).
+- **Entreno sola, con aviso:** invita a un contacto de confianza por el email de su cuenta; tiene que aceptar. Al salir pon cuánto tardas y pulsa «Salgo»; al volver, «Llegué». Si se pasa la hora, recibe un push (necesita la app con notificaciones). Solo push: no sustituye avisar de viva voz.
+
+### Salud de la mujer
+
+En Recuperación, si tu perfil es de mujer. Todo va cifrado: ni la IA ni tu entrenadora lo ven. Orienta, no diagnostica.
+
+- **Mi ciclo** (en Recuperación, opcional): en «Configurar» pon la duración media, los días de regla y si usas anticonceptivo hormonal; luego marca la regla y los síntomas del día. Con síntomas, la app propone la versión suave. Con anticonceptivo hormonal no se estiman fases: cuentan los síntomas.
+- **Próximos días y tu patrón:** días previstos de regla o síntomas y, con 3 ciclos completos, tu rendimiento con y sin síntomas. Si la diferencia no es clara, lo dice.
+- **Disponibilidad energética** de la semana: necesita comida registrada y tu masa libre de grasa (ISAK o báscula); si falta algo, lo dice.
+- **Cribado de RED-S:** 8 preguntas; te recuerda repetirlo cada 3 meses.
+- **Analíticas y hierro:** ferritina, hemoglobina, vitamina D… con su tendencia. Marca «Fe» en las comidas ricas en hierro.
+- **Salud ósea:** cruza fracturas previas, regla, energía, calcio, vitamina D e impacto, y avisa si conviene pedir valoración.
+- **Suelo pélvico:** anota síntomas con un toque.
+- **Anticoncepción y menopausia:** en «Ajustes» de la sección; explica cómo cambia la lectura de tus datos y, en la menopausia, da pautas y registro de síntomas.
+- **Embarazo y posparto:** con el modo activo no hay plan con IA ni avisos de peso o de tope de lanzamientos. En posparto, vuelta por fases con criterios (sigue las pautas de tu médica o matrona).
+- **Para tu médica:** enlace de solo lectura, 7 días, revocable.
+- **Borrar:** «Borrar mis datos de esta sección». El ciclo se borra aparte, en «Mi ciclo».
 
 ### Apple Fitness y Apple Salud
 
-- **Atajo del iPhone:** Ajustes → Apple Fitness → «Generar token» (se ve una sola vez).
-- Los entrenos llegan a una **bandeja de borradores**; nada entra sin aceptar.
-- Sueño, VFC, FC en reposo y peso entran por día; si difiere de lo anotado a mano, no se pisa: se avisa.
-- **Sin Atajo:** Salud → tu foto → «Exportar todos los datos», descomprime y elige `export.xml`. Se lee en el móvil.
-- Problemas: «Diagnóstico de conexión» y «Probar envío».
-- Lo importado de Apple no va a la IA, a tu entrenadora ni al club.
+- **Conectar (Atajo del iPhone):** Ajustes → Apple Fitness → «Generar token». Se ve una sola vez; si lo pierdes, revócalo y crea otro. Sirve para entrenos y para Salud; la misma pantalla explica cómo montar el Atajo.
+- **Entrenos del reloj:** llegan a una **bandeja de borradores** en Entreno. «Crear aparte» o «Completar» una sesión tuya (solo rellena lo que le falta). Nada entra sin aceptar. Lo creado aparte no va a la IA, a tu entrenadora ni al club.
+- **Salud diaria:** sueño, VFC, FC en reposo y peso entran por día. Si difiere de lo anotado a mano, no se pisa: en Recuperación eliges. Tu entrenadora ve sueño, VFC y FC solo con el permiso de recuperación; el peso, nunca. La VFC de Apple (SDNN) se compara solo consigo misma. El sueño cuenta para el día en que te despiertas; sin zona horaria, se toma la de Madrid.
+- **Sin Atajo:** Salud → tu foto → «Exportar todos los datos», descomprime y elige `export.xml`. Se lee en el móvil. Eliges desde qué fecha (por defecto, 30 días), revisas la vista previa y reimportar no duplica.
+- **Problemas:** «Diagnóstico de conexión» (último envío) y «Probar envío» (no guarda nada).
+
+#### Glucosa, temperatura, oxígeno y otras series
+
+Llegan por el mismo Atajo o por `export.xml`: pasos, FC del día, temperatura corporal (no la de muñeca), respiraciones, **oxígeno en sangre (SpO2)**, **glucosa** y energía activa y basal.
+
+- **Dónde se ven:** en Nutrición → Gráficos, eligiendo el panel. La gráfica de glucosa del día sale además en el diario de comidas y en «Hoy».
+- **Glucosa:** tiene que llegar con unidad (mg/dL o mmol/L); sin ella se rechaza, nunca se adivina. Se muestra en mg/dL y sin banda de «rango»: todavía no hay pantalla para cambiarlo.
+- **Energía:** en Nutrición → «Gasto» se compara con tu factor de actividad. Es un contraste: no cambia tu objetivo.
+- **Privacidad:** solo tú las ves. A la IA solo pueden llegar los pasos.
 
 ## Nutrición
 
 - **Anotar** con «+ Alimento» (Menús, Recientes, Buscar), escáner de código de barras, copiar, mover o borrar varias tomas y «Repetir de ayer».
 - **Alimentos:** OpenFoodFacts, catálogo de marcas españolas, de laboratorio (CIQUAL y USDA, con insignia) y propios (la cámara lee la etiqueta). «Sin datos» nunca es 0.
 - **Describir una comida** (voz o texto), **foto del plato** y **receta desde texto o foto**: siempre un borrador que revisas. La receta solo con IA local.
-- **Menús guardados** y **elementos recurrentes** (como borrador). **Agua** con un toque.
-- **Objetivo del día:** cambia en días de entreno. **Gasto:** basal (ISAK reciente o fórmula) × actividad + sesiones; macros en mínimos, g, g/kg, kcal o %, por días. **Calibración** y **gasto adaptativo**: proponen y tú aceptas. Las menores de 18 solo ven «mantener». No sustituye a un dietista.
-- **Lo que te queda hoy**, **desplazamientos** en bici o coche, **disponibilidad energética** (solo para ti) y **ajuste por medidas**.
+- **Menús guardados** (★ en una toma la guarda; repetir el nombre lo sustituye, con aviso) y **elementos recurrentes** (como borrador).
+- **Agua** con un toque; el objetivo sube los días con sesión y con calor.
+- **Objetivo del día:** cambia en días de entreno. **Gasto:** basal (ISAK reciente o fórmula) × actividad + sesiones; macros en mínimos, g, g/kg, kcal o %, por días. **Calibración** y **gasto adaptativo**: proponen y tú aceptas; hasta tener unas tres semanas de comidas y pesajes dicen «Aún calibrando». Las menores de 18 solo ven «mantener». Es una estimación: no sustituye a un dietista.
+  - **Plan por días:** parte de tus mínimos (de serie, 1,6 g/kg de proteína y 0,8 de grasa, más hidratos según el día) y reparte el resto. Con «Ajustar objetivo de este día» cambias una fecha; «Volver al automático» lo quita. Si bajas un macro de tu mínimo, avisa pero te deja.
+- **Lo que te queda hoy:** si te pasas de grasa, recorta hidratos, sin bajar de tu mínimo; si no cabe, lo dice.
+- **Desplazamientos:** marca los días en bici o coche. Si el reloj guarda ese trayecto como entreno, no lo aceptes: contaría dos veces.
+- **Disponibilidad energética** (solo para ti): comida menos gasto de entreno, por masa libre de grasa. Necesita 4 días de comida. Orientativa, no es diagnóstico.
+- **Ajuste por medidas:** con la regla activa, propone un cambio de kcal que solo se aplica si aceptas.
 - **Informe** de 7 días e historial (PDF), **gráficos**, **micronutrientes**, puntuaciones, «ricos en», **biometría** (marcadores propios, cifrados) y **composición corporal ISAK** (cifrada).
 - **Ayuno** (mayores de 18), **plantillas de dieta**, **peso objetivo** con barreras y **asesor** (consejos por reglas y redacción con IA local).
 - **Plan semanal** de comidas con tus recetas (también propuesta de IA) y **lista de la compra**, con «Escanear en el súper».
@@ -204,20 +240,38 @@ Necesita IA configurada y autorizada para lo que usa IA.
 - **Resumir** (resumen TDAH, esquema o informe): lo editas antes de guardar.
 - **Pasos:** micro-pasos de 5–15 min con temporizador; los bloques suman horas.
 - **Asignaturas:** apuntes, temas, fecha de examen, ruta con bloques en tu plan (borrador), **evaluar nivel**, **práctica guiada** (no ejecuta código) y **manual PDF**.
-- **Paquete de tema:** di cómo es tu examen y genera resumen y «web de estudio» (Modo Juego con niveles y examen final). Si queda «Parcial», «Reintentar lo que falta». **Escuchar el resumen** con la voz del móvil (entero o 10 minutos) y **mapa mental** (sin IA).
+- **Paquete de tema:** resumen y juego a partir de tus apuntes ([abajo](#paquete-de-tema-y-modo-juego)).
 - **Horario, exámenes y notas:** clases, `.ics` de la universidad, trabajos, plan hasta el examen y media ponderada.
+
+### Paquete de tema y Modo Juego
+
+1. Sube los apuntes del tema y asígnalos a la asignatura (puedes «Sumar otros apuntes»).
+2. La primera vez dices **cómo es tu examen** (teórico o práctico, test o desarrollo y su peso). Cambiarlo afecta a lo que generes después.
+3. **Generar paquete.** Tarda unos minutos y puedes salir. Si el proveedor de IA está saturado, espera y reintenta solo. Si queda «Parcial», **Reintentar lo que falta**; **Empezar de cero** lo rehace todo.
+
+**Resumen:** por prioridad, con «si solo tengo 10 minutos» y la autoevaluación plegada. Lo que tus apuntes parezcan tener mal sale como **Errata**, sin corregirlo en silencio. Puedes **escucharlo** con la voz del móvil (entero o 10 minutos) y ver el **mapa mental**.
+
+**Modo Juego** (la «web de estudio», por tema o de toda la asignatura):
+
+- Preguntas de test, de desarrollo (escribes, miras la rúbrica y marcas lo que cubrías) y prácticas, donde escribes el comando.
+- 3 vidas por nivel; ★ 60 %, ★★ 80 %, ★★★ 100 %. Con ★★ se abre el siguiente; el **modo libre** lo abre todo.
+- Los fallos van a la **Mazmorra de fallos**.
+- **⚖️ Mi comando también vale:** si fallas una práctica y crees que tu comando hace lo pedido, cuenta como acierto y queda en **Apelaciones** para probarlo en la máquina virtual.
+- **Examen final:** se abre con ★★ en el Jefe (o con el modo libre). Cronometrado, sin pistas ni vidas, nota sobre 10.
+- **❓ Cómo se juega** repite el tutorial. **↺ Reiniciar partida** borra estrellas, XP, mazmorra, apelaciones y exámenes en todos tus dispositivos; no se deshace.
+- El progreso se guarda en tu cuenta.
 
 ## Finanzas
 
 - **Cuentas y movimientos** en partida doble: gastos, ingresos, transferencias y repartidos; se pueden editar. Atajos de categorías y «Aplicar a los parecidos». Archivar cuentas.
-- **Presupuestos** por categoría con aviso; **flujo de caja**, gasto por categoría y **fondo de emergencia**.
+- **Presupuestos** por categoría y mes, con aviso; **flujo de caja**, gasto por categoría y **fondo de emergencia** (cuántos meses de gastos cubre tu dinero). En «Historial» se filtra por tipo, cuenta, mes o fechas.
 - **Importar extractos** (CSV o Norma 43) sin duplicar. **Ticket** con foto o PDF.
-- **Suscripciones** (avisan de subidas); se proponen las que se repiten en tus extractos y las añades si quieres.
-- **Metas de ahorro:** cuánto apartar al mes. Apuntar no mueve dinero.
-- **Saldo previsto** a 30, 60 y 90 días (suscripciones, viajes y cuotas en euros). No estima tu nómina ni el gasto diario.
+- **Suscripciones:** se contabilizan solas y avisan de subidas. Las que se repiten en tus extractos se proponen: «Añadir» o «No es una».
+- **Metas de ahorro:** para qué, cuánto y para cuándo; dice cuánto apartar al mes. Apuntar no mueve dinero.
+- **Saldo previsto** a 30, 60 y 90 días (suscripciones, viajes y cuotas en euros). No estima tu nómina ni el gasto diario: es solo lo ya comprometido. Los reembolsos salen aparte.
 - **Patrimonio** mes a mes.
 - **Gastos compartidos:** grupos con nombres, quién pagó y quién debe a quién. Solo lo ves tú.
-- **Temporada deportiva:** marca gastos e ingresos deportivos (🏅), presupuesto de temporada y justificantes cifrados.
+- **Temporada deportiva:** marca gastos e ingresos deportivos (becas, premios, patrocinios) con 🏅; saldo y previsión, presupuesto de temporada y justificantes cifrados.
 - **Viajes y plazos:** presupuesto por partidas, reembolso de la federación y **cambio de huso** (horarios de acostarte y levantarte; orientativo).
 
 ## Clubes
@@ -260,12 +314,14 @@ Antes de cargar datos de otras personas, revisa [`rgpd/README.md`](rgpd/README.m
 
 ## Ajustes
 
-La página está ordenada en grupos con un índice arriba: perfil y entreno (umbrales, Mis reglas, prueba, pista, ejercicios, fotos), entrenadora, avisos y app (notificaciones con horas de silencio y recordatorios, módulos, barra, accesibilidad), conexiones e IA, cuenta y seguridad, y tus datos.
+La página está ordenada en grupos con un índice arriba: perfil y entreno (umbrales, Mis reglas, prueba, pista, ejercicios, fotos), entrenadora, avisos y app (notificaciones, módulos, barra, accesibilidad), conexiones e IA, cuenta y seguridad, y tus datos.
 
 - **Mis reglas:** los avisos son tuyos; **sin regla activa no hay aviso**. Añádela desde el catálogo (nace vacía y desactivada), rellénala y actívala. Se exportan e importan en JSON ([formato](formato-reglas-json.md)).
-- **Tu IA** (Ajustes → IA): Gemini, OpenAI o compatible, Anthropic o un modelo local. Pon modelo y clave, «Guardar y probar», y activa el permiso en Privacidad e IA. La clave se guarda cifrada. Si la administración usa solo IA local, nada sale a proveedores externos.
-- **Telegram:** «Vincular» y escribe `/start CÓDIGO` al bot. Los avisos de salud llegan sin detalles.
-- **Strava** (si está activado): importa cada hora. Por sus condiciones, esas sesiones no van a la IA ni a la entrenadora.
+- **Avisos:** cada mañana las sesiones de hoy y los cobros de mañana, además del informe semanal y cada inicio de sesión nuevo. Horas de silencio (los de seguridad y «entreno sola» llegan siempre) y recordatorios: «mañana toca…» a la hora que elijas, control del lunes y pesarte lunes, miércoles y viernes. No llegan si ya lo has apuntado.
+- **Cuenta:** cambiar la contraseña o el email cierra las demás sesiones.
+- **Tu IA** (Ajustes → IA): Gemini, OpenAI o compatible, Anthropic o un modelo local. Pon modelo y clave, «Guardar y probar», y activa el permiso en Privacidad e IA. La clave se guarda cifrada y no se vuelve a mostrar; si cambias de proveedor, hay que volver a dar el permiso. El ciclo, la salud de la mujer y la composición corporal nunca se envían. Si la administración usa solo IA local, nada sale a proveedores externos.
+- **Telegram:** «Vincular» y escribe `/start CÓDIGO` al bot (el código dura 15 minutos). `/stop` lo corta. Los avisos de salud llegan sin detalles.
+- **Strava** (si está activado): importa cada hora, sin duplicar. Por sus condiciones, esas sesiones no van a la IA ni a la entrenadora. Al desconectar eliges si conservarlas.
 - **Accesibilidad:** letra más grande y contraste alto. La declaración (`/legal/accesibilidad`) es de cumplimiento **parcial**.
 - **Compartir con Atlenza** (Android): comparte un fichero desde otra app y te propone qué hacer; nada se guarda sin confirmar.
 
