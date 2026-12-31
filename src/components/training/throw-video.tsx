@@ -49,7 +49,7 @@ export function ThrowVideo({ attemptId, label, video: saved, javelin = false, fr
   }
   const lost = [measured ? "sus medidas" : null, video?.comments.length ? "sus comentarios" : null].filter(Boolean).join(" y ");
   async function change() {
-    if (lost && !(await confirmDialog({ title: `¿Cambiar el vídeo (${label})?`, description: `Al guardar otro se borran también ${lost}, que son de este vídeo.`, confirmLabel: "Elegir otro vídeo", destructive: true }))) return;
+    if (lost && !(await confirmDialog({ title: `¿Cambiar el vídeo (${label})?`, description: [measured ? "Las medidas son de este vídeo: al guardar otro se borran con él." : null, video?.comments.length ? "Los comentarios de tu entrenador/a también se borran." : null].filter(Boolean).join(" "), confirmLabel: "Elegir otro vídeo", destructive: true }))) return;
     setOpen("cut");
   }
   async function remove() {
