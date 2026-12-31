@@ -226,6 +226,8 @@ export const prefsSchema = z.object({
   studyHoursPerExam: z.number().min(1).max(300).default(15),
   /** v3.2 K (V3-N03) · tope diario de tarjetas repasadas (0 = sin tope). Evita sesiones de repaso interminables. */
   flashcardDailyCap: z.number().int().min(0).max(500).default(0),
+  /** v3.24 · FSRS: con qué probabilidad de recordarla vuelve cada tarjeta (más alto = más repasos). */
+  flashcardRetention: z.number().min(0.8).max(0.95).default(0.9),
   /** v3.2 M (V3-N01) · meta del gasto adaptativo: mantener (por defecto), bajar o subir despacio. */
   energyGoal: z.enum(["maintain", "lose", "gain"]).default("maintain"),
   /**

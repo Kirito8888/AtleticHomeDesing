@@ -56,7 +56,7 @@ export const EXPORT_MODULES: readonly ExportModule[] = [
   {
     key: "study",
     label: "Estudio",
-    includes: ["Asignaturas y apuntes (sin el fichero original)", "Chats, flashcards y tu progreso de repaso", "Horario, sesiones, hábitos y notas", "Trabajos y bloques del plan de estudio"],
+    includes: ["Asignaturas y apuntes (sin el fichero original)", "Chats, flashcards (sin sus imágenes: van en «Exportar a Anki») y tu progreso de repaso", "Horario, sesiones, hábitos y notas", "Trabajos y bloques del plan de estudio"],
     sections: ["study"],
   },
   {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import type { CoachReportView } from "@/components/study/coach-panel";
-import { AdaptPanel, CoachPanel, FlashcardReview, ManualCards, ManualPanel, MicroStepsPanel, PreloadStudyTabs, StudyChat } from "@/components/study/lazy";
+import { AdaptPanel, CardMakers, CoachPanel, FlashcardReview, ManualCards, ManualPanel, MicroStepsPanel, PreloadStudyTabs, StudyChat } from "@/components/study/lazy";
 import { ModulesPanel } from "@/components/study/modules-panel";
 import { StorageMeter } from "@/components/study/storage-meter";
 import { studyStorageUsage } from "@/lib/ai/rag";
@@ -20,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { aiAvailable } from "@/lib/ai/provider";
 import { pageUser } from "@/lib/auth/page";
 import { toIsoDay } from "@/lib/dates";
+import { getPrefs } from "@/lib/rules/prefs-service";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = { title: "Estudio · Atlenza" };
@@ -28,7 +29,7 @@ export default async function StudyPage({ searchParams }: PageProps<"/study">) {
   const user = await pageUser();
   const { tab } = await searchParams;
   const aiConfigured = await aiAvailable(user.id);
-  const [me, docs, threads, decks, reports, storage, modules, microSessions, subjects, cap, blocks] = await Promise.all([
+  const [me, docs, threads, decks, reports, storage, modules, microSessions, subjects, cap, blocks, prefs] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { aiConsentAt: true } }),
     prisma.studyDocument.findMany({
       where: { userId: user.id },
@@ -44,6 +45,7 @@ export default async function StudyPage({ searchParams }: PageProps<"/study">) {
     knownSubjects(user.id),
     dailyCap(user.id),
     todayBlocks(user.id, toIsoDay(today())),
+    getPrefs(user.id),
   ]);
   const aiConsent = me.aiConsentAt != null;
   const aiEnabled = aiConfigured && aiConsent;
@@ -162,8 +164,9 @@ export default async function StudyPage({ searchParams }: PageProps<"/study">) {
         </TabsContent>
         <TabsContent value="cards">
           <div className="grid gap-4">
-            <FlashcardReview decks={decks} cap={cap} />
-            <ManualCards decks={decks.map((d) => d.name)} />
+            <FlashcardReview decks={decks} cap={cap} retention={prefs.flashcardRetention} />
+            <ManualCards decks={decks.filter((d) => !d.shared).map((d) => d.name)} />
+            <CardMakers decks={decks.filter((d) => !d.shared).map((d) => d.name)} />
             <Link href="/study/exam" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
               Examen simulado con tus tarjetas →
             </Link>

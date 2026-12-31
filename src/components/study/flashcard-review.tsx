@@ -1,13 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { CardFace } from "@/components/study/card-face";
 import { DeckShares } from "@/components/study/deck-shares";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client-api";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import type { CardView } from "@/lib/study/cards/card-view";
 
 interface Deck {
   id: string;
@@ -20,11 +23,8 @@ interface Deck {
   ownerName: string | null;
   sharedWith: number;
 }
-interface Card {
-  id: string;
-  front: string;
-  back: string;
-}
+/** `next`: cuándo volvería la tarjeta con cada botón. */
+type Card = CardView & { next: Record<number, string> };
 
 const GRADES = [
   { grade: 1, label: "Otra vez" },
@@ -40,14 +40,23 @@ export interface DailyCap {
   remaining: number | null;
 }
 
+/** v3.24 · Con qué probabilidad de recordarla vuelve cada tarjeta. */
+const RETENTION_OPTIONS = [
+  { value: 0.8, label: "80 % · menos repasos" },
+  { value: 0.85, label: "85 %" },
+  { value: 0.9, label: "90 % · recomendado" },
+  { value: 0.95, label: "95 % · muchos más repasos" },
+];
+
 const CAP_OPTIONS = [0, 10, 20, 30, 50, 100];
 
-export function FlashcardReview({ decks, cap }: { decks: Deck[]; cap: DailyCap }) {
+export function FlashcardReview({ decks, cap, retention }: { decks: Deck[]; cap: DailyCap; retention: number }) {
   const router = useRouter();
   const capReached = cap.remaining === 0;
   const [queue, setQueue] = useState<Card[] | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [done, setDone] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [managing, setManaging] = useState<string | null>(null);
 
   async function start(deckId: string) {
@@ -71,7 +80,8 @@ export function FlashcardReview({ decks, cap }: { decks: Deck[]; cap: DailyCap }
   }
 
   async function grade(g: number) {
-    if (!queue?.length) return;
+    if (!queue?.length || busy) return;
+    setBusy(true);
     const [card, ...rest] = queue;
     try {
       await api(`/api/ai/flashcards/${card.id}/review`, { body: { grade: g } });
@@ -81,6 +91,8 @@ export function FlashcardReview({ decks, cap }: { decks: Deck[]; cap: DailyCap }
       if (!rest.length) router.refresh();
     } catch (e) {
       toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -104,16 +116,17 @@ export function FlashcardReview({ decks, cap }: { decks: Deck[]; cap: DailyCap }
               className="grid min-h-56 place-items-center rounded-xl border bg-card p-6 text-center text-lg shadow-sm"
               aria-label={flipped ? "Respuesta (pulsa para ver la pregunta)" : "Pregunta (pulsa para ver la respuesta)"}
             >
-              <div>
+              <div className="grid w-full min-w-0 justify-items-center">
                 <div className="mb-2 text-xs tracking-wide text-muted-foreground uppercase">{flipped ? "Respuesta" : "Pregunta"}</div>
-                <p className="whitespace-pre-wrap">{flipped ? card.back : card.front}</p>
+                <CardFace card={card} side={flipped ? "back" : "front"} />
               </div>
             </button>
             {flipped ? (
               <div className="grid grid-cols-4 gap-2">
                 {GRADES.map((g) => (
-                  <Button key={g.grade} variant={g.grade === 1 ? "outline" : "secondary"} className="h-12" onClick={() => grade(g.grade)}>
-                    {g.label}
+                  <Button key={g.grade} variant={g.grade === 1 ? "outline" : "secondary"} className="grid h-14 content-center gap-0 px-1" disabled={busy} onClick={() => grade(g.grade)}>
+                    <span>{g.label}</span>
+                    <span className="text-xs font-normal">{card.next[g.grade]}</span>
                   </Button>
                 ))}
               </div>
@@ -151,17 +164,22 @@ export function FlashcardReview({ decks, cap }: { decks: Deck[]; cap: DailyCap }
             <div className="text-xs text-muted-foreground">Compartido con {d.sharedWith}</div>
           ) : null}
         </div>
-        <Button size="sm" className="h-10" disabled={!d.due || capReached} onClick={() => start(d.id)}>
+        <Button size="sm" className="h-11" disabled={!d.due || capReached} onClick={() => start(d.id)}>
           Repasar
         </Button>
       </div>
       <div className="flex gap-2">
+        <Button asChild variant="ghost" size="sm" className="h-11">
+          <Link href={`/study/cards/${d.id}`} aria-label={`Ver las tarjetas de ${d.name}`}>
+            Ver tarjetas
+          </Link>
+        </Button>
         {d.shared ? (
-          <Button variant="ghost" size="sm" onClick={() => leave(d.id)}>
+          <Button variant="ghost" size="sm" className="h-11" onClick={() => leave(d.id)}>
             Dejar mazo
           </Button>
         ) : (
-          <Button variant="ghost" size="sm" aria-expanded={managing === d.id} onClick={() => setManaging(managing === d.id ? null : d.id)}>
+          <Button variant="ghost" size="sm" className="h-11" aria-expanded={managing === d.id} onClick={() => setManaging(managing === d.id ? null : d.id)}>
             Compartir
           </Button>
         )}
@@ -173,6 +191,7 @@ export function FlashcardReview({ decks, cap }: { decks: Deck[]; cap: DailyCap }
   return decks.length ? (
     <div className="grid gap-4">
       <CapControl cap={cap} />
+      <RetentionControl value={retention} />
       {mine.length ? (
         <section className="grid gap-2">
           <h3 className="text-sm font-medium">Mis mazos</h3>
@@ -229,5 +248,42 @@ function CapControl({ cap }: { cap: DailyCap }) {
         </select>
       </label>
     </div>
+  );
+}
+
+/** Avanzado y plegado: cuánto quieres recordar. Cambia los próximos repasos, no las fechas que ya tienes. */
+function RetentionControl({ value }: { value: number }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  async function save(v: number) {
+    setBusy(true);
+    try {
+      await api("/api/settings/prefs", { method: "PATCH", body: { flashcardRetention: v } });
+      toast.success("Guardado: vale para tus próximos repasos");
+      router.refresh();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const options = RETENTION_OPTIONS.some((o) => o.value === value) ? RETENTION_OPTIONS : [...RETENTION_OPTIONS, { value, label: `${Math.round(value * 100)} %` }].sort((a, b) => a.value - b.value);
+  return (
+    <details className="rounded-lg border text-sm">
+      <summary className="flex min-h-11 cursor-pointer items-center px-3 font-medium">Cómo se calculan los repasos</summary>
+      <div className="grid gap-2 px-3 pb-3">
+        <p className="text-muted-foreground">Cada tarjeta vuelve justo antes de que la olvides, según lo difícil que te resulta (método FSRS). Las fechas que ya tenías no cambian: el nuevo cálculo entra la próxima vez que repases cada una.</p>
+        <label className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+          Cuánto quiero recordar
+          <select aria-label="Cuánto quiero recordar" className="h-11 max-w-full rounded-md border bg-transparent px-2" value={value} disabled={busy} onChange={(e) => void save(Number(e.target.value))}>
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </details>
   );
 }

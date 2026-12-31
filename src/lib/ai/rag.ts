@@ -60,10 +60,11 @@ export function contentMatches(buf: Buffer, mime: string): boolean {
 
 type Db = Pick<typeof prisma, "$queryRaw">;
 
-/** Bytes de apuntes de la atleta. En SQL con bigint: la suma de varios `Int` puede pasar de 2³¹. */
+/** Bytes de apuntes y de imágenes de tarjetas de la atleta. En SQL con bigint: la suma de varios `Int` puede pasar de 2³¹. */
 export async function studyStorageUsage(userId: string, db: Db = prisma): Promise<{ used: number; limit: number }> {
   const [row] = await db.$queryRaw<{ used: bigint }[]>`
-    SELECT COALESCE(SUM("sizeBytes"), 0)::bigint AS used FROM "StudyDocument" WHERE "userId" = ${userId}`;
+    SELECT (SELECT COALESCE(SUM("sizeBytes"), 0) FROM "StudyDocument" WHERE "userId" = ${userId})::bigint
+         + (SELECT COALESCE(SUM("bytes"), 0) FROM "FlashcardImage" WHERE "userId" = ${userId})::bigint AS used`;
   return { used: Number(row?.used ?? 0), limit: quotaLimit(env().UPLOAD_QUOTA_MB) };
 }
 

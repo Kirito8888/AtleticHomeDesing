@@ -175,8 +175,8 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.nutritionGoal.findMany({ where }),
     prisma.studyDocument.findMany({ where, omit: { storagePath: true } }),
     prisma.chatThread.findMany({ where, include: { messages: { orderBy: { createdAt: "asc" } } } }),
-    prisma.flashcardDeck.findMany({ where, include: { cards: true } }),
-    // v2.0 · Mi propio progreso SM-2 (también el de mazos compartidos conmigo); nunca el de otras personas.
+    prisma.flashcardDeck.findMany({ where, include: { cards: true, notes: true } }),
+    // v2.0 · Mi propio progreso (también el de mazos compartidos conmigo); nunca el de otras personas.
     prisma.flashcardReview.findMany({ where }),
     prisma.coachReport.findMany({ where }),
     prisma.coachAthlete.findMany({ where: { OR: [{ coachId: userId }, { athleteId: userId }] } }),
@@ -252,6 +252,11 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
   const [healthDaily, glucoseSamples] = await Promise.all([
     prisma.healthDaily.findMany({ where, orderBy: { date: "asc" }, omit: { userId: true } }),
     prisma.glucoseSample.findMany({ where, orderBy: { at: "asc" }, omit: { userId: true } }),
+  ]);
+  // v3.24 · cada repaso hecho y las imágenes de tarjetas (solo metadatos: las imágenes salen en «Exportar a Anki»)
+  const [flashcardReviewLogs, flashcardImages] = await Promise.all([
+    prisma.flashcardReviewLog.findMany({ where, orderBy: { reviewedAt: "asc" }, omit: { userId: true } }),
+    prisma.flashcardImage.findMany({ where, select: { id: true, mime: true, bytes: true, width: true, height: true, createdAt: true } }),
   ]);
   const [recurring, fasts, fastSchedule, weightGoal, mealMenus, passkeys, consents, privacyRequests, routines, wellbeing, bodyComposition, biomarkers, allergies, morningChecks, sessionPain, progressPhotos, injuryPhotos, mealPlan, supplementLogs, sweatTests, assignments, seasonBudgets, receipts, priceChanges] = await Promise.all([
     prisma.recurringItem.findMany({ where, orderBy: { createdAt: "asc" }, include: { occurrences: { select: { date: true, outcome: true }, orderBy: { date: "asc" } } } }),
@@ -379,7 +384,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       categoryRules: categoryRules.map((r) => ({ pattern: r.pattern, category: r.category.name, createdAt: r.createdAt })),
     },
     nutrition: { ownFoods, entries: macros, goals: nutritionGoals, favorites: mealTemplates, hydration, recipes, shopping, mealPlan: mealPlan.map(({ recipe, ...m }) => ({ ...m, recipeName: recipe?.name ?? null })), mealMenus, sweatTests, recurring, fasts, fastSchedule, weightGoal },
-    study: { documents: studyDocuments, chatThreads, flashcardDecks, flashcardReviews, classSlots, sessions: studySessions, habits, planBlocks: studyPlanBlocks, grades, assignments, selfTestAttempts, microSessions },
+    study: { documents: studyDocuments, chatThreads, flashcardDecks, flashcardReviews, flashcardReviewLogs, flashcardImages, classSlots, sessions: studySessions, habits, planBlocks: studyPlanBlocks, grades, assignments, selfTestAttempts, microSessions },
     coach: { reports: coachReports, links: linksOut, sharedReports, ...(claimedFees.length ? { feesFromClaimedRecord: claimedFees } : {}) },
     clubs: { memberships: clubMemberships },
     training21: { referenceCurves, physioProtocols, physioReceived },

@@ -19,6 +19,7 @@ const loaders = {
   chat: () => import("@/components/study/study-chat").then((m) => m.StudyChat),
   review: () => import("@/components/study/flashcard-review").then((m) => m.FlashcardReview),
   cards: () => import("@/components/study/coursework").then((m) => m.ManualCards),
+  makers: () => import("@/components/study/card-makers").then((m) => m.CardMakers),
   coach: () => import("@/components/study/coach-panel").then((m) => m.CoachPanel),
 };
 
@@ -28,6 +29,7 @@ export const ManualPanel = dynamic(loaders.manual);
 export const StudyChat = dynamic(loaders.chat);
 export const FlashcardReview = dynamic(loaders.review);
 export const ManualCards = dynamic(loaders.cards);
+export const CardMakers = dynamic(loaders.makers);
 export const CoachPanel = dynamic(loaders.coach);
 
 /** Descarga los chunks de las pestañas cuando el navegador está libre, para que al tocarlas no haya espera. */

@@ -4,7 +4,8 @@ import { deleteCard, updateCard } from "@/lib/ai/flashcards";
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 
-const schema = z.object({ front: z.string().min(3).max(500).optional(), back: z.string().min(1).max(1500).optional() }).refine((v) => v.front || v.back, "Nada que cambiar");
+// Los topes son los de una tarjeta importada; una cara vacía solo vale si lleva imagen (lo mira `updateCard`)
+const schema = z.object({ front: z.string().trim().max(4000).optional(), back: z.string().trim().max(8000).optional() }).refine((v) => v.front !== undefined || v.back !== undefined, "Nada que cambiar");
 
 /** Solo la dueña del mazo (una lectora recibe 403). */
 export const PATCH = route(async (req, ctx: RouteContext<"/api/ai/flashcards/[id]">) => {
