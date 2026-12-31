@@ -51,6 +51,8 @@ export const LIMITS = {
   videoUpload: { limit: 20, windowMs: 60 * 60_000 },
   /** v3.16 V1 · Clips de lanzamientos (hasta 60 MB cada uno; el espacio total lo limita el cupo). */
   throwVideoUpload: { limit: 60, windowMs: 60 * 60_000 },
+  /** v3.28 · Abrir un vídeo compartido (se descifra entero en memoria), por entrenadora. */
+  sharedVideoView: { limit: 120, windowMs: 60 * 60_000 },
   aiGenerate: { limit: 10, windowMs: 60 * 60_000 },
   /** v1.9 · Guardar o probar la IA propia (cada intento llama al proveedor). */
   aiProvider: { limit: 20, windowMs: 60 * 60_000 },

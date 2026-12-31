@@ -11,6 +11,7 @@ import { sniffVideo } from "@/lib/files/video";
 import { prisma } from "@/lib/prisma";
 import type { Measure } from "@/lib/training/throw-video-measure";
 import { lastSecond, readMeasure } from "@/lib/training/throw-video-measure-schema";
+import { commentsOf, sharesOf } from "@/lib/training/throw-video-share-read";
 import { CLIP_MAX_BYTES, CLIP_TOO_BIG, mb, type ThrowVideoView, VIDEO_MISSING, VIDEO_QUOTA_BYTES, type VideoUsage } from "@/lib/training/throw-video";
 
 /**
@@ -19,7 +20,7 @@ import { CLIP_MAX_BYTES, CLIP_TOO_BIG, mb, type ThrowVideoView, VIDEO_MISSING, V
  * sesión en `training/service.ts`: subir, asignar y editar a la vez no dejan un vídeo en el intento equivocado.
  */
 type Tx = Prisma.TransactionClient;
-const lock = (tx: Tx, userId: string) => tx.$executeRaw`select pg_advisory_xact_lock(hashtext(${`throw-video:${userId}`}))`;
+export const lock = (tx: Tx, userId: string) => tx.$executeRaw`select pg_advisory_xact_lock(hashtext(${`throw-video:${userId}`}))`;
 const notFound = () => new ApiError(404, "Vídeo no encontrado");
 const HOUR = 3600e3;
 const isMissing = (err: unknown) => (err as NodeJS.ErrnoException | null)?.code === "ENOENT";
@@ -34,7 +35,9 @@ export const videoUsage = (userId: string) => usage(prisma, userId);
 /** Vídeos de una sesión de la dueña (también los «sin intento»). */
 export async function sessionVideos(userId: string, sessionId: string): Promise<ThrowVideoView[]> {
   const rows = await prisma.throwVideo.findMany({ where: { userId, sessionId, readyAt: { not: null }, trashItemId: null }, orderBy: { createdAt: "asc" } });
-  return Promise.all(rows.map(async (v) => ({ id: v.id, attemptId: v.attemptId, bytes: v.bytes, durationMs: v.durationMs, releaseS: v.releaseS, captureFps: v.captureFps, measure: v.measure === null ? null : readMeasure(v.measure), available: await stat(/* turbopackIgnore: true */ userFile(userId, v.path)).then(() => true, () => false) })));
+  const ids = rows.map((v) => v.id);
+  const [shares, comments] = ids.length ? await Promise.all([sharesOf(ids), commentsOf(ids, userId)]) : [new Map(), new Map()];
+  return Promise.all(rows.map(async (v) => ({ id: v.id, shares: shares.get(v.id) ?? [], comments: comments.get(v.id) ?? [], attemptId: v.attemptId, bytes: v.bytes, durationMs: v.durationMs, releaseS: v.releaseS, captureFps: v.captureFps, measure: v.measure === null ? null : readMeasure(v.measure), available: await stat(/* turbopackIgnore: true */ userFile(userId, v.path)).then(() => true, () => false) })));
 }
 
 /** La sesión de un intento propio. */
@@ -101,7 +104,11 @@ async function own(tx: Tx, userId: string, id: string) {
 }
 
 export async function readThrowVideo(userId: string, id: string) {
-  const v = await own(prisma, userId, id);
+  return openVideo(userId, await own(prisma, userId, id));
+}
+
+/** Lee y descifra. Quien llama ya ha comprobado el permiso (la dueña, o `throw-video-share-service.ts`). */
+export async function openVideo(userId: string, v: { mime: string; path: string }) {
   try {
     return { mime: v.mime, bytes: await readSealedLarge(userId, v.path) };
   } catch (err) {
@@ -171,7 +178,7 @@ export async function measureThrowVideo(userId: string, id: string, measure: Mea
 
 /** Exportación: los datos de cada clip; el vídeo se descarga aparte, desde la app (botón «Descargar»). */
 export async function exportThrowVideos(userId: string) {
-  return prisma.throwVideo.findMany({ where: { userId, readyAt: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, sessionId: true, attemptId: true, mime: true, bytes: true, durationMs: true, releaseS: true, captureFps: true, measure: true, createdAt: true } });
+  return prisma.throwVideo.findMany({ where: { userId, readyAt: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, sessionId: true, attemptId: true, mime: true, bytes: true, durationMs: true, releaseS: true, captureFps: true, measure: true, createdAt: true, shares: { select: { coachId: true, createdAt: true } }, comments: { orderBy: { createdAt: "asc" }, select: { id: true, atMs: true, createdAt: true } } } });
 }
 
 // ---------- Papelera ----------
@@ -182,6 +189,8 @@ export async function trashSessionVideos(tx: Tx, userId: string, sessionId: stri
   const where = { userId, sessionId, readyAt: { not: null }, trashItemId: null };
   const files = (await tx.throwVideo.findMany({ where, select: { path: true } })).map((v) => v.path);
   if (!files.length) return;
+  // v3.28 · en la papelera deja de estar compartido, y al deshacer no se vuelve a compartir solo
+  await tx.throwVideoShare.deleteMany({ where: { video: where } });
   await tx.throwVideo.updateMany({ where, data: { trashItemId } });
   await tx.trashItem.update({ where: { id: trashItemId }, data: { files } });
 }

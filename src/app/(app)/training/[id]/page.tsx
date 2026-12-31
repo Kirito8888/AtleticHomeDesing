@@ -37,6 +37,7 @@ import { rulesToday } from "@/lib/rules/alerts-service";
 import { throwCapForSession } from "@/lib/rules/rules-service";
 import { ThrowVideo } from "@/components/training/throw-video";
 import { sessionVideos } from "@/lib/training/throw-video-service";
+import { shareOptions } from "@/lib/training/throw-video-share-service";
 import { THROW_KIND_LABEL, THROW_KINDS } from "@/lib/training/throw-count";
 
 const METHOD_LABEL: Record<string, string> = {
@@ -74,6 +75,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
 
   // v3.16 V1 · vídeos de sus intentos (solo la dueña: esta página filtra por su id)
   const videos = await sessionVideos(user.id, s.id);
+  const sharing = videos.length ? await shareOptions(user.id) : { coaches: [], text: "", version: "" };
   const videoOf = new Map(videos.flatMap((v) => (v.attemptId ? [[v.attemptId, v] as const] : [])));
   // «Sin intento»: también si apunta a uno que ya no existe (sesión editada con una versión anterior a la 3.16)
   const attemptIds = new Set(s.technical?.attempts.map((a) => a.id));
@@ -346,7 +348,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
                     {a.releaseNotes ? <li>Suelta/vuelo: {a.releaseNotes}</li> : null}
                   </ul>
                 ) : null}
-                {s.status === "COMPLETED" || videoOf.has(a.id) ? <ThrowVideo attemptId={a.id} label={`intento ${a.order}`} video={videoOf.get(a.id) ?? null} javelin={s.technical?.event === "JAVELIN"} /> : null}
+                {s.status === "COMPLETED" || videoOf.has(a.id) ? <ThrowVideo attemptId={a.id} label={`intento ${a.order}`} video={videoOf.get(a.id) ?? null} javelin={s.technical?.event === "JAVELIN"} sharing={sharing} /> : null}
               </div>
             ))}
           </CardContent>
@@ -361,7 +363,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
           <CardContent className="grid gap-3 px-4">
             <p className="text-sm text-muted-foreground">Su intento se quitó al editar la sesión. Asígnalos a otro o bórralos.</p>
             {loose.map((v, i) => (
-              <ThrowVideo key={v.id} attemptId={null} label={`vídeo suelto ${i + 1}`} video={v} javelin={s.technical?.event === "JAVELIN"} free={freeAttempts} />
+              <ThrowVideo key={v.id} attemptId={null} label={`vídeo suelto ${i + 1}`} video={v} javelin={s.technical?.event === "JAVELIN"} free={freeAttempts} sharing={sharing} />
             ))}
           </CardContent>
         </Card>

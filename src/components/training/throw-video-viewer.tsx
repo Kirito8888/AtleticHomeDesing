@@ -5,12 +5,13 @@ import { useEffect, useState } from "react";
 import { Chips } from "@/components/form/chips";
 import { FrameControls } from "@/components/training/frame-controls";
 import { ThrowVideoMeasure, type VideoMarks } from "@/components/training/throw-video-measure";
+import { VideoComments } from "@/components/training/throw-video-comments";
 import { useFrameSeek } from "@/components/training/use-frame-seek";
 import { Button } from "@/components/ui/button";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { purgePrivateCaches } from "@/lib/offline/private-cache";
-import { VIDEO_MISSING } from "@/lib/training/throw-video";
-import { type OpenClip, openClip, visibleClip } from "@/lib/training/video-cut";
+import { type VideoCommentView, VIDEO_MISSING } from "@/lib/training/throw-video";
+import { frameAt, type OpenClip, openClip, visibleClip } from "@/lib/training/video-cut";
 
 const SPEEDS = [
   { value: 1, label: "1×" },
@@ -20,7 +21,7 @@ const SPEEDS = [
 ];
 
 /** v3.16 V1 · Cámara lenta y fotograma a fotograma. Se descarga entero (cifrado en el servidor) y se libera al cerrar. */
-export default function ThrowVideoViewer({ id, name, javelin, marks, onMarks, onClose }: { id: string; name: string; javelin: boolean; marks: VideoMarks; onMarks: (m: Partial<VideoMarks>) => void; onClose: () => void }) {
+export default function ThrowVideoViewer({ id, name, javelin, comments, marks, onMarks, onClose }: { id: string; name: string; javelin: boolean; comments: VideoCommentView[]; marks: VideoMarks; onMarks: (m: Partial<VideoMarks>) => void; onClose: () => void }) {
   const [src, setSrc] = useState<string | null>(null);
   const [clip, setClip] = useState<OpenClip | null>(null);
   const [ready, setReady] = useState(false);
@@ -126,6 +127,7 @@ export default function ThrowVideoViewer({ id, name, javelin, marks, onMarks, on
               if (video.current) video.current.playbackRate = v;
             }}
           />
+          <VideoComments items={comments} onSeek={ready ? (ms) => seek(frameAt(clip.times, ms / 1000 + 1e-3)) : undefined} />
           </>
           )}
         </>
