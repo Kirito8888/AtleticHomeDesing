@@ -3,7 +3,7 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (31/12/2026)
-- **v3.28.0 en `main`.** El encargo v3.21 a v3.28 está fusionado (PR 304 a 311): fuerza, recuperación y general, finanzas, tarjetas, estudio y nutrición, clubes, atletismo y vídeo con la entrenadora. Funciones y decisiones en `docs/roadmap-v3-21.md`; omitidos, solo los puntos World Athletics (licencia).
+- **v3.28.1 en PR** (parche: el título de la sesión quedaba tapado por sus botones a 390 px; número propuesto). **v3.28.0 en `main`.** El encargo v3.21 a v3.28 está fusionado (PR 304 a 311): fuerza, recuperación y general, finanzas, tarjetas, estudio y nutrición, clubes, atletismo y vídeo con la entrenadora. Funciones y decisiones en `docs/roadmap-v3-21.md`; omitidos, solo los puntos World Athletics (licencia).
 - **`TERMS_VERSION` = `2027-01-03`** (subió en v3.23, v3.25, v3.26 y v3.28): al actualizar, cada persona acepta de nuevo las condiciones.
 - **Servidor:** v3.18.0 es la última confirmada (28/12/2026). El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone. **Google Drive, sin probar contra el Google real.**
 - **Última migración:** `20290701080000_v3_28_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.27 constan desplegadas. Cómo saltar: `manual_docker_debian.md` § 8, «De v3.18 a v3.28 de una vez».

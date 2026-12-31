@@ -14,7 +14,7 @@ Pensada para el móvil y autoalojada en tu propio servidor.
 > No es «open source»: es código visible con todos los derechos reservados.
 > *Texto legal provisional, pendiente de revisión por un abogado.*
 
-**Versión actual: v3.28.0** (31/12/2026). Qué cambió en cada versión: [`CHANGELOG.md`](CHANGELOG.md).
+**Versión actual: v3.28.1** (31/12/2026). Qué cambió en cada versión: [`CHANGELOG.md`](CHANGELOG.md).
 
 **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind v4 · shadcn/ui · PostgreSQL 17 + pgvector · Prisma 7 · pg-boss · Docker Compose · IA opcional (servidor local, Gemini, compatible con OpenAI o Anthropic).
 

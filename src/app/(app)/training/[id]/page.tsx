@@ -106,7 +106,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
         title={s.title ?? SESSION_TYPE_LABEL[s.type]}
         description={formatDate(s.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {s.status === "PLANNED" && toIsoDay(s.date) <= todayIso ? (
               <Button asChild size="sm" data-testid="close-session-link">
                 <Link href={`/training/${s.id}/cerrar`}>Cerrar sesión</Link>
