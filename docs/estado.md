@@ -3,18 +3,18 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (31/12/2026)
-- **Encargo en curso: v3.21 a v3.28**, una versión por hilo; avance y decisiones en `docs/roadmap-v3-21.md`.
-- **v3.21.0 en `main`** (PR 304, fuerza). **v3.22.0 en `main`** (PR 305, recuperación y general). **v3.23.0 en `main`** (PR 306, finanzas; `TERMS_VERSION` 2026-12-31). **v3.24.0 en `main`** (PR 307, tarjetas). **v3.25.0 en `main`** (PR 308; `TERMS_VERSION` 2027-01-01). **v3.26.0 en `main`** (PR 309; `TERMS_VERSION` 2027-01-02). **v3.27.0 en PR** (atletismo: talonamiento, cambio de huso, superponer vídeos; sin puntos WA por licencia). **Drive, sin probar contra el Google real.**
+- **Encargo v3.21 a v3.28**, la última en PR; avance y decisiones en `docs/roadmap-v3-21.md`.
+- **v3.21.0 en `main`** (PR 304, fuerza). **v3.22.0 en `main`** (PR 305, recuperación y general). **v3.23.0 en `main`** (PR 306, finanzas; `TERMS_VERSION` 2026-12-31). **v3.24.0 en `main`** (PR 307, tarjetas). **v3.25.0 en `main`** (PR 308; `TERMS_VERSION` 2027-01-01). **v3.26.0 en `main`** (PR 309; `TERMS_VERSION` 2027-01-02). **v3.27.0 en `main`** (PR 310; sin puntos WA por licencia). **v3.28.0 en PR** (compartir un vídeo con la entrenadora; `TERMS_VERSION` 2027-01-03). **Drive, sin probar contra el Google real.**
 - **Servidor:** v3.18.0 confirmada el 28/12/2026. V1, V2 y V3 comprobados por la usuaria en iPhone. El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone.
-- **Última migración:** `20290601080000_v3_27_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.26 constan desplegadas.
+- **Última migración:** `20290701080000_v3_28_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.27 constan desplegadas.
 
 ## Siguiente bloque
-- **v3.28 (vídeo con la entrenadora)**, según `docs/roadmap-v3-21.md`. Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
-- **Vídeo de lanzamientos:** V1, V2 y V3 hechos. **V4 (seguimiento semiautomático), en prototipo:** con un vídeo real (en mano, nocturno, 25 fps) la cámara se compensa y la cola de la jabalina se sigue 3 fotogramas (cifras en `estado-historico.md`). **Antes de integrarlo:** dos vídeos más de la usuaria, uno de lado a 120–240 fps. Superponer, hecho en v3.27. Fuera, sin autorizar: compartir (salvo lo de v3.28) y tendencias. `TechnicalAttempt.videoUrl` sigue sin uso.
+- **Nada comprometido** tras la v3.28. Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
+- **Vídeo de lanzamientos:** V1, V2 y V3 hechos. **V4 (seguimiento semiautomático), en prototipo:** con un vídeo real (en mano, nocturno, 25 fps) la cámara se compensa y la cola de la jabalina se sigue 3 fotogramas (cifras en `estado-historico.md`). **Antes de integrarlo:** dos vídeos más de la usuaria, uno de lado a 120–240 fps. Superponer, hecho en v3.27. Compartir uno a uno con la entrenadora, en v3.28. Fuera, sin autorizar: compartir de otra forma y tendencias. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)
 - Resubir los adjuntos del Gem (`docs/gemini-gem.md`).
-- **Abogado:** menores de 14 a 17, menús sin titulación, notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
+- **Abogado:** menores de 14 a 17 (también al compartir vídeos), menús sin titulación, notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
 - Conectar Google Drive en Administración (v3.19) y comprobar que se abre una copia bajada de allí con la clave privada.
 - Prueba con lector de pantalla (hasta entonces `/legal/accesibilidad` no se marca «conforme»).
 - Comprobar que `AUTH_URL` se abre desde fuera de su red antes de repartir enlaces de fichas.

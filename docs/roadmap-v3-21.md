@@ -53,7 +53,7 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - [x] Superponer dos vídeos míos
 
 ## v3.28 · Vídeo con la entrenadora
-- [ ] Compartir un vídeo concreto y que pueda comentarlo: nunca por defecto, uno a uno, con consentimiento propio, revocable al momento, sin descarga, sin acceso del club ni de la IA y con prueba de aislamiento entre cuentas
+- [x] Compartir un vídeo concreto y que pueda comentarlo: nunca por defecto, uno a uno, con consentimiento propio, revocable al momento, sin descarga, sin acceso del club ni de la IA y con prueba de aislamiento entre cuentas
 
 ## Decisiones tomadas sin preguntar
 
@@ -107,3 +107,12 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - Cambio de huso: vive en el viaje (Finanzas), con zonas y horas que pone la usuaria. Camino corto entre husos; adelanta o retrasa como mucho 7 días antes; en destino ~1 h/día hacia el este y ~1,5 hacia el oeste (cifras orientativas del CDC). Sin consejos de melatonina ni medicación.
 - Superponer: B se dibuja encima de A en un lienzo, con opacidad, posición y tamaño; no se guarda ni se exporta.
 - `TERMS_VERSION` no cambia: datos de entrenamiento y horarios ya descritos, sin salud, sin terceros y sin IA.
+
+**v3.28**
+- Solo se comparte con quien tiene vínculo directo (1:1). Quien solo te lleva desde un club no aparece en la lista, tampoco con todos los permisos marcados.
+- El consentimiento (`COACH_VIDEO`) se pide en cada vídeo y consta retirado al dejar de compartir el último. Romper el vínculo o mandar la sesión a la papelera deja de compartir, y no se recupera solo.
+- La entrenadora ve el vídeo, la fecha y la disciplina; no la marca, las medidas ni los comentarios de otra entrenadora.
+- Comentarios sin respuesta (nada de chat). Al dejar de compartir se quedan con la dueña del vídeo, que puede borrarlos.
+- «Al momento»: el servidor corta en la siguiente petición y un vídeo ya abierto se cierra en 10 s como mucho. «Sin descarga»: sin botón, menú ni dirección que lo dé; grabar la pantalla no se puede impedir y se avisa antes de compartir.
+- Atletas de 14 a 17 años: pueden compartir, como con el resto de permisos de la app, y el texto les pide hablarlo antes con su familia. **Pendiente de que lo confirme el abogado.**
+- `TERMS_VERSION` sube a `2027-01-03`.

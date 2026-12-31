@@ -7,6 +7,7 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { CONSENT_TEXT } from "@/lib/privacy/service";
 import { OWNED_ROUTES } from "@/test/isolation-owned-routes";
 import { testStamp } from "@/test/stamp";
 
@@ -105,6 +106,8 @@ const LOAD: Record<(typeof OWNED_ROUTES)[number], () => Promise<unknown>> = {
   "training/templates/[id]/copy": () => import("@/app/api/training/templates/[id]/copy/route"),
   "training/tests/[id]": () => import("@/app/api/training/tests/[id]/route"),
   "training/throw-videos/[id]": () => import("@/app/api/training/throw-videos/[id]/route"),
+  "training/throw-videos/[id]/shares": () => import("@/app/api/training/throw-videos/[id]/shares/route"),
+  "training/throw-videos/[id]/comments/[commentId]": () => import("@/app/api/training/throw-videos/[id]/comments/[commentId]/route"),
   "training/tests/fv/[id]": () => import("@/app/api/training/tests/fv/[id]/route"),
 };
 
@@ -234,6 +237,8 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     const thrown = await prisma.trainingSession.create({ data: { userId: a, date: day, type: "TECHNICAL", status: "COMPLETED", title: "RIO-LANZAMIENTOS", technical: { create: { event: "JAVELIN", attempts: { create: [{ order: 1 }] } } } }, include: { technical: { include: { attempts: true } } } });
     R.attempt = snap("technicalAttempt", thrown.technical!.attempts[0]);
     R.throwVideo = snap("throwVideo", await prisma.throwVideo.create({ data: { userId: a, sessionId: thrown.id, path: "throws/RIO-VIDEO.enc", mime: "video/mp4", bytes: 10, durationMs: 10, readyAt: day } }));
+    R.videoShare = snap("throwVideoShare", await prisma.throwVideoShare.create({ data: { videoId: R.throwVideo, coachId: U.coachLinked } }));
+    R.videoComment = snap("throwVideoComment", await prisma.throwVideoComment.create({ data: { videoId: R.throwVideo, authorId: U.coachLinked, body: "RIO-COMENTARIO" } }));
     R.fv = snap("fvSeries", await prisma.fvSeries.create({ data: { userId: a, date: day, bodyMassKg: 70, hpoCm: 40, loads: [] } }));
   });
 
@@ -335,6 +340,8 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     { route: "training/tests/[id]", url: () => `/api/training/tests/${R.test}`, params: id("test") },
     // sin fichero en disco: el GET de la dueña es 404 «no disponible»; el control positivo va por PATCH
     { route: "training/throw-videos/[id]", url: () => `/api/training/throw-videos/${R.throwVideo}`, params: id("throwVideo"), bodies: () => ({ PATCH: { attemptId: R.attempt } }), ownerMethod: "PATCH" },
+    { route: "training/throw-videos/[id]/shares", url: () => `/api/training/throw-videos/${R.throwVideo}/shares?coachId=${U.coachLinked}`, params: id("throwVideo"), bodies: () => ({ POST: { coachId: U.coachLinked, consent: true, version: CONSENT_TEXT.COACH_VIDEO.version } }) },
+    { route: "training/throw-videos/[id]/comments/[commentId]", url: () => `/api/training/throw-videos/${R.throwVideo}/comments/${R.videoComment}`, params: () => ({ id: R.throwVideo, commentId: R.videoComment }) },
     { route: "training/tests/fv/[id]", url: () => `/api/training/tests/fv/${R.fv}`, params: id("fv") },
   ];
 

@@ -36,7 +36,7 @@ export default async function PrivacyPolicy() {
           Estadística de uso (qué rutas de la app abres): se guarda solo en este servidor para saber qué usas; base: interés legítimo (art. 6.1.f). Está activada por defecto y la desactivas en Ajustes → Uso; también puedes oponerte.
         </li>
         <li>
-          Vídeos de tus lanzamientos: solo si los subes, para revisar tu técnica. Base: art. 6.1.b. Se guarda solo el trozo que marcas (más, como mucho, un instante anterior que no se ve al reproducirlo), sin sonido y cifrado. Solo los ves tú: nunca tu entrenador/a, tu club, la IA, los informes, los enlaces ni el calendario. Si en el vídeo sale otra persona, pídele permiso antes de subirlo; si es menor de 14 años, a su familia.
+          Vídeos de tus lanzamientos: solo si los subes, para revisar tu técnica. Base: art. 6.1.b. Se guarda solo el trozo que marcas (más, como mucho, un instante anterior que no se ve al reproducirlo), sin sonido y cifrado. Solo los ves tú, salvo que elijas compartir un vídeo concreto con tu entrenador/a (ver «Con quién se comparten»). Nunca los ven tu club, la IA, los informes, los enlaces ni el calendario. Si en el vídeo sale otra persona, pídele permiso antes de subirlo; si es menor de 14 años, a su familia.
         </li>
         <li>
           Gastos compartidos: los nombres o motes de las personas con las que divides un gasto, y lo que debe cada una. Base: art. 6.1.b. Son apuntes tuyos: solo los ves tú, esas personas no reciben nada y no se cobra a nadie. Usa un nombre corto o un mote y no apuntes más datos suyos de los que necesites.
@@ -60,6 +60,9 @@ export default async function PrivacyPolicy() {
       <h2>Con quién se comparten</h2>
       <ul>
         <li>Nadie, salvo lo que tú decidas: tu entrenador/a o tu club (solo lo que marques; «recuperación y lesiones» son datos de salud y no los ven hasta que lo confirmas de forma expresa; «nutrición» —diario de comidas, objetivos e informe, solo lectura— tampoco nace marcada y tiene su propio consentimiento; nunca ciclo, salud de la mujer, composición corporal, peso, biometría propia, ayuno ni finanzas), enlaces temporales que creas (médica, fisio, entrenadora), los menús de comidas que tu profesional te envía (llegan como borrador y no entran en tu plan hasta que los aceptes, enteros o por días; solo con el permiso de nutrición), los alimentos y recetas que compartes (siempre como copia, con quien tienes vínculo o con un enlace de un solo uso que caduca; la otra persona decide si la guarda) y tu contacto de «Entreno sola».</li>
+        <li>
+          Vídeos de tus lanzamientos: ninguno se comparte por defecto. Puedes elegir, uno a uno y con una casilla sin marcar, los que ve tu entrenador/a con vínculo directo. Base: tu consentimiento (art. 6.1.a). Ve ese vídeo, con su fecha y su disciplina, y puede escribir comentarios; no ve tus medidas ni los demás vídeos, y no tiene botón de descarga, aunque nadie puede impedir que grabe su pantalla. Dejas de compartirlo cuando quieras, en el propio vídeo o en Ajustes → Privacidad y derechos, y deja de verlo al momento; también al romper el vínculo, limitar el tratamiento o borrar el vídeo. Sus comentarios se quedan con tu vídeo hasta que los borres tú, ella o el vídeo.
+        </li>
         <li>
           Si reclamas una ficha, tu entrenador/a ve tu nombre y tu email, y lo que marques; y conserva, como contabilidad suya, las cuotas que apuntó (alias, concepto, importe, fechas y si están pagadas). Las tienes en tu exportación y se borran si borras tu cuenta.
         </li>

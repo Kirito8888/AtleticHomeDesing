@@ -326,6 +326,13 @@ Sin funciones nuevas: es una versión de velocidad y mantenimiento.
 - **«Hoy»** ordena lo pendiente por estado: dolor por anotar, cierre pendiente, control de la mañana, semáforo y sesión del día (con su tope de lanzamientos si lo has configurado). Un solo botón destacado.
 - **Condiciones y privacidad actualizadas** (zonas, dolor de sesión, medidas y fotos): al entrar tendrás que aceptarlas de nuevo.
 
+## Novedades de la v3.28 (vídeo con tu entrenador/a)
+
+- **Compartir un vídeo:** abre la sesión y, en el intento con vídeo, «Compartir». Marca la casilla y «Compartir este vídeo». Solo se comparte ese. El botón sale si tienes vínculo directo con un entrenador/a; un club no da acceso.
+- **Leer sus comentarios:** salen debajo del vídeo. Si ves el vídeo, «Ir al 1,5 s» te lleva al momento que comenta. Puedes borrarlos; no se responden.
+- **Dejar de compartir:** el mismo botón «Compartir» → «Dejar de compartir». Para todos a la vez: Ajustes → Privacidad y derechos. Si cambias el vídeo de un intento, el nuevo no se comparte.
+- **Si eres entrenador/a:** «Mis atletas» → «Vídeos compartidos». Colócate en el fotograma, escribe y «Comentar en el…». Los vídeos del iPhone (HEVC) pueden no verse en algunos ordenadores: ábrelos desde un iPhone, un iPad o un Mac.
+
 ## Novedades de la v3.27 (atletismo)
 
 - **Talonamiento:** Entreno → «Talonamiento» (lanzamientos con carrera y saltos). Crea tu carrera con sus marcas en metros desde la línea. Cada vez que la uses, «Apuntar de hoy»: salida, viento (a favor +, en contra −) y distancia a la línea (antes +, pisado −). Verás la salida habitual según el viento. Solo lo ves tú.

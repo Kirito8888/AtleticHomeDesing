@@ -2,6 +2,15 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.28.0 — Vídeo con la entrenadora (31/12/2026)
+
+**Con migración** (`20290701080000_v3_28_features`, solo añade dos tablas), dos páginas nuevas (`/coach/videos` y el visor); sin variables ni dependencias nuevas. **`TERMS_VERSION` = `2027-01-03`:** la política de privacidad explica cómo se comparte un vídeo. Guía: `docs/migracion-v3-27-a-v3-28.md`.
+
+- **Compartir un vídeo concreto:** en el intento, «Compartir». Nunca por defecto, uno a uno, con una casilla que nace sin marcar y solo con quien tiene vínculo directo contigo (el club no da acceso).
+- **Comentarios en su momento:** tu entrenador/a lo ve a cámara lenta y comenta en un fotograma; tú tocas «Ir al…» y lo ves. Sin respuestas: no es un chat.
+- **Revocable al momento:** «Dejar de compartir» corta el acceso y cierra el vídeo si lo tenía abierto (en 10 segundos como mucho). También desde Ajustes → Privacidad, todos de una vez; y al romper el vínculo, limitar el tratamiento o mandar la sesión a la papelera.
+- **Sin descarga** para quien lo recibe. Nadie puede impedir que grabe su pantalla, y se dice antes de compartir.
+
 ## v3.27.0 — Atletismo (31/12/2026)
 
 **Con migración** (`20290601080000_v3_27_features`, solo añade dos tablas y una columna), una página nueva (`/training/talonamiento`); sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-26-a-v3-27.md`.

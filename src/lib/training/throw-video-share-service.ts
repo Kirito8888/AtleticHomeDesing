@@ -80,7 +80,8 @@ export async function unshareVideo(userId: string, videoId: string, coachId: str
 export const unshareAll = (userId: string, ctx: AuditContext = {}) => unshare(userId, {}, ctx);
 /** Al romperse el vínculo: volver a vincularse no reabre los vídeos de antes. */
 export const unshareWithCoach = (userId: string, coachId: string, ctx: AuditContext = {}) => unshare(userId, { coachId }, ctx);
-export const countShares = (userId: string) => prisma.throwVideoShare.count({ where: { video: { userId, ...live } } });
+/** Cuántos vídeos míos están compartidos (con una o con varias). */
+export const countShares = (userId: string) => prisma.throwVideo.count({ where: { userId, ...live, shares: { some: {} } } });
 
 /** La dueña quita un comentario de su vídeo. */
 export async function deleteCommentAsOwner(userId: string, videoId: string, commentId: string) {

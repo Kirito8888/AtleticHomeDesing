@@ -70,7 +70,7 @@ describe.skipIf(!HAS_DB)("vídeos de lanzamientos (BD real)", () => {
     const { readSealed } = await import("@/lib/files/sealed-files");
     expect(Buffer.compare(await readSealed(me, row.path), buf)).toBe(0);
     const second = await add(s.attempts[0].id);
-    expect(await svc.sessionVideos(me, s.id)).toEqual([{ id: second.id, attemptId: s.attempts[0].id, bytes: 2000, durationMs: 4000, available: true, releaseS: null, captureFps: null, measure: null }]);
+    expect(await svc.sessionVideos(me, s.id)).toEqual([{ id: second.id, attemptId: s.attempts[0].id, bytes: 2000, durationMs: 4000, available: true, releaseS: null, captureFps: null, measure: null, shares: [], comments: [] }]);
     expect(await disk()).toBe(1);
     await expect(svc.readThrowVideo(me, id)).rejects.toMatchObject({ status: 404 });
     await svc.deleteThrowVideo(me, second.id);
