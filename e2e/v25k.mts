@@ -181,6 +181,11 @@ log("informe TDAH: 6 secciones, viñetas ≤ 15 palabras, sin desborde, nada se 
 
 // 6 · N1: editar antes de guardar (resumen e informe); lo guardado lleva mi texto y respeta los límites
 const chunks = (like: string) => Number(psql(`select count(*) from "DocumentChunk" c join "StudyDocument" d on d.id=c."documentId" where d."userId"='${uid}' and c.content like '%${like}%'`));
+// El apunte aparece antes que sus trozos (la ingesta va en segundo plano): se espera a los trozos, no solo al apunte.
+const waitChunks = async (like: string, want: number) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 15_000 && chunks(like) < want) await page.waitForTimeout(200);
+};
 const MARK = "FraseEditadaPorLaAtleta";
 const WALL = Array.from({ length: 12 }, (_, i) => `Oración larga numero ${i} que repite palabras para formar un muro de texto sin fin`).join(". ") + ".";
 await page.getByRole("tab", { name: "Resumir" }).click();
@@ -207,6 +212,7 @@ await page.getByRole("alertdialog").getByRole("button", { name: "Guardar" }).cli
 await toast(/Guardado en Apuntes/);
 await waitDocs(n0 + 1);
 if (docCount() !== n0 + 1) errors.push("guardar el resumen editado no creó un apunte");
+await waitChunks(MARK, 1);
 if (chunks(MARK) < 1) errors.push("el apunte guardado no contiene el texto editado");
 log("resumen editado: «Editar» → «Vista previa» → guardar; el apunte lleva mi texto y bloques ≤ 120");
 
@@ -225,6 +231,7 @@ await page.getByRole("alertdialog").getByRole("button", { name: "Guardar" }).cli
 await toast(/Guardado en Apuntes/);
 await waitDocs(n1 + 1);
 if (docCount() !== n1 + 1) errors.push("guardar el informe editado no creó un apunte");
+await waitChunks(MARK, 2);
 if (chunks(MARK) < 2) errors.push("el informe guardado no contiene el texto editado");
 const longLine = psql(`select count(*) from "DocumentChunk" c join "StudyDocument" d on d.id=c."documentId" where d."userId"='${uid}' and c.content like '%${MARK}%${"palabra ".repeat(20)}%'`);
 if (longLine !== "0") errors.push("el repaso final editado no se recortó a 15 palabras");

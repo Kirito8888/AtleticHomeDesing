@@ -31,9 +31,9 @@ describe.skipIf(!HAS_DB)("nutrición y estudio v1.7 (BD real)", () => {
     await svc.addMealPlanEntry(userId, { date: "2026-10-14", mealType: "DINNER", recipeId: mine.id, servings: 1 });
     await expect(svc.addMealPlanEntry(userId, { date: "2026-10-12", mealType: "LUNCH", recipeId: theirs.id, servings: 1 })).rejects.toThrow(/no encontrada/i);
     await prisma.shoppingItem.create({ data: { userId, name: "zanahoria" } });
-    expect(await svc.shoppingFromWeek(userId, "2026-10-12")).toEqual({ added: 1 });
+    expect(await svc.shoppingFromWeek(userId, "2026-10-12")).toEqual({ added: 1, covered: [], reduced: 0 });
     expect(await prisma.shoppingItem.findMany({ where: { userId, name: "Lentejas" }, select: { qty: true } })).toEqual([{ qty: "300 g" }]);
-    expect(await svc.shoppingFromWeek(userId, "2026-10-12")).toEqual({ added: 0 });
+    expect(await svc.shoppingFromWeek(userId, "2026-10-12")).toEqual({ added: 0, covered: [], reduced: 0 });
     const w = await svc.mealPlanWeek(userId, "2026-10-12");
     expect(w.entries).toHaveLength(2);
     expect(w.macros["2026-10-12"].kcal).toBe(2 * Math.round((700 + 40) / 2));

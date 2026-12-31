@@ -139,6 +139,7 @@ export async function restoreExport(userId: string, data: unknown) {
     ["semanas tipo", get(data, "training", "weekTemplates"), Prisma.WeekTemplateScalarFieldEnum, (d) => prisma.weekTemplate.create({ data: d as never })],
     ["citas", get(data, "recovery", "appointments"), Prisma.AppointmentScalarFieldEnum, (d) => prisma.appointment.create({ data: d as never })],
     ["lista de la compra", get(data, "nutrition", "shopping"), Prisma.ShoppingItemScalarFieldEnum, (d) => prisma.shoppingItem.create({ data: d as never })],
+    ["despensa", get(data, "nutrition", "pantry"), Prisma.PantryItemScalarFieldEnum, (d) => prisma.pantryItem.create({ data: d as never })],
     ["notas", get(data, "study", "grades"), Prisma.GradeScalarFieldEnum, (d) => prisma.grade.create({ data: d as never })],
     ["plazos", get(data, "finance", "deadlines"), Prisma.DeadlineScalarFieldEnum, (d) => prisma.deadline.create({ data: d as never })],
     // v1.7

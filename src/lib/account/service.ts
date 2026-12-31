@@ -224,7 +224,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.studyMicroSession.findMany({ where, orderBy: { completedAt: "asc" }, omit: { userId: true } }),
   ]);
   // v1.6: jabalina, prehab, antropometría, salud (suplementos, citas, enlaces, «entreno sola»), cocina, estudio, viajes y plazos
-  const [minimums, weekTemplates, prehabRoutines, bodyMeasures, supplements, appointments, healthReports, safetyContacts, safetyTrips, recipes, shopping, studyPlanBlocks, grades, trips, deadlines] = await Promise.all([
+  const [minimums, weekTemplates, prehabRoutines, bodyMeasures, supplements, appointments, healthReports, safetyContacts, safetyTrips, recipes, shopping, pantry, studyPlanBlocks, grades, trips, deadlines] = await Promise.all([
     prisma.minimum.findMany({ where }),
     prisma.weekTemplate.findMany({ where }),
     prisma.prehabRoutine.findMany({ where, include: { logs: { select: { date: true }, orderBy: { date: "asc" } } } }),
@@ -240,6 +240,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.safetyTrip.findMany({ where, orderBy: { startedAt: "asc" } }),
     prisma.recipe.findMany({ where }),
     prisma.shoppingItem.findMany({ where }),
+    prisma.pantryItem.findMany({ where }),
     prisma.studyPlanBlock.findMany({ where, orderBy: { date: "asc" } }),
     prisma.grade.findMany({ where }),
     prisma.trip.findMany({ where }),
@@ -383,7 +384,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       priceChanges,
       categoryRules: categoryRules.map((r) => ({ pattern: r.pattern, category: r.category.name, createdAt: r.createdAt })),
     },
-    nutrition: { ownFoods, entries: macros, goals: nutritionGoals, favorites: mealTemplates, hydration, recipes, shopping, mealPlan: mealPlan.map(({ recipe, ...m }) => ({ ...m, recipeName: recipe?.name ?? null })), mealMenus, sweatTests, recurring, fasts, fastSchedule, weightGoal },
+    nutrition: { ownFoods, entries: macros, goals: nutritionGoals, favorites: mealTemplates, hydration, recipes, shopping, pantry, mealPlan: mealPlan.map(({ recipe, ...m }) => ({ ...m, recipeName: recipe?.name ?? null })), mealMenus, sweatTests, recurring, fasts, fastSchedule, weightGoal },
     study: { documents: studyDocuments, chatThreads, flashcardDecks, flashcardReviews, flashcardReviewLogs, flashcardImages, classSlots, sessions: studySessions, habits, planBlocks: studyPlanBlocks, grades, assignments, selfTestAttempts, microSessions },
     coach: { reports: coachReports, links: linksOut, sharedReports, ...(claimedFees.length ? { feesFromClaimedRecord: claimedFees } : {}) },
     clubs: { memberships: clubMemberships },

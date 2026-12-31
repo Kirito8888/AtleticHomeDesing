@@ -326,6 +326,14 @@ Sin funciones nuevas: es una versión de velocidad y mantenimiento.
 - **«Hoy»** ordena lo pendiente por estado: dolor por anotar, cierre pendiente, control de la mañana, semáforo y sesión del día (con su tope de lanzamientos si lo has configurado). Un solo botón destacado.
 - **Condiciones y privacidad actualizadas** (zonas, dolor de sesión, medidas y fotos): al entrar tendrás que aceptarlas de nuevo.
 
+## Novedades de la v3.25 (estudio y nutrición)
+
+- **Escuchar un resumen:** en el resumen de un tema, «▶ Escuchar». Puedes oírlo entero o solo «10 minutos», pausar y cambiar la velocidad. Usa la voz del móvil.
+- **Mapa mental:** debajo, «🗺 Mapa mental». Toca un bloque para desplegar sus ideas.
+- **Describir una comida:** Nutrición → Añadir → «Describir (voz o texto)». Dicta o escribe («200 g de arroz y una manzana»), pulsa «Preparar borrador», revisa gramos y «Anotar». Nada se anota antes. Sin IA, los gramos que no digas quedan vacíos.
+- **Receta desde una foto:** Recetas → «Desde una foto (IA local)». Sirve una receta escrita o un plato (en ese caso es una estimación). Revisa y guarda.
+- **Despensa:** en la lista de la compra, «Despensa». Apunta lo que tienes en gramos: al crear la lista desde el plan o desde favoritas se descuenta, y te dice lo que ya tenías. Sin gramos no se descuenta. No baja sola al cocinar: corrígela cuando gastes. Tachado lo comprado, «Guardar lo comprado en la despensa».
+
 ## Novedades de la v3.24 (tarjetas de estudio)
 
 Todo está en **Estudio → Flashcards**.

@@ -2,6 +2,17 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.25.0 — Estudio y Nutrición (31/12/2026)
+
+**Con migración** (`20290401080000_v3_25_features`, solo añade una tabla); sin páginas, variables ni dependencias nuevas. **`TERMS_VERSION` = `2027-01-01`:** la política de privacidad explica las fotos y descripciones de comidas y recetas que mandas a la IA y el dictado del navegador, y al entrar se aceptan de nuevo las condiciones. Guía: `docs/migracion-v3-24-a-v3-25.md`.
+
+- **Escuchar el resumen** de un tema con la voz del móvil: entero o solo «10 minutos», con pausa y velocidad.
+- **Mapa mental** del tema, sacado del resumen (sin IA).
+- **Describir una comida** dictando o escribiendo: sale un borrador que revisas antes de anotar. Sin IA, la app lee el texto sola (y solo apunta los gramos que digas).
+- **Receta desde una foto** (de una receta escrita o de un plato), solo con la IA local; queda como borrador.
+- **Despensa:** descuenta de la lista de la compra los gramos que ya tienes, y lo comprado se puede guardar en ella.
+- **Alérgenos:** aviso en el borrador de la comida descrita, en la receta desde texto o foto y al escanear en el súper.
+
 ## v3.24.0 — Estudio: tarjetas (31/12/2026)
 
 **Con migración** (`20290301080000_v3_24_features`, solo añade tres tablas, un tipo, columnas e índices) y una página nueva (`/study/cards/<mazo>`); sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-23-a-v3-24.md`.

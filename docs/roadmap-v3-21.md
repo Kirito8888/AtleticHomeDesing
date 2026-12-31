@@ -32,12 +32,12 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - [x] Importar y exportar mazos de Anki
 
 ## v3.25 · Estudio y Nutrición
-- [ ] Escuchar el resumen con la voz del móvil
-- [ ] Mapa mental del tema
-- [ ] Describir una comida por voz o texto y revisar el borrador
-- [ ] Receta desde una foto
-- [ ] Despensa que descuenta de la lista de la compra
-- [ ] Avisos de alérgenos donde corresponda
+- [x] Escuchar el resumen con la voz del móvil
+- [x] Mapa mental del tema
+- [x] Describir una comida por voz o texto y revisar el borrador
+- [x] Receta desde una foto
+- [x] Despensa que descuenta de la lista de la compra
+- [x] Avisos de alérgenos donde corresponda
 
 ## v3.26 · Clubes
 - [ ] Pasar lista con asistencia real y porcentaje
@@ -85,3 +85,11 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - Anki: `.apkg` nuevo y antiguo con el SQLite y el zstd de Node, sin dependencias. Entra texto plano y una imagen por cara; elipses y polígonos pasan a su rectángulo. No entran sonido, fórmulas dibujadas, etiquetas ni el historial de Anki (sí sus fechas).
 - Solo la dueña exporta un mazo; quien lo tiene compartido lo repasa con sus imágenes.
 - `TERMS_VERSION` no cambia: son apuntes de estudio, ya descritos en la política, y nada de esto va a la IA.
+
+**v3.25**
+- Escuchar y mapa mental salen del resumen ya generado, sin IA ni datos nuevos. El mapa es un árbol de ramas plegables (se lee a 390 px y con lector de pantalla), no un diagrama radial.
+- Voz: se prefiere una voz española del propio aparato; si solo hay una en línea, se avisa.
+- Comida descrita: la IA configurada (como la foto del plato); sin IA o si falla, lectura propia del texto que solo apunta los gramos dichos.
+- Receta desde foto: solo IA local, como la receta desde texto. Vale una receta escrita o un plato (se marca como estimada).
+- Despensa: cruce por nombre; descuenta solo si sabe los gramos; sin gramos solo avisa; no baja sola al cocinar.
+- `TERMS_VERSION` sube a `2027-01-01`: descripciones de comidas y fotos de recetas pasan a la IA cuando la usuaria lo pide.

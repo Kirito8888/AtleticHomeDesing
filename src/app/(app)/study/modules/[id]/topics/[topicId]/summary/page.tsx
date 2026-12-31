@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/page-header";
+import { MindMap } from "@/components/study/pack/mind-map";
+import { SummaryListen } from "@/components/study/pack/summary-listen";
 import { SummaryView } from "@/components/study/pack/summary-view";
 import { SaveToFlashcards } from "@/components/study/save-to-flashcards";
 import { getPack } from "@/lib/ai/study-pack";
@@ -26,6 +28,8 @@ export default async function TopicSummaryPage({ params }: PageProps<"/study/mod
         <div className="grid gap-3">
           {/* v3.2 K (V3-N03) · desde el resumen también se guardan tarjetas (mismo origen que en la asignatura: las preguntas del paquete) */}
           {pack.questions > 0 ? <SaveToFlashcards source={{ kind: "pack", topicId }} suggested={[topic.module.name, topic.name]} subject={topic.module.name} testId="summary-cards" /> : null}
+          <SummaryListen summary={pack.summary} />
+          <MindMap summary={pack.summary} />
           <SummaryView summary={pack.summary} />
         </div>
       ) : (

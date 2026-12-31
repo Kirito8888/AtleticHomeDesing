@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/client-api";
+import { shoppingSummary, type ShoppingAdded } from "@/lib/nutrition/pantry";
 import { formatDate } from "@/lib/format";
 import { PLAN_MEALS, type PlanMeal } from "@/lib/nutrition/planning";
 
@@ -122,8 +123,8 @@ export function MealPlanWeek({ week, days, entries, recipes, macros }: { week: s
         variant="outline"
         disabled={busy || !entries.length}
         onClick={() => run(async () => {
-          const r = await api<{ added: number }>("/api/nutrition/plan/shopping", { body: { week } });
-          toast.success(r.added ? `${r.added} ingredientes a la lista de la compra` : "La lista ya tenía todo");
+          const r = await api<ShoppingAdded>("/api/nutrition/plan/shopping", { body: { week } });
+          toast.success(r.added || r.covered.length ? shoppingSummary(r, "a la lista de la compra") : "La lista ya tenía todo");
         })}
       >
         Pasar los ingredientes a la lista de la compra

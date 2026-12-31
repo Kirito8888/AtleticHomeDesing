@@ -8,30 +8,20 @@ import { type EventDefaults, SessionForm } from "@/components/training/session-f
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/client-api";
+import { useDictation } from "@/lib/use-dictation";
 import type { PreviousByExercise } from "@/lib/training/previous-sets";
 import type { FormKind, SessionFormInitial } from "@/lib/training/form-initial";
 
 type Draft = { durationMin: number | null; rpe: number | null; blocks: Array<{ exerciseId: string; exercise: string; sets: number; reps: number; kg: number | null; rir: number | null }>; unmatched: string[]; source: string };
 
-type SpeechCtor = new () => {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-};
-
 /**
- * Formulario de sesión con «Dictar»: el navegador transcribe (el audio no sale
- * del móvil), el texto se convierte en un borrador y se revisa antes de guardar.
+ * Formulario de sesión con «Dictar»: el navegador transcribe (a la app solo llega
+ * el texto), el texto se convierte en un borrador y se revisa antes de guardar.
  */
 export function VoiceSessionForm(props: { exercises: ExerciseOption[]; defaultDate: string; bodyWeightKg: number | null; initialType: FormKind; initial?: SessionFormInitial; formKey: string; autoreg?: AutoregContext; eventDefaults?: EventDefaults; previous?: PreviousByExercise; gym?: GymContext }) {
   const [text, setText] = useState("");
-  const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { listening, listen } = useDictation((t) => setText((prev) => `${prev} ${t}`.trim()));
   const [initial, setInitial] = useState(props.initial);
   const [key, setKey] = useState(props.formKey);
   // Al elegir una plantilla o «registrar desde el plan» cambian las props: manda lo nuevo
@@ -40,21 +30,6 @@ export function VoiceSessionForm(props: { exercises: ExerciseOption[]; defaultDa
     setPropKey(props.formKey);
     setInitial(props.initial);
     setKey(props.formKey);
-  }
-
-  function listen() {
-    const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
-    const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!Ctor) return toast.error("Este navegador no permite dictar: escríbelo en el cuadro");
-    const r = new Ctor();
-    r.lang = "es-ES";
-    r.interimResults = false;
-    r.continuous = false;
-    r.onresult = (e) => setText((t) => `${t} ${Array.from(e.results).map((x) => x[0].transcript).join(" ")}`.trim());
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
-    setListening(true);
-    r.start();
   }
 
   async function convert() {

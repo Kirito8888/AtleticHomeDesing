@@ -2,6 +2,7 @@ import "server-only";
 
 import { ApiError } from "@/lib/api";
 import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
+import { addToShopping } from "@/lib/nutrition/pantry-service";
 import { prisma } from "@/lib/prisma";
 
 import { recipeSchema } from "./kitchen";
@@ -49,8 +50,7 @@ export async function deleteMealPlanEntry(userId: string, id: string) {
 export async function shoppingFromWeek(userId: string, weekStart: string) {
   const [{ entries }, have] = await Promise.all([mealPlanWeek(userId, weekStart), prisma.shoppingItem.findMany({ where: { userId, done: false }, select: { name: true } })]);
   const list = shoppingFromPlan(entries, have.map((h) => h.name));
-  if (list.length) await prisma.shoppingItem.createMany({ data: list.map((i) => ({ userId, name: i.name.slice(0, 80), qty: i.qty })) });
-  return { added: list.length };
+  return addToShopping(userId, list);
 }
 
 // 21 · Sudoración

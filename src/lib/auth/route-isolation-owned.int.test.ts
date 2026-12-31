@@ -69,6 +69,7 @@ const LOAD: Record<(typeof OWNED_ROUTES)[number], () => Promise<unknown>> = {
   "nutrition/products/[barcode]": () => import("@/app/api/nutrition/products/[barcode]/route"),
   "nutrition/recipes/[id]": () => import("@/app/api/nutrition/recipes/[id]/route"),
   "nutrition/recipes/[id]/use": () => import("@/app/api/nutrition/recipes/[id]/use/route"),
+  "nutrition/pantry/[id]": () => import("@/app/api/nutrition/pantry/[id]/route"),
   "nutrition/shopping/[id]": () => import("@/app/api/nutrition/shopping/[id]/route"),
   "nutrition/sweat/[id]": () => import("@/app/api/nutrition/sweat/[id]/route"),
   "planning/manual/[code]/duplicate": () => import("@/app/api/planning/manual/[code]/duplicate/route"),
@@ -210,6 +211,7 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     const items = [{ name: "RIO-INGREDIENTE", grams: 100, kcal100: 100, protein100: 5, carbs100: 10, fat100: 2 }];
     R.recipe = snap("recipe", await prisma.recipe.create({ data: { userId: a, name: "RIO-RECETA", servings: 2, items } }));
     R.plan = snap("mealPlanEntry", await prisma.mealPlanEntry.create({ data: { userId: a, date: day, mealType: "DINNER", recipeId: R.recipe } }));
+    R.pantry = snap("pantryItem", await prisma.pantryItem.create({ data: { userId: a, name: "RIO-DESPENSA", key: "rio-despensa", grams: 500 } }));
     R.shopping = snap("shoppingItem", await prisma.shoppingItem.create({ data: { userId: a, name: "RIO-COMPRA" } }));
     R.sweat = snap("sweatTest", await prisma.sweatTest.create({ data: { userId: a, date: day, minutes: 60, preKg: 70, postKg: 69.5 } }));
     // planificación (plan propio con un día fechado en la semana 1)
@@ -287,6 +289,7 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     { route: "nutrition/products/[barcode]", url: () => `/api/nutrition/products/${BARCODE}`, params: () => ({ barcode: BARCODE }) },
     { route: "nutrition/recipes/[id]", url: () => `/api/nutrition/recipes/${R.recipe}`, params: id("recipe") },
     { route: "nutrition/recipes/[id]/use", url: () => `/api/nutrition/recipes/${R.recipe}/use`, params: id("recipe"), bodies: { POST: { as: "favorite" } } },
+    { route: "nutrition/pantry/[id]", url: () => `/api/nutrition/pantry/${R.pantry}`, params: id("pantry"), bodies: { PATCH: { grams: 1 } } },
     { route: "nutrition/shopping/[id]", url: () => `/api/nutrition/shopping/${R.shopping}`, params: id("shopping"), bodies: { PATCH: { done: true } } },
     { route: "nutrition/sweat/[id]", url: () => `/api/nutrition/sweat/${R.sweat}`, params: id("sweat") },
     // por código: el mismo código en otra cuenta no es el plan de A
