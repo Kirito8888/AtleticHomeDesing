@@ -50,15 +50,17 @@ npm run e2e
 npm run e2e:plan
 ```
 
+El resto de suites E2E, por bloque y por versión: `scripts/dev/e2e.sh` (ver [`.claude/rules/e2e.md`](.claude/rules/e2e.md)). Qué verificar en cada cambio y al cerrar versión: [`docs/como-trabajar.md`](docs/como-trabajar.md).
+
 Para `npm run e2e:security`, arranca un servidor nuevo con `ALLOW_REGISTRATION=false`.
 
 ## Convenciones
 
 - **Next.js 16 no es el que conoces:** antes de usar una API, consulta `node_modules/next/dist/docs/` (ver `AGENTS.md`). `proxy.ts` sustituye al middleware.
-- **Migraciones solo aditivas.** Se generan con `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` y van en una carpeta nueva bajo `prisma/migrations/`. Nada de borrar ni renombrar columnas en uso: `update.sh` depende de que la versión anterior funcione con el esquema nuevo.
+- **Migraciones solo aditivas,** una por versión, generadas con `sh scripts/dev/regen-mig.sh`. Las cerradas no se editan nunca. Nada de borrar ni renombrar columnas en uso: `update.sh` depende de que la versión anterior funcione con el esquema nuevo. Convención completa en [`docs/arquitectura.md`](docs/arquitectura.md), apartado «Migraciones».
 - **Rutas API:** siempre `route()` + `requireUser()` + zod. El test `src/test/api-auth.test.ts` lo comprueba.
 - **Lógica pura aparte** (sin BD ni red) y con tests unitarios. Los servicios con BD llevan `import "server-only"`.
-- **Textos de la UI y de los commits, en español.** Commits con el formato «Módulo: qué cambia».
+- **Textos de la UI y de los commits, en español.** Commits con el formato `tipo(área): qué cambia`.
 - **Seguridad:**
   - `.semgrep.yml` bloquea: `$queryRawUnsafe`, `dangerouslySetInnerHTML`, `eval`, `Math.random` para tokens, secretos en los logs y comparar secretos con `===`;
   - credenciales, solo por variables de entorno;
