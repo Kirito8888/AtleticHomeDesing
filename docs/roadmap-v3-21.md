@@ -13,10 +13,10 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - [x] Todo funciona sin red (con el formulario abierto antes de perderla)
 
 ## v3.22 · Recuperación y general
-- [ ] Hábitos asociados con mi recuperación (cálculo local, sin IA, mínimo de días con y sin el hábito; «asociación», nunca «causa»)
-- [ ] Hora recomendada para acostarme según la deuda de sueño y la sesión de mañana
-- [ ] Número de avisos sin leer en el icono
-- [ ] Tareas que se repiten
+- [x] Hábitos asociados con mi recuperación (cálculo local, sin IA, mínimo de días con y sin el hábito; «asociación», nunca «causa»)
+- [x] Hora recomendada para acostarme según la deuda de sueño y la sesión de mañana
+- [x] Número de avisos sin leer en el icono
+- [x] Tareas que se repiten
 
 ## v3.23 · Finanzas
 - [ ] Metas de ahorro con fecha y cuota mensual
@@ -62,3 +62,9 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - El grupo principal suma 1 y los de apoyo 0,5; los ejercicios sin grupo se nombran, no se reparten.
 - La descendente continúa la serie anterior: suma tonelaje y carga (TSS), pero no otra serie. Descendente y cluster no estiman 1RM.
 - «Sin red» = con el registro abierto antes de perder la cobertura. Abrir «+ Sesión» desde cero sin red sigue sin guardarse en el móvil: es la decisión de privacidad vigente de `public/sw.js`.
+
+**v3.22**
+- Asociación: un hábito del día D se compara con sueño, VFC, pulso en reposo y readiness de la mañana D+1, hasta 180 días; mínimo 7 días con y 7 sin (configurable 5–60). Se dice «se asocia» solo si la diferencia llega a media desviación típica.
+- Hora de acostarse: hora de levantarse (la pone la usuaria; sin ella no hay recomendación) − (objetivo de sueño + parte de la deuda, con tope + extra si mañana hay sesión exigente o competición) − minutos en dormirse. Todo ajustable.
+- El número del icono cuenta los avisos sin leer; en iPhone pide la app instalada y notificaciones permitidas.
+- Al completar una tarea repetida nace la siguiente en el primer hueco futuro; desmarcarla retira la siguiente si no se ha tocado.

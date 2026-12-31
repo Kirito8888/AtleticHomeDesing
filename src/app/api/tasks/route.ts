@@ -3,8 +3,8 @@ import { z } from "zod";
 
 import { parseBody, parseQuery, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
-import { dateOnly } from "@/lib/dates";
 import { taskSchema } from "@/lib/planning/schemas";
+import { repeatFields } from "@/lib/planning/task-service";
 import { prisma } from "@/lib/prisma";
 
 const PRIORITY_ORDER = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as const;
@@ -28,7 +28,7 @@ export const POST = route(async (req) => {
   const user = await requireUser();
   const data = await parseBody(req, taskSchema);
   const task = await prisma.task.create({
-    data: { ...data, userId: user.id, dueDate: data.dueDate ? dateOnly(data.dueDate) : null },
+    data: { ...data, userId: user.id, ...repeatFields(data.repeatUnit, data.dueDate) },
   });
   return NextResponse.json(task, { status: 201 });
 });

@@ -1181,6 +1181,12 @@ enum TaskPriority {
   URGENT
 }
 
+enum TaskRepeat {
+  DAY
+  WEEK
+  MONTH
+}
+
 enum TaskStatus {
   TODO
   IN_PROGRESS
@@ -1200,6 +1206,11 @@ model Task {
   tags        String[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+  /// v3.22 · Repetición: al completarla nace la siguiente (`repeatNextId` evita duplicarla).
+  repeatUnit      TaskRepeat?
+  repeatEvery     Int         @default(1)
+  repeatAnchorDay Int?
+  repeatNextId    String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

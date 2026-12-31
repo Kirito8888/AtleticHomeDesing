@@ -13,3 +13,4 @@ Cada suite, qué cubre y desde cuándo. El estado del servidor y de la versión 
 - **`e2e:video` (v3.16, grupo `v3.16`):** genera con `ffmpeg` un `.mov` de 30 s con el nº de fotograma dibujado y lo lee de la imagen; Chromium no trae HEVC, así que el HEVC se prueba en `video-cut.test.ts` y en el iPhone, a mano.
 - **La CI no pasa `e2e.sh all`:** solo las suites escritas en `.github/workflows/ci.yml` (`e2e-extra`, por trozos). `video`, `comparar-video` y `medir-video` están (28/12/2026); una suite nueva se añade a mano al trozo que menos tarde.
 - **`e2e:superseries` (v3.21, grupo `v3.21`):** registra una sesión entera sin red (discos, calentamiento, tipos, superserie y pauta) y comprueba en la BD lo que llega al volver.
+- **`e2e:habitos` (v3.22, grupo `v3.22`):** hora de acostarse (Recuperación y «Hoy»), asociación de hábitos con datos sembrados, número del icono (API simulada en la página), tarea semanal y otra cuenta.

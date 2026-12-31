@@ -326,6 +326,13 @@ Sin funciones nuevas: es una versión de velocidad y mantenimiento.
 - **«Hoy»** ordena lo pendiente por estado: dolor por anotar, cierre pendiente, control de la mañana, semáforo y sesión del día (con su tope de lanzamientos si lo has configurado). Un solo botón destacado.
 - **Condiciones y privacidad actualizadas** (zonas, dolor de sesión, medidas y fotos): al entrar tendrás que aceptarlas de nuevo.
 
+## Novedades de la v3.22 (recuperación y general)
+
+- **Hábitos y recuperación** (Recuperación → «Hábitos y recuperación»): compara la mañana siguiente a los días con y sin cada hábito. Un día sin marcar cuenta como no hecho. Con menos de 7 días en algún grupo (se cambia abajo) solo dice cuántos faltan. Que dos cosas vayan juntas no quiere decir que una produzca la otra.
+- **A qué hora acostarme:** en Recuperación, «Esta noche», pon a qué hora sueles levantarte. Suma parte de la deuda de sueño y algo más si mañana hay una sesión exigente o competición; si algo de mañana empieza temprano, adelanta el despertar. Después sale también en «Hoy».
+- **Número en el icono:** con la app instalada en la pantalla de inicio y las notificaciones permitidas, el icono muestra los avisos sin leer. Al abrir los avisos se quita.
+- **Tareas que se repiten** (Planificación → Tareas): elige la repetición al crearla. Al completarla aparece la siguiente; los atrasos no se acumulan. «Dejar de repetir» la deja como una tarea normal, y borrarla acaba la serie.
+
 ## Novedades de la v3.21 (fuerza)
 
 Todo está en **Entreno → + Sesión → Fuerza**, y funciona sin cobertura si abriste el registro antes de perderla.

@@ -4,12 +4,12 @@
 
 ## Dónde estamos (30/12/2026)
 - **Encargo en curso: v3.21 a v3.28**, una versión por hilo; avance y decisiones en `docs/roadmap-v3-21.md`.
-- **v3.21.0 en PR** (fuerza: superseries, tipos de serie, discos, calentamiento y series semanales). `main` estaba en v3.20.0. **Drive, sin probar contra el Google real.**
+- **v3.21.0 en `main`** (PR 304, fuerza). **v3.22.0 en PR** (hábitos y recuperación, hora de acostarse, número en el icono, tareas que se repiten). **Drive, sin probar contra el Google real.**
 - **Servidor:** v3.18.0 confirmada el 28/12/2026. V1, V2 y V3 comprobados por la usuaria en iPhone. El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone.
-- **Última migración:** `20281201080000_v3_21_features`, cerrada con hash. Ni esta ni las de v3.19 y v3.20 constan desplegadas.
+- **Última migración:** `20290101080000_v3_22_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.21 constan desplegadas.
 
 ## Siguiente bloque
-- **v3.22 (recuperación y general)**, según `docs/roadmap-v3-21.md`. Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
+- **v3.23 (finanzas)**, según `docs/roadmap-v3-21.md`. Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
 - **Vídeo de lanzamientos:** V1, V2 y V3 hechos. **V4 (seguimiento semiautomático), en prototipo:** con un vídeo real (en mano, nocturno, 25 fps) la cámara se compensa y la cola de la jabalina se sigue 3 fotogramas (cifras en `estado-historico.md`). **Antes de integrarlo:** dos vídeos más de la usuaria, uno de lado a 120–240 fps. Fuera, sin autorizar: superponer, compartir, tendencias. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)
@@ -39,6 +39,7 @@
 - Toda ruta nueva que lea sesiones de otra persona entra en `strava/privacy.int.test.ts`.
 
 ## Trampas
+- `e2e:hoy-atleta` falla entre las 23:00 y las 06:00 de Madrid (de noche «Ahora» no propone comida y no hay botón): repetir con `faketime` de día (`docs/como-trabajar.md`).
 - Los tests de límite por IP (`security.mjs` §2, `v20e` §2) esperan a pasar el corte de la ventana fija (:00/:15/:30/:45; hora para `sharedReport`): un rojo ahí cerca del corte era el test, no la app (PR #144).
 - `npm run test` sin `. ./.env.local` omite 48 ficheros de integración (falso verde).
 - Las E2E necesitan VAPID en `.env.local`: sirven las claves solo-CI de `ci.yml`.
