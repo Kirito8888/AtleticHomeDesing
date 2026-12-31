@@ -140,6 +140,9 @@
     },
     "20290501080000_v3_26_features": {
       "sql": "c1830e448d2d1bfc21d5efce1fec510fd0ff54eb9b0333e78d8ccbc890e7d075"
+    },
+    "20290601080000_v3_27_features": {
+      "sql": "4fef83322e9e325f43d31051fbfb3c2a3b5598e1e53fab856944f5a0636c18ef"
     }
   }
 }

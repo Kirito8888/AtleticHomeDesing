@@ -172,6 +172,7 @@ model User {
   bodyMeasures           BodyMeasure[]
   progressPhotos         ProgressPhoto[]
   throwVideos            ThrowVideo[]
+  runUps                 RunUp[]
   supplements            Supplement[]
   appointments           Appointment[]
   recipes                Recipe[]
@@ -876,6 +877,45 @@ model TechnicalSession {
 
   session  TrainingSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   attempts TechnicalAttempt[]
+}
+
+/// v3.27 · talonamiento: la carrera de la usuaria con sus marcas (distancias desde la línea), solo suya
+model RunUp {
+  id        String         @id @default(cuid())
+  userId    String
+  event     TechnicalEvent
+  name      String
+  /// apoyos de la carrera
+  steps     Int?
+  /// [{ label, distanceM }] desde la tabla, la línea o el listón
+  marks     Json
+  note      String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checks RunUpCheck[]
+
+  @@index([userId])
+}
+
+/// v3.27 · una vez que se usó el talonamiento: distancia de salida, viento y dónde cayó la batida
+model RunUpCheck {
+  id        String   @id @default(cuid())
+  runUpId   String
+  date      DateTime @db.Date
+  distanceM Float
+  /// m/s; positivo = a favor
+  windMs    Float?
+  /// cm a la línea; positivo = antes de la línea, negativo = nulo (pisado)
+  offsetCm  Int?
+  place     String?
+  note      String?
+  createdAt DateTime @default(now())
+
+  runUp RunUp @relation(fields: [runUpId], references: [id], onDelete: Cascade)
+
+  @@index([runUpId, date])
 }
 
 /// v3.7 AT3 · tipo de lanzamiento (qué cuenta lo decide la usuaria en `prefs.throwCount`)
@@ -2985,6 +3025,8 @@ model Trip {
   reimbursableCents Int       @default(0)
   reimbursedAt      DateTime?
   createdAt         DateTime  @default(now())
+  /// v3.27 · plan de cambio de huso (`lib/finance/travel-tz.ts`); null = sin plan
+  travel            Json?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

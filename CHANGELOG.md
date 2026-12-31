@@ -2,6 +2,15 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.27.0 — Atletismo (31/12/2026)
+
+**Con migración** (`20290601080000_v3_27_features`, solo añade dos tablas y una columna), una página nueva (`/training/talonamiento`); sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-26-a-v3-27.md`.
+
+- **Talonamiento:** tus carreras con sus marcas en metros y, cada vez que la usas, la salida, el viento y dónde cayó la batida; enseña la salida habitual con viento a favor, en contra o sin apenas viento (no corrige ni estima nada).
+- **Cambio de huso:** en cada viaje, horarios de acostarte y levantarte antes de salir y al llegar, y cuánto te faltará por adaptar el día de la competición. Es una guía, no una pauta médica.
+- **Superponer vídeos:** en «Comparar vídeos», B encima de A con transparencia, posición y tamaño.
+- **Sin puntos World Athletics:** las tablas no permiten reproducirse sin permiso escrito.
+
 ## v3.26.0 — Clubes (31/12/2026)
 
 **Con migración** (`20290501080000_v3_26_features`, solo añade); sin páginas, variables ni dependencias nuevas. **`TERMS_VERSION` = `2027-01-02`:** la política de privacidad explica la asistencia, la lista de espera, el tablón y el coche compartido. Guía: `docs/migracion-v3-25-a-v3-26.md`.

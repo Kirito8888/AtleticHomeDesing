@@ -47,10 +47,10 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - [x] Coche compartido sin guardar direcciones particulares
 
 ## v3.27 · Atletismo
-- [ ] Talonamiento estructurado (carrera, marcas, viento)
-- [ ] Puntos World Athletics, solo si la licencia de las tablas lo permite
-- [ ] Plan de viaje con cambio de huso
-- [ ] Superponer dos vídeos míos
+- [x] Talonamiento estructurado (carrera, marcas, viento)
+- [-] Puntos World Athletics: omitidos. Las tablas son «©World Athletics» y prohíben reproducirlas o transmitirlas sin permiso escrito previo; meterlas (o una fórmula ajustada a ellas) en un repo público no está permitido.
+- [x] Plan de viaje con cambio de huso
+- [x] Superponer dos vídeos míos
 
 ## v3.28 · Vídeo con la entrenadora
 - [ ] Compartir un vídeo concreto y que pueda comentarlo: nunca por defecto, uno a uno, con consentimiento propio, revocable al momento, sin descarga, sin acceso del club ni de la IA y con prueba de aislamiento entre cuentas
@@ -101,3 +101,9 @@ Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).
 - Tablón sin respuestas y sin notificación; los últimos 30.
 - Coche compartido: solo mayores de 18 (atleta sin fecha de nacimiento, no) y staff, para no abrir datos de menores; punto de encuentro de una lista cerrada, sin texto libre.
 - `TERMS_VERSION` sube a `2027-01-02`: asistencia, espera, avisos y coche.
+
+**v3.27**
+- Talonamiento: solo para jabalina, longitud, triple, altura y pértiga; solo de la dueña. Resume la mediana de la salida por viento (a favor desde +1 m/s, en contra desde −1); no corrige ni estima.
+- Cambio de huso: vive en el viaje (Finanzas), con zonas y horas que pone la usuaria. Camino corto entre husos; adelanta o retrasa como mucho 7 días antes; en destino ~1 h/día hacia el este y ~1,5 hacia el oeste (cifras orientativas del CDC). Sin consejos de melatonina ni medicación.
+- Superponer: B se dibuja encima de A en un lienzo, con opacidad, posición y tamaño; no se guarda ni se exporta.
+- `TERMS_VERSION` no cambia: datos de entrenamiento y horarios ya descritos, sin salud, sin terceros y sin IA.

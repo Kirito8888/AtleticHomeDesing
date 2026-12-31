@@ -326,6 +326,12 @@ Sin funciones nuevas: es una versión de velocidad y mantenimiento.
 - **«Hoy»** ordena lo pendiente por estado: dolor por anotar, cierre pendiente, control de la mañana, semáforo y sesión del día (con su tope de lanzamientos si lo has configurado). Un solo botón destacado.
 - **Condiciones y privacidad actualizadas** (zonas, dolor de sesión, medidas y fotos): al entrar tendrás que aceptarlas de nuevo.
 
+## Novedades de la v3.27 (atletismo)
+
+- **Talonamiento:** Entreno → «Talonamiento» (lanzamientos con carrera y saltos). Crea tu carrera con sus marcas en metros desde la línea. Cada vez que la uses, «Apuntar de hoy»: salida, viento (a favor +, en contra −) y distancia a la línea (antes +, pisado −). Verás la salida habitual según el viento. Solo lo ves tú.
+- **Cambio de huso:** Finanzas → Viajes → en tu viaje, «Cambio de huso». Pon la zona de destino, el día de llegada y tus horas habituales. Salen los horarios de antes de salir y de los primeros días allí. Es orientativo.
+- **Superponer dos vídeos:** Entreno → «Comparar vídeos», elige dos y marca la suelta; luego «Superpuestos». Ajusta la opacidad y, si hace falta, mueve B encima de A.
+
 ## Novedades de la v3.26 (clubes)
 
 Todo está en **Clubes →** tu club.

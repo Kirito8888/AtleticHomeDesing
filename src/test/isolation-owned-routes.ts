@@ -25,6 +25,10 @@ export const OWNED_ROUTES = [
   "coach/athletes/[id]/fees/[feeId]/income",
   "coach/links/[id]",
   "finance/budgets/[id]",
+  // v3.27 · talonamientos
+  "training/run-ups/[id]",
+  "training/run-ups/[id]/checks",
+  "training/run-ups/[id]/checks/[checkId]",
   "finance/category-rules/[id]",
   "finance/deadlines/[id]",
   "finance/price-changes/[id]",
