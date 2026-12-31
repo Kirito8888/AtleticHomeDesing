@@ -144,6 +144,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     coachReports,
     coachLinks,
     clubMemberships,
+    clubNotices,
   ] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -181,7 +182,9 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.coachReport.findMany({ where }),
     prisma.coachAthlete.findMany({ where: { OR: [{ coachId: userId }, { athleteId: userId }] } }),
     // v2.0 · Mis membresías de club y mis propias cuotas (nunca las de otras personas del club).
-    prisma.orgMember.findMany({ where, include: { org: { select: { name: true } }, fees: true, eventResponses: { select: { answer: true, updatedAt: true, event: { select: { title: true, startsAt: true } } } } } }),
+    prisma.orgMember.findMany({ where, include: { org: { select: { name: true } }, fees: true, eventResponses: { select: { answer: true, updatedAt: true, event: { select: { title: true, startsAt: true } } } }, attendances: { select: { present: true, updatedAt: true, event: { select: { title: true, startsAt: true } } } }, rides: { select: { seats: true, point: true, leg: true, departTime: true, event: { select: { title: true, startsAt: true } } } }, rideSeats: { select: { createdAt: true, ride: { select: { point: true, leg: true, event: { select: { title: true, startsAt: true } } } } } } } }),
+    // v3.26 · los avisos del tablón que escribí yo
+    prisma.orgNotice.findMany({ where: { createdById: userId }, select: { orgId: true, body: true, createdAt: true } }),
   ]);
   const [securityEvents, injuries, sessionTemplates, mealTemplates, planMesos, cycle, oneRepMaxes, exerciseAliases, sharedReports, calendarFeeds, women, referenceCurves, physioProtocols, physioReceived, externalWorkouts, personalTokens, healthSyncConflicts, appleDeliveries] = await Promise.all([
     prisma.securityEvent.findMany({ where, orderBy: { createdAt: "desc" }, omit: { userId: true } }),
@@ -387,7 +390,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     nutrition: { ownFoods, entries: macros, goals: nutritionGoals, favorites: mealTemplates, hydration, recipes, shopping, pantry, mealPlan: mealPlan.map(({ recipe, ...m }) => ({ ...m, recipeName: recipe?.name ?? null })), mealMenus, sweatTests, recurring, fasts, fastSchedule, weightGoal },
     study: { documents: studyDocuments, chatThreads, flashcardDecks, flashcardReviews, flashcardReviewLogs, flashcardImages, classSlots, sessions: studySessions, habits, planBlocks: studyPlanBlocks, grades, assignments, selfTestAttempts, microSessions },
     coach: { reports: coachReports, links: linksOut, sharedReports, ...(claimedFees.length ? { feesFromClaimedRecord: claimedFees } : {}) },
-    clubs: { memberships: clubMemberships },
+    clubs: { memberships: clubMemberships, noticesWritten: clubNotices },
     training21: { referenceCurves, physioProtocols, physioReceived },
     calendarFeeds,
     appleFitness: { workouts: externalWorkouts, tokens: personalTokens },

@@ -441,6 +441,7 @@ model Organization {
   members OrgMember[]
   fees    OrgFee[]
   events  OrgEvent[]
+  notices OrgNotice[]
 }
 
 model OrgMember {
@@ -459,6 +460,9 @@ model OrgMember {
   user           User               @relation("OrgMemberUser", fields: [userId], references: [id], onDelete: Cascade)
   fees           OrgFee[]
   eventResponses OrgEventResponse[]
+  attendances    OrgAttendance[]
+  rides          OrgRide[]
+  rideSeats      OrgRideSeat[]
 
   @@unique([orgId, userId])
   @@index([userId])
@@ -499,15 +503,22 @@ model OrgEvent {
   location    String?
   /// Importe de la cuota por asistente (céntimos). Solo lo pone la ADMIN del club.
   feeCents    Int?
+  /// v3.26 · plazas para atletas; null = sin límite
+  capacity    Int?
+  /// v3.26 · los eventos creados como «cada semana» comparten este id
+  seriesId    String?
   createdById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  org       Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  responses OrgEventResponse[]
-  fees      OrgFee[]
+  org        Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  responses  OrgEventResponse[]
+  fees       OrgFee[]
+  attendance OrgAttendance[]
+  rides      OrgRide[]
 
   @@index([orgId, startsAt])
+  @@index([seriesId])
 }
 
 model OrgEventResponse {
@@ -515,12 +526,89 @@ model OrgEventResponse {
   eventId   String
   memberId  String
   answer    RsvpAnswer
+  /// v3.26 · desde cuándo dice «Sí»: ordena la lista de espera
+  yesAt     DateTime?
   updatedAt DateTime   @updatedAt
 
   event  OrgEvent  @relation(fields: [eventId], references: [id], onDelete: Cascade)
   member OrgMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
 
   @@unique([eventId, memberId])
+  @@index([memberId])
+}
+
+/// v3.26 · Lista pasada por el staff: asistencia real. Sin fila = no se pasó lista a esa persona.
+model OrgAttendance {
+  id         String   @id @default(cuid())
+  eventId    String
+  memberId   String
+  present    Boolean
+  markedById String?
+  updatedAt  DateTime @updatedAt
+
+  event  OrgEvent  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  member OrgMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, memberId])
+  @@index([memberId])
+}
+
+/// v3.26 · Tablón del club: avisos del staff, sin respuestas.
+model OrgNotice {
+  id          String   @id @default(cuid())
+  orgId       String
+  body        String
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, createdAt])
+}
+
+/// v3.26 · Coche compartido: el punto de encuentro sale de una lista cerrada, nunca una dirección escrita.
+enum RidePoint {
+  CLUB
+  STATION
+  PARKING
+  ASK
+}
+
+enum RideLeg {
+  BOTH
+  GO
+  BACK
+}
+
+model OrgRide {
+  id             String    @id @default(cuid())
+  eventId        String
+  driverMemberId String
+  seats          Int
+  point          RidePoint
+  leg            RideLeg   @default(BOTH)
+  /// «HH:mm» (hora de Madrid), opcional
+  departTime     String?
+  createdAt      DateTime  @default(now())
+
+  event      OrgEvent      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  driver     OrgMember     @relation(fields: [driverMemberId], references: [id], onDelete: Cascade)
+  passengers OrgRideSeat[]
+
+  @@unique([eventId, driverMemberId])
+  @@index([driverMemberId])
+}
+
+model OrgRideSeat {
+  id        String   @id @default(cuid())
+  rideId    String
+  memberId  String
+  createdAt DateTime @default(now())
+
+  ride   OrgRide   @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  member OrgMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([rideId, memberId])
   @@index([memberId])
 }
 

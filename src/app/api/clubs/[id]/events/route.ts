@@ -17,5 +17,5 @@ export const POST = route(async (req, ctx: RouteContext<"/api/clubs/[id]/events"
   const user = await requireUser();
   const { id } = await ctx.params;
   const ev = await createEvent(user, id, await parseBody(req, eventCreateSchema));
-  return NextResponse.json({ id: ev.id }, { status: 201 });
+  return NextResponse.json(ev, { status: 201 });
 });

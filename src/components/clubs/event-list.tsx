@@ -8,9 +8,12 @@ import { Button } from "@/components/ui/button";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/client-api";
+import { MAX_WEEKS, type RideAccess } from "@/lib/clubs/club-rules";
 import { RSVP_ANSWERS, RSVP_LABEL, type Rsvp } from "@/lib/clubs/events";
 import { formatAmount } from "@/lib/clubs/fees";
 import { formatDateTime } from "@/lib/format";
+
+import { type RideRow, Rides, Roll, type RollRow } from "./event-extras";
 
 export interface EventRow {
   id: string;
@@ -24,10 +27,22 @@ export interface EventRow {
   /** Solo staff: a cuántas personas se avisó (sin nombres). */
   reminded?: number | null;
   summary: { yes: number; no: number; maybe: number; none: number; names: Record<Rsvp | "NONE", string[]> } | null;
+  capacity: number | null;
+  seriesId: string | null;
+  mySeat: { state: "confirmed" | "waiting" | "full"; position: number | null } | null;
+  myAttendance: boolean | null;
+  /** Solo staff: nombres en lista de espera y lista para pasar. */
+  waiting: string[] | null;
+  roll: RollRow[] | null;
+  /** null = sin acceso al coche compartido (menor o sin fecha de nacimiento). */
+  rides: RideRow[] | null;
 }
 
+/** Cuántos eventos se ven sin desplegar (los semanales alargan la lista). */
+const VISIBLE = 5;
+
 /** Lista de eventos del club: responder en 1 toque (sí/no/quizá). El staff ve además el resumen con nombres. */
-export function EventList({ orgId, events, canDelete }: { orgId: string; events: EventRow[]; canDelete: boolean }) {
+export function EventList({ orgId, events, canDelete, rideAccess }: { orgId: string; events: EventRow[]; canDelete: boolean; rideAccess: RideAccess }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   // Respuesta mostrada al instante; el servidor manda al refrescar
@@ -47,10 +62,29 @@ export function EventList({ orgId, events, canDelete }: { orgId: string; events:
     }
   }
 
+  async function run(fn: () => Promise<unknown>) {
+    setBusy("extra");
+    try {
+      await fn();
+      router.refresh();
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove(e: EventRow, scope: "one" | "following") {
+    const description =
+      scope === "following"
+        ? "Se borran este evento y los siguientes de la serie, con sus respuestas, listas y cuotas aún pendientes."
+        : "Se borran las respuestas, la lista y las cuotas aún pendientes de este evento.";
+    if (!(await confirmDialog({ title: scope === "following" ? "¿Borrar la serie desde aquí?" : "¿Borrar el evento?", description, confirmLabel: "Borrar", destructive: true }))) return;
+    await run(() => api(`/api/clubs/${orgId}/events/${e.id}${scope === "following" ? "?scope=following" : ""}`, { method: "DELETE" }));
+  }
+
   if (!events.length) return <p className="text-sm text-muted-foreground">Sin eventos próximos.</p>;
-  return (
-    <ul className="grid gap-2">
-      {events.map((e) => {
+  const item = (e: EventRow) => {
         const mine = local[e.id] ?? e.myAnswer;
         return (
           <li key={e.id} id={`ev-${e.id}`} data-testid={`event-${e.id}`} className="grid scroll-mt-20 gap-2 rounded-md border p-3 text-sm">
@@ -70,25 +104,26 @@ export function EventList({ orgId, events, canDelete }: { orgId: string; events:
                 ) : null}
               </div>
               {canDelete ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="max-md:min-h-11"
-                  aria-label={`Borrar el evento ${e.title}`}
-                  onClick={async () => {
-                    if (!(await confirmDialog({ title: "¿Borrar el evento?", description: "Se borran las respuestas y las cuotas aún pendientes de este evento.", confirmLabel: "Borrar", destructive: true }))) return;
-                    try {
-                      await api(`/api/clubs/${orgId}/events/${e.id}`, { method: "DELETE" });
-                      router.refresh();
-                    } catch (err) {
-                      toast.error((err as Error).message);
-                    }
-                  }}
-                >
+                <Button variant="ghost" size="sm" className="max-md:min-h-11" aria-label={`Borrar el evento ${e.title}`} onClick={() => remove(e, "one")}>
                   Borrar
                 </Button>
               ) : null}
             </div>
+            {canDelete && e.seriesId ? (
+              <button type="button" className="flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2" onClick={() => remove(e, "following")}>
+                Borrar este y los siguientes de la serie
+              </button>
+            ) : null}
+            {e.mySeat ? (
+              <p className="text-xs font-medium" data-testid={`seat-${e.id}`}>
+                {e.mySeat.state === "confirmed"
+                  ? "Tienes plaza."
+                  : e.mySeat.state === "waiting"
+                    ? `Estás en lista de espera (puesto ${e.mySeat.position}).`
+                    : "Completo: si dices que sí, entras en lista de espera."}
+              </p>
+            ) : null}
+            {e.past && e.myAttendance !== null ? <p className="text-xs">{e.myAttendance ? "Asististe." : "No asististe."}</p> : null}
             <div role="group" aria-label={`Tu respuesta a ${e.title}`} data-testid={`rsvp-${e.id}`} className="grid grid-cols-3 gap-2">
               {RSVP_ANSWERS.map((a) => (
                 <button
@@ -116,7 +151,10 @@ export function EventList({ orgId, events, canDelete }: { orgId: string; events:
               <details>
                 <summary className="flex min-h-11 cursor-pointer items-center text-xs text-muted-foreground" data-testid={`summary-${e.id}`}>
                   Sí {e.summary.yes} · No {e.summary.no} · Quizá {e.summary.maybe} · Sin respuesta {e.summary.none}
+                  {e.capacity ? ` · Aforo ${e.capacity}` : ""}
+                  {e.waiting?.length ? ` · En espera ${e.waiting.length}` : ""}
                 </summary>
+                {e.waiting?.length ? <p className="text-xs text-muted-foreground">Lista de espera, por orden: {e.waiting.join(", ")}</p> : null}
                 <p className="text-xs text-muted-foreground" data-testid={`reminded-${e.id}`}>
                   Recordatorio enviado a {e.reminded ?? 0}
                 </p>
@@ -130,10 +168,31 @@ export function EventList({ orgId, events, canDelete }: { orgId: string; events:
                 </dl>
               </details>
             ) : null}
+            {e.roll ? <Roll base={`/api/clubs/${orgId}/events/${e.id}`} title={e.title} roll={e.roll} busy={busy !== null} run={run} /> : null}
+            <Rides base={`/api/clubs/${orgId}/events/${e.id}`} title={e.title} rides={e.rides} access={rideAccess} staff={canDelete} past={e.past} busy={busy !== null} run={run} />
           </li>
         );
-      })}
-    </ul>
+  };
+
+  // Los pasados recientes que el staff tiene a la vista no empujan a los próximos fuera de la pantalla
+  const upcoming = events.filter((e) => !e.past);
+  const past = events.filter((e) => e.past);
+  return (
+    <>
+      <ul className="grid gap-2">{upcoming.slice(0, VISIBLE).map(item)}</ul>
+      {upcoming.length > VISIBLE ? (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground">Más adelante ({upcoming.length - VISIBLE})</summary>
+          <ul className="grid gap-2">{upcoming.slice(VISIBLE).map(item)}</ul>
+        </details>
+      ) : null}
+      {past.length ? (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground">Ya pasaron ({past.length})</summary>
+          <ul className="grid gap-2">{past.map(item)}</ul>
+        </details>
+      ) : null}
+    </>
   );
 }
 
@@ -144,6 +203,8 @@ export function EventForm({ orgId, canFee }: { orgId: string; canFee: boolean })
   const [startsAt, setStartsAt] = useState("");
   const [location, setLocation] = useState("");
   const [amount, setAmount] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [weeks, setWeeks] = useState("1");
   return (
     <form
       className="grid gap-2 sm:grid-cols-2"
@@ -151,8 +212,13 @@ export function EventForm({ orgId, canFee }: { orgId: string; canFee: boolean })
         ev.preventDefault();
         setBusy(true);
         try {
-          await api(`/api/clubs/${orgId}/events`, { body: { title, startsAt, location: location || undefined, amount: amount || undefined } });
-          toast.success("Evento creado");
+          const repeatWeeks = Number(weeks) || 1;
+          await api(`/api/clubs/${orgId}/events`, {
+            body: { title, startsAt, location: location || undefined, amount: amount || undefined, capacity: capacity ? Number(capacity) : undefined, repeatWeeks },
+          });
+          toast.success(repeatWeeks > 1 ? `${repeatWeeks} eventos creados` : "Evento creado");
+          setCapacity("");
+          setWeeks("1");
           setTitle("");
           setStartsAt("");
           setLocation("");
@@ -177,6 +243,19 @@ export function EventForm({ orgId, canFee }: { orgId: string; canFee: boolean })
         Lugar (opcional)
         <Input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={120} />
       </label>
+      <details className="sm:col-span-2">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground">Cada semana y aforo (opcional)</summary>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            Semanas seguidas (1 = una sola vez)
+            <Input type="number" min={1} max={MAX_WEEKS} value={weeks} onChange={(e) => setWeeks(e.target.value)} inputMode="numeric" />
+          </label>
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            Aforo de atletas (vacío = sin límite)
+            <Input type="number" min={1} max={500} value={capacity} onChange={(e) => setCapacity(e.target.value)} inputMode="numeric" />
+          </label>
+        </div>
+      </details>
       {canFee ? (
         <label className="grid gap-1 text-xs text-muted-foreground">
           Cuota por asistente en € (opcional; solo apunte, no se cobra)

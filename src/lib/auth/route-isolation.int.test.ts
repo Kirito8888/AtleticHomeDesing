@@ -44,6 +44,9 @@ const TESTED_HERE = [
   "clubs/[id]/members/[memberId]", "clubs/[id]/fees/[feeId]", "training/apple-fitness/pending/[id]",
   "recovery/apple-health/conflicts/[id]",
   "clubs/[id]/events/[eventId]", "clubs/[id]/events/[eventId]/response", "clubs/[id]/events/[eventId]/ics",
+  // v3.26 · lista, coches y tablón
+  "clubs/[id]/events/[eventId]/attendance", "clubs/[id]/events/[eventId]/rides", "clubs/[id]/events/[eventId]/rides/[rideId]",
+  "clubs/[id]/events/[eventId]/rides/[rideId]/seat", "clubs/[id]/notices", "clubs/[id]/notices/[noticeId]",
   "coach/athletes/[id]",
   "nutrition/shares/[id]", "coach/athletes/[id]/nutrition",
 ];
@@ -340,6 +343,38 @@ describe.skipIf(!HAS_DB)("usuaria B contra recursos de A (BD real)", () => {
     expect((await one.DELETE(req(`/api/clubs/${orgX}/events/${evX}`, "DELETE"), ctx({ id: orgX, eventId: evX }))).status).toBe(404);
     expect((await resp.PUT(req(`/api/clubs/${orgX}/events/${evX}/response`, "PUT", { answer: "YES" }), ctx({ id: orgX, eventId: evX }))).status).toBe(200);
     expect(await prisma.orgEvent.findUnique({ where: { id: evX } })).toMatchObject({ title: "RI-EVENTO" });
+  });
+
+  it("clubes (v3.26): lista, coches y tablón de un club no se tocan desde otro (404) y lo de la dueña queda intacto", async () => {
+    const att = await import("@/app/api/clubs/[id]/events/[eventId]/attendance/route");
+    const rides = await import("@/app/api/clubs/[id]/events/[eventId]/rides/route");
+    const ride = await import("@/app/api/clubs/[id]/events/[eventId]/rides/[rideId]/route");
+    const seat = await import("@/app/api/clubs/[id]/events/[eventId]/rides/[rideId]/seat/route");
+    const notices = await import("@/app/api/clubs/[id]/notices/route");
+    const notice = await import("@/app/api/clubs/[id]/notices/[noticeId]/route");
+    const evX = (await prisma.orgEvent.create({ data: { orgId: orgX, title: "RI-LISTA", startsAt: new Date() } })).id;
+    const rideX = (await prisma.orgRide.create({ data: { eventId: evX, driverMemberId: memberX, seats: 2, point: "CLUB" } })).id;
+    const noteX = (await prisma.orgNotice.create({ data: { orgId: orgX, body: "RI-AVISO" } })).id;
+    const offer = { seats: 1, point: "CLUB", leg: "BOTH" };
+    as("staffY", "COACH");
+    for (const org of [orgX, orgY]) {
+      const p = { id: org, eventId: evX, rideId: rideX };
+      expect((await att.PUT(req(`/api/clubs/${org}/events/${evX}/attendance`, "PUT", { marks: [{ memberId: memberX, present: true }] }), ctx(p))).status).toBe(404);
+      expect((await rides.PUT(req(`/api/clubs/${org}/events/${evX}/rides`, "PUT", offer), ctx(p))).status).toBe(404);
+      expect((await ride.DELETE(req(`/api/clubs/${org}/events/${evX}/rides/${rideX}`, "DELETE"), ctx(p))).status).toBe(404);
+      expect((await seat.PUT(req(`/api/clubs/${org}/events/${evX}/rides/${rideX}/seat`, "PUT"), ctx(p))).status).toBe(404);
+      await seat.DELETE(req(`/api/clubs/${org}/events/${evX}/rides/${rideX}/seat`, "DELETE"), ctx(p));
+      expect((await notice.DELETE(req(`/api/clubs/${org}/notices/${noteX}`, "DELETE"), ctx({ id: org, noticeId: noteX }))).status).toBe(404);
+    }
+    expect((await notices.GET(req(`/api/clubs/${orgX}/notices`, "GET"), ctx({ id: orgX }))).status).toBe(404);
+    expect((await notices.POST(req(`/api/clubs/${orgX}/notices`, "POST", { body: "intruso" }), ctx({ id: orgX }))).status).toBe(404);
+    expect(await prisma.orgAttendance.count({ where: { eventId: evX } })).toBe(0);
+    expect(await prisma.orgRide.count({ where: { eventId: evX } })).toBe(1);
+    expect(await prisma.orgNotice.count({ where: { orgId: orgX } })).toBe(1);
+    // control positivo: la atleta del club lee el tablón y retira su propio coche
+    as("a");
+    expect((await notices.GET(req(`/api/clubs/${orgX}/notices`, "GET"), ctx({ id: orgX }))).status).toBe(200);
+    expect((await ride.DELETE(req(`/api/clubs/${orgX}/events/${evX}/rides/${rideX}`, "DELETE"), ctx({ id: orgX, eventId: evX, rideId: rideX }))).status).toBe(200);
   });
 
   it("fichas (v3.3 E3): editar o archivar la ficha de otra entrenadora, o una cuenta normal, da 404 y no cambia nada", async () => {
