@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, CalendarRange, ClipboardList, Dumbbell, GitCompare, LineChart, NotebookPen, Package, Route, ShieldPlus, Target, Timer, Zap } from "lucide-react";
+import { BookOpen, CalendarRange, ClipboardList, Dumbbell, Footprints, GitCompare, LineChart, NotebookPen, Package, Route, ShieldPlus, Target, Timer, Zap } from "lucide-react";
 
 import type { HubIcon, HubSection } from "@/lib/training/hub-links";
 
@@ -16,6 +16,7 @@ const ICON: Record<HubIcon, typeof Timer> = {
   diary: NotebookPen,
   prehab: ShieldPlus,
   equipment: Package,
+  runup: Footprints,
 };
 
 function Grid({ section }: { section: HubSection }) {

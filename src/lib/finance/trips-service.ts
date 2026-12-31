@@ -1,9 +1,11 @@
 import "server-only";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
 import { dateOnly, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+
+import type { TravelConfig } from "./travel-tz";
 
 import { assertOwnEvent } from "./service";
 import { deadlineState, tripStatus } from "./trips";
@@ -24,7 +26,7 @@ export async function listTrips(userId: string) {
     }),
   ]);
   const eventIds = trips.flatMap((t) => (t.eventId ? [t.eventId] : []));
-  const events = eventIds.length ? await prisma.calendarEvent.findMany({ where: { userId, id: { in: eventIds } }, select: { id: true, title: true } }) : [];
+  const events = eventIds.length ? await prisma.calendarEvent.findMany({ where: { userId, id: { in: eventIds } }, select: { id: true, title: true, startAt: true } }) : [];
   const byTrip = new Map<string, typeof txs>();
   for (const x of txs) {
     const list = byTrip.get(x.tripId!);
@@ -38,6 +40,8 @@ export async function listTrips(userId: string) {
       name: t.name,
       eventId: t.eventId,
       eventTitle: events.find((e) => e.id === t.eventId)?.title ?? null,
+      eventOn: events.filter((e) => e.id === t.eventId).map((e) => toIsoDay(e.startAt))[0] ?? null,
+      travel: (t.travel as unknown as TravelConfig | null) ?? null,
       startsOn: toIsoDay(t.startsOn),
       endsOn: t.endsOn ? toIsoDay(t.endsOn) : null,
       reimbursableCents: t.reimbursableCents,
@@ -63,11 +67,12 @@ async function ownTrip(userId: string, id: string) {
 }
 
 /** Cambios: reembolsado sí/no, enlazar o soltar un gasto (queda como deportivo y con la competición del viaje). */
-export async function updateTrip(userId: string, id: string, p: { reimbursed?: boolean; reimbursableCents?: number; link?: string; unlink?: string }) {
+export async function updateTrip(userId: string, id: string, p: { reimbursed?: boolean; reimbursableCents?: number; link?: string; unlink?: string; travel?: TravelConfig | null }) {
   const t = await ownTrip(userId, id);
   const data: Prisma.TripUpdateInput = {};
   if (p.reimbursed !== undefined) data.reimbursedAt = p.reimbursed ? new Date() : null;
   if (p.reimbursableCents !== undefined) data.reimbursableCents = p.reimbursableCents;
+  if (p.travel !== undefined) data.travel = p.travel === null ? Prisma.DbNull : (p.travel as unknown as Prisma.InputJsonValue);
   if (Object.keys(data).length) await prisma.trip.update({ where: { id }, data });
   if (p.link) {
     const { count } = await prisma.financialTransaction.updateMany({ where: { id: p.link, userId, kind: "EXPENSE" }, data: { tripId: id, sport: true, ...(t.eventId ? { eventId: t.eventId } : {}) } });

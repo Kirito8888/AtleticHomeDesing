@@ -203,6 +203,42 @@ await axe(p, "comparando");
 if (process.env.SHOTS_DIR) await p.screenshot({ path: path.join(process.env.SHOTS_DIR, "comparar-video.png"), fullPage: true }).catch(() => undefined);
 need((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, "la página se desborda a 390 px");
 
+// 5b) v3.27 · Superpuestos: B encima de A en un lienzo, alineados; con opacidad 0 solo A y con 100 solo B
+await p.getByRole("radio", { name: "Superpuestos" }).click();
+/** Nº de fotograma que se ve en el lienzo superpuesto (con A o B en solitario según la opacidad). */
+const canvasFrame = () =>
+  p.getByTestId("overlay").locator("canvas").evaluate((c: HTMLCanvasElement) => {
+    const g = c.getContext("2d")!;
+    let n = 0;
+    for (let i = 0; i < 11; i++) if (g.getImageData(i * 16 + 8, 20, 1, 1).data[1] > 128) n += 2 ** i;
+    return n;
+  });
+const expectCanvas = async (frame: number, what: string) => {
+  let got = -1;
+  for (let i = 0; i < 40 && got !== frame; i++) {
+    await p.waitForTimeout(100);
+    got = await canvasFrame();
+  }
+  need(got === frame, `${what}: el lienzo enseña ${got}, debería ser ${frame}`);
+};
+const opacity = p.getByRole("slider", { name: "Opacidad de B" });
+await opacity.fill("0");
+await expectCanvas(90, "opacidad 0 = solo A");
+await opacity.fill("100");
+await expectCanvas(240, "opacidad 100 = solo B");
+await button(p, "Avanzar 1 paso").click();
+await expectCanvas(241, "superpuestos paso a paso");
+await button(p, "Ir a la suelta").click();
+await p.getByText("Colocar B encima de A").click();
+await p.getByRole("slider", { name: "B hacia la derecha" }).fill("100");
+await expectCanvas(90, "B apartado: debajo se ve A");
+await button(p, "Restablecer").click();
+await axe(p, "superpuestos");
+need((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, "superpuestos se desborda a 390 px");
+await p.getByRole("radio", { name: "Por separado" }).click();
+await expectPair(p, 90, 240, "al volver a separados siguen alineados");
+log("superpuestos: B encima de A, alineados, con opacidad y posición");
+
 // 6) Uno a pantalla completa y alternar
 await button(p, "Ampliar el vídeo A a pantalla completa").click();
 need((await p.getByTestId("pane-A").isVisible()) && !(await p.getByTestId("pane-B").isVisible()), "ampliado solo debería verse A");

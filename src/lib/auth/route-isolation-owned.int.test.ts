@@ -50,6 +50,9 @@ const LOAD: Record<(typeof OWNED_ROUTES)[number], () => Promise<unknown>> = {
   "finance/deadlines/[id]": () => import("@/app/api/finance/deadlines/[id]/route"),
   "finance/price-changes/[id]": () => import("@/app/api/finance/price-changes/[id]/route"),
   "finance/subscriptions/[id]": () => import("@/app/api/finance/subscriptions/[id]/route"),
+  "training/run-ups/[id]": () => import("@/app/api/training/run-ups/[id]/route"),
+  "training/run-ups/[id]/checks": () => import("@/app/api/training/run-ups/[id]/checks/route"),
+  "training/run-ups/[id]/checks/[checkId]": () => import("@/app/api/training/run-ups/[id]/checks/[checkId]/route"),
   "finance/savings/[id]": () => import("@/app/api/finance/savings/[id]/route"),
   "finance/savings/[id]/entries": () => import("@/app/api/finance/savings/[id]/entries/route"),
   "finance/savings/[id]/entries/[entryId]": () => import("@/app/api/finance/savings/[id]/entries/[entryId]/route"),
@@ -189,6 +192,8 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     const deck = await prisma.flashcardDeck.create({ data: { userId: a, name: "RIO-MAZO", cards: { create: { front: "RIO-P", back: "RIO-R", frontImageId: R.cardImage } }, notes: { create: { kind: "CLOZE", text: "{{c1::RIO}} x" } } }, include: { notes: true } });
     R.deck = snap("flashcardDeck", deck);
     R.cardNote = snap("flashcardNote", deck.notes[0]);
+    R.runUp = snap("runUp", await prisma.runUp.create({ data: { userId: a, event: "JAVELIN", name: "RIO-TALON", marks: [{ label: "RIO-SALIDA", distanceM: 30 }] } }));
+    R.runUpCheck = snap("runUpCheck", await prisma.runUpCheck.create({ data: { runUpId: R.runUp, date: day, distanceM: 30, place: "RIO-PISTA" } }));
     R.savings = snap("savingsGoal", await prisma.savingsGoal.create({ data: { userId: a, name: "RIO-META", targetCents: 100_000, dueOn: new Date(Date.UTC(2099, 0, 1)) } }));
     R.savingsEntry = snap("savingsEntry", await prisma.savingsEntry.create({ data: { goalId: R.savings, date: day, amountCents: 500 } }));
     R.split = snap("splitGroup", await prisma.splitGroup.create({ data: { userId: a, name: "RIO-GRUPO" } }));
@@ -272,6 +277,9 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     { route: "study/card-images/[id]", url: () => `/api/study/card-images/${R.cardImage}`, params: id("cardImage") },
     { route: "study/card-notes/[id]", url: () => `/api/study/card-notes/${R.cardNote}`, params: id("cardNote"), bodies: { PATCH: { text: "{{c1::HACKEADA}} x" } } },
     { route: "study/decks/[id]/anki", url: () => `/api/study/decks/${R.deck}/anki`, params: id("deck") },
+    { route: "training/run-ups/[id]", url: () => `/api/training/run-ups/${R.runUp}`, params: id("runUp"), bodies: { PATCH: { event: "JAVELIN", name: "Otro", marks: [{ label: "Salida", distanceM: 20 }] } } },
+    { route: "training/run-ups/[id]/checks", url: () => `/api/training/run-ups/${R.runUp}/checks`, params: id("runUp"), bodies: { POST: { date: "2026-10-05", distanceM: 30 } } },
+    { route: "training/run-ups/[id]/checks/[checkId]", url: () => `/api/training/run-ups/${R.runUp}/checks/${R.runUpCheck}`, params: () => ({ id: R.runUp, checkId: R.runUpCheck }) },
     { route: "finance/savings/[id]", url: () => `/api/finance/savings/${R.savings}`, params: id("savings"), bodies: { PATCH: { name: "Otra" } } },
     { route: "finance/savings/[id]/entries", url: () => `/api/finance/savings/${R.savings}/entries`, params: id("savings"), bodies: { POST: { amountCents: 100, date: "2026-10-05" } } },
     { route: "finance/savings/[id]/entries/[entryId]", url: () => `/api/finance/savings/${R.savings}/entries/${R.savingsEntry}`, params: () => ({ id: R.savings, entryId: R.savingsEntry }) },

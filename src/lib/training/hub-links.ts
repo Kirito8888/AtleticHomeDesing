@@ -1,7 +1,7 @@
 import type { Family } from "./disciplines";
 
 /** v2.3 B2 · Accesos del módulo de entrenamiento (solo enlaces; nada lee datos). */
-export type HubIcon = "tests" | "jump" | "performance" | "rm" | "compare" | "javelin" | "routine" | "library" | "seasons" | "diary" | "prehab" | "equipment";
+export type HubIcon = "tests" | "jump" | "performance" | "rm" | "compare" | "javelin" | "routine" | "library" | "seasons" | "diary" | "prehab" | "equipment" | "runup";
 export type HubLink = { href: string; label: string; icon: HubIcon };
 export type HubSection = { id: "measure" | "plan"; label: string; links: HubLink[] };
 
@@ -16,6 +16,7 @@ export function trainingHubSections(family: Family): HubSection[] {
         { href: "/training/performance", label: "Rendimiento", icon: "performance" },
         { href: "/training/rm", label: "Mis RM", icon: "rm" },
         { href: "/training/compare", label: "Comparar sesiones", icon: "compare" },
+        ...(family === "throws" || family === "jumps" || family === "combined" ? [{ href: "/training/talonamiento", label: "Talonamiento", icon: "runup" as const }] : []),
         ...(family === "throws" ? [{ href: "/training/javelin", label: "Análisis de jabalina", icon: "javelin" as const }] : []),
       ],
     },

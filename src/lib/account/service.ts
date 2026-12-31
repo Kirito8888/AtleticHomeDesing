@@ -227,7 +227,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.studyMicroSession.findMany({ where, orderBy: { completedAt: "asc" }, omit: { userId: true } }),
   ]);
   // v1.6: jabalina, prehab, antropometría, salud (suplementos, citas, enlaces, «entreno sola»), cocina, estudio, viajes y plazos
-  const [minimums, weekTemplates, prehabRoutines, bodyMeasures, supplements, appointments, healthReports, safetyContacts, safetyTrips, recipes, shopping, pantry, studyPlanBlocks, grades, trips, deadlines] = await Promise.all([
+  const [minimums, weekTemplates, prehabRoutines, bodyMeasures, supplements, appointments, healthReports, safetyContacts, safetyTrips, recipes, shopping, pantry, studyPlanBlocks, grades, trips, deadlines, runUps] = await Promise.all([
     prisma.minimum.findMany({ where }),
     prisma.weekTemplate.findMany({ where }),
     prisma.prehabRoutine.findMany({ where, include: { logs: { select: { date: true }, orderBy: { date: "asc" } } } }),
@@ -248,6 +248,8 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.grade.findMany({ where }),
     prisma.trip.findMany({ where }),
     prisma.deadline.findMany({ where, orderBy: { dueOn: "asc" } }),
+    // v3.27 · talonamientos propios con sus apuntes
+    prisma.runUp.findMany({ where, orderBy: { createdAt: "asc" }, omit: { userId: true }, include: { checks: { orderBy: { date: "asc" }, omit: { runUpId: true } } } }),
   ]);
   // v1.7: llaves de acceso (solo nombre y fechas), consentimientos, derechos, rutinas, bienestar (descifrado),
   // fotos y justificantes (solo metadatos: los ficheros cifrados no van en el JSON), plan de comidas,
@@ -349,6 +351,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       prehabRoutines,
       routines,
       alertRules,
+      runUps,
       // v3.16 V1 · solo los datos de cada clip; el vídeo se descarga aparte
       throwVideos: await exportThrowVideos(userId),
     },

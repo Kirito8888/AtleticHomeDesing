@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Chips } from "@/components/form/chips";
 import type { CompareOption } from "@/components/training/throw-video-compare";
 import { FrameControls } from "@/components/training/frame-controls";
+import { OverlayCanvas } from "@/components/training/throw-video-overlay";
 import { useVideoSlot, type VideoSlot } from "@/components/training/throw-video-slot";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,7 @@ export function ComparePlayer({ a, b, onMark }: { a: CompareOption; b: CompareOp
   const [stepMode, setStepMode] = useState(false);
   const [full, setFull] = useState<number | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
+  const [view, setView] = useState<"side" | "overlay">("side");
 
   const needsMark = (i: number) => options[i].releaseS === null || options[i].captureFps === null || editing === i;
   const loading = slots.some((s) => !s.error && !s.ready);
@@ -165,6 +167,8 @@ export function ComparePlayer({ a, b, onMark }: { a: CompareOption; b: CompareOp
   // Marcando van apilados: en media pantalla los botones de fotograma no caben
   const sideBySide = !pending && sizes.every((s) => !s || s.h > s.w) && sizes.some(Boolean);
 
+  const overlay = view === "overlay" && full === null && usable && tracks.length === 2;
+
   return (
     <div className={cn("grid gap-3", full !== null && "fixed inset-0 z-50 content-start overflow-y-auto bg-background p-3")} data-testid="compare">
       {full !== null ? (
@@ -175,6 +179,18 @@ export function ComparePlayer({ a, b, onMark }: { a: CompareOption; b: CompareOp
           </Button>
         </div>
       ) : null}
+      {usable && tracks.length === 2 && full === null ? (
+        <Chips
+          label="Cómo verlos"
+          options={[
+            { value: "side", label: "Por separado" },
+            { value: "overlay", label: "Superpuestos" },
+          ]}
+          value={view}
+          onChange={(v) => v && setView(v as "side" | "overlay")}
+        />
+      ) : null}
+      {overlay ? <OverlayCanvas a={slots[0].video} b={slots[1].video} /> : null}
       <div className={cn("grid gap-2", full === null && (sideBySide ? "grid-cols-2" : "sm:grid-cols-2"))} data-testid="compare-videos" data-layout={sideBySide ? "side" : "stacked"}>
         {slots.map((s, i) => (
           <Pane
@@ -184,6 +200,7 @@ export function ComparePlayer({ a, b, onMark }: { a: CompareOption; b: CompareOp
             option={options[i]}
             hidden={full !== null && full !== i}
             full={full !== null}
+            overlay={overlay}
             outside={built[i] && usable ? position(built[i], clock) : "in"}
             marking={needsMark(i) && !s.error}
             onSaved={(m) => {
@@ -259,7 +276,7 @@ export function ComparePlayer({ a, b, onMark }: { a: CompareOption; b: CompareOp
   );
 }
 
-function Pane({ slot, letter, option, hidden, full, outside, marking, onSaved, onCancel, onEdit, onFull }: { slot: VideoSlot; letter: string; option: CompareOption; hidden: boolean; full: boolean; outside: "before" | "in" | "after"; marking: boolean; onSaved: (m: Mark) => void; onCancel?: () => void; onEdit: () => void; onFull: () => void }) {
+function Pane({ slot, letter, option, hidden, full, overlay, outside, marking, onSaved, onCancel, onEdit, onFull }: { slot: VideoSlot; letter: string; option: CompareOption; hidden: boolean; full: boolean; overlay: boolean; outside: "before" | "in" | "after"; marking: boolean; onSaved: (m: Mark) => void; onCancel?: () => void; onEdit: () => void; onFull: () => void }) {
   const { video, onSeeked, src, clip, error, ready, frame } = slot;
   return (
     // Oculto sin `display:none`: el vídeo sigue pintando y colocándose
@@ -282,7 +299,8 @@ function Pane({ slot, letter, option, hidden, full, outside, marking, onSaved, o
           onLoadedData={(e) => slot.onLoaded(e.currentTarget)}
           onSeeked={onSeeked}
           onError={slot.onError}
-          className={cn("w-full rounded-md bg-black object-contain", full ? "max-h-[55vh]" : "max-h-[50vh]")}
+          // Superpuestos: el vídeo sigue en la página (lo pinta el lienzo), sin ocupar sitio
+          className={overlay ? "pointer-events-none absolute -z-10 h-px w-px opacity-0" : cn("w-full rounded-md bg-black object-contain", full ? "max-h-[55vh]" : "max-h-[50vh]")}
           aria-label={`Vídeo ${letter}`}
         />
       ) : null}
@@ -297,7 +315,7 @@ function Pane({ slot, letter, option, hidden, full, outside, marking, onSaved, o
           <Button type="button" size="sm" variant="ghost" className="min-h-11 px-2" aria-label={`Cambiar suelta del vídeo ${letter}`} onClick={onEdit}>
             Suelta
           </Button>
-          {!full ? (
+          {!full && !overlay ? (
             <Button type="button" size="sm" variant="ghost" className="min-h-11 px-2" aria-label={`Ampliar el vídeo ${letter} a pantalla completa`} onClick={onFull}>
               Ampliar
             </Button>

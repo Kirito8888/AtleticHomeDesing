@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { TripTravel } from "@/components/finance/trip-travel";
 import { Field } from "@/components/form/chips";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/client-api";
 import { formatEur } from "@/lib/format";
+import type { TravelConfig } from "@/lib/finance/travel-tz";
 import { DEADLINE_KIND, TRIP_PARTS, type TripPart } from "@/lib/finance/trips";
 import { cn } from "@/lib/utils";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -105,6 +107,8 @@ type Trip = {
   id: string;
   name: string;
   eventTitle: string | null;
+  eventOn: string | null;
+  travel: TravelConfig | null;
   startsOn: string;
   endsOn: string | null;
   reimbursableCents: number;
@@ -137,7 +141,7 @@ export function TripCard({ trip: t, unlinked }: { trip: Trip; unlinked: Array<{ 
         </div>
         <button
           type="button"
-          className="shrink-0 text-xs text-destructive underline-offset-2 hover:underline"
+          className="min-h-11 shrink-0 px-2 text-xs text-destructive underline-offset-2 hover:underline"
           onClick={async () => (await confirmDialog({ title: `¿Borrar el viaje «${t.name}»?`, description: "Los gastos se quedan.", confirmLabel: "Borrar", destructive: true })) && call(() => api(`/api/finance/trips/${t.id}`, { method: "DELETE" }), "Viaje borrado")}
         >
           Borrar
@@ -196,6 +200,7 @@ export function TripCard({ trip: t, unlinked }: { trip: Trip; unlinked: Array<{ 
           {t.reimbursedAt ? `Reembolso de ${formatEur(t.reimbursableCents)} cobrado` : `La federación te debe ${formatEur(t.pendingCents)}`}
         </label>
       ) : null}
+      <TripTravel tripId={t.id} departOn={t.startsOn} eventOn={t.eventOn} saved={t.travel} />
     </div>
   );
 }
