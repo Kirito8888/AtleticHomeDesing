@@ -69,7 +69,7 @@ export function MaskEditor({ src, ratio, masks, onChange }: { src: string; ratio
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local o imagen privada */}
-        <img src={src} alt="Imagen para tapar zonas" draggable={false} className="pointer-events-none absolute inset-0 size-full" />
+        <img src={src} alt="Imagen para tapar zonas" className="pointer-events-none absolute inset-0 size-full" />
         {masks.map((m, i) => (
           <span key={i} aria-hidden className={cn("pointer-events-none absolute grid place-items-center overflow-hidden rounded-sm border-2 text-xs font-semibold", i === sel ? "border-primary bg-primary text-primary-foreground" : "border-foreground bg-muted text-foreground")} style={rect(m)}>
             {m.ord}
