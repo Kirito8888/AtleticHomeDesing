@@ -4,7 +4,7 @@ import { reviewFlashcard } from "@/lib/ai/flashcards";
 import { parseBody, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth/session";
 
-/** grade 0–5 (SM-2): 0–2 fallo, 3 difícil, 4 bien, 5 fácil. */
+/** grade 0–5: 0–2 fallo, 3 difícil, 4 bien, 5 fácil. */
 export const POST = route(async (req, ctx: RouteContext<"/api/ai/flashcards/[id]/review">) => {
   const user = await requireUser();
   const { id } = await ctx.params;

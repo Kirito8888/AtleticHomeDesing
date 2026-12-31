@@ -1,5 +1,5 @@
 // =============================================================================
-// Repetición espaciada SM-2 (SuperMemo 2, Wozniak 1990).
+// SIN USO desde v3.24 (ahora FSRS: `lib/study/cards/fsrs.ts`). Repetición espaciada SM-2 (SuperMemo 2, Wozniak 1990).
 // grade: 0–5 (0–2 = fallo, 3 = difícil, 4 = bien, 5 = fácil)
 // =============================================================================
 

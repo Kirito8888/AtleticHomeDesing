@@ -1,4 +1,4 @@
-// v1.7 · Estudio: tarjetas de repaso a mano (sin IA, SM-2), trabajos y entregas, y estadísticas de
+// v1.7 · Estudio: tarjetas de repaso a mano (sin IA), trabajos y entregas, y estadísticas de
 // concentración por franja horaria. Puro (sin BD).
 import { z } from "zod";
 

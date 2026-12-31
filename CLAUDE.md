@@ -18,7 +18,7 @@ y las claves VAPID solo-CI de `ci.yml` en `.env.local` (sin ellas fallan `e2e`/`
 | Tipos / lint | `npm run -s typecheck` · `npm run -s lint` |
 | Tests (unitarios + integración con BD) | `npx vitest run [ruta]` |
 | E2E de un bloque | `npm run -s build && sh scripts/dev/e2e.sh e2e:v110` (suites en package.json) |
-| E2E de una versión (grupos `v3.7`, `v3.8`, `v3.9`, `v3.10`, `v3.16`, `v3.17`, `v3.18`, `v3.21`, `v3.22`, `v3.23`; se mezclan con suites) | `npm run -s build && sh scripts/dev/e2e.sh v3.8` |
+| E2E de una versión (grupos `v3.7`, `v3.8`, `v3.9`, `v3.10`, `v3.16`, `v3.17`, `v3.18`, `v3.21`, `v3.22`, `v3.23`, `v3.24`; se mezclan con suites) | `npm run -s build && sh scripts/dev/e2e.sh v3.8` |
 | Todas las E2E (solo al cerrar versión) | `sh scripts/dev/e2e.sh all` |
 | Foto de la BD antes de cambiar el esquema | `sh scripts/dev/snapshot.sh` (o `--before <migración> […]` en bloques posteriores al A) |
 | Migración de la versión (una por versión) | `sh scripts/dev/regen-mig.sh <AAAAMMDDhhmmss_v2_0_features>` |
@@ -68,6 +68,7 @@ Se cargan solas al leer un fichero de esas rutas. **Al diseñar algo nuevo todav
 | Entreno y registros sin red | `.claude/rules/sin-red.md` |
 | Energía, macros, báscula, disponibilidad y peso | `.claude/rules/nutricion-energia.md` |
 | Diario, alimentos, informes, gráficos, biometría, ayuno y asesor | `.claude/rules/nutricion-alimentos.md` |
+| Estudio: tarjetas, FSRS, imágenes y Anki | `.claude/rules/estudio.md` |
 | Finanzas: metas, previsión, suscripciones detectadas y gastos compartidos | `.claude/rules/finanzas.md` |
 | Nutricionista, compartir, menús, alérgenos y notas privadas | `.claude/rules/nutricion-profesional.md` |
 | Suite de entrenadora: atletas sin cuenta | `.claude/rules/fichas.md` |

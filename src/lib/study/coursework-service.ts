@@ -9,7 +9,7 @@ import { dedupeCards } from "@/lib/study/flashcard-extract";
 
 import { assignmentAlert, type AssignmentStatus, type assignmentSchema, focusBySlot, subjectAverages } from "./coursework";
 
-/** 22 · Tarjetas a mano en un mazo (se crea si no existe). Se repasan con el mismo SM-2. */
+/** 22 · Tarjetas a mano en un mazo (se crea si no existe). Se repasan con el mismo cálculo (FSRS). */
 export async function addManualCards(userId: string, deck: string, subject: string | null, cards: Array<{ front: string; back: string }>) {
   if (!cards.length) throw new ApiError(400, "No hay tarjetas válidas");
   const d = await prisma.flashcardDeck.upsert({ where: { userId_name: { userId, name: deck } }, create: { userId, name: deck, subject }, update: {}, select: { id: true } });

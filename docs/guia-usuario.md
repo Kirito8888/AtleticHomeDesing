@@ -197,7 +197,7 @@ Requiere configurar tu IA en **Ajustes → IA** y activarla en **Ajustes → Pri
 
 - **Apuntes:** sube PDF, PPTX, DOCX (Word), TXT o Markdown. Se procesan en segundo plano y, si fallan, puedes reintentar.
 - **Chat:** preguntas sobre tus apuntes, con las fuentes citadas.
-- **Flashcards:** se generan desde un documento y se repasan con repetición espaciada.
+- **Flashcards:** se generan desde un documento, a mano, con huecos, desde una imagen o desde Anki, y se repasan con repetición espaciada.
 - **Coach semanal:** un informe de tu semana de entrenamiento. Tus lesiones no se envían a la IA.
 - **Pregunta a tus datos:** «¿cuánto he lanzado este mes?». Se envía un resumen numérico de tus entrenos (nunca salud, ciclo ni notas).
 - **Horario y exámenes:** clases semanales (con fecha de fin del cuatrimestre) y exámenes. Si un entreno planificado cae el día de un examen o la víspera, te avisa.
@@ -325,6 +325,17 @@ Sin funciones nuevas: es una versión de velocidad y mantenimiento.
 - **Ajuste de kcal por medidas** (Nutrición → «Gasto»): con una regla `measure-adjust` activa, la app propone un cambio de kcal como borrador; solo cambia si pulsas «Aceptar», con topes de seguridad fijos (menores y sin fecha de nacimiento: solo mantener).
 - **«Hoy»** ordena lo pendiente por estado: dolor por anotar, cierre pendiente, control de la mañana, semáforo y sesión del día (con su tope de lanzamientos si lo has configurado). Un solo botón destacado.
 - **Condiciones y privacidad actualizadas** (zonas, dolor de sesión, medidas y fotos): al entrar tendrás que aceptarlas de nuevo.
+
+## Novedades de la v3.24 (tarjetas de estudio)
+
+Todo está en **Estudio → Flashcards**.
+
+- **Repasos mejor calculados:** cada tarjeta vuelve justo antes de que la olvides. Las fechas que ya tenías se respetan; el cálculo nuevo entra la próxima vez que repases cada una. Debajo de cada botón ves cuándo volvería. En «Cómo se calculan los repasos» eliges cuánto quieres recordar: más alto significa más repasos.
+- **Frase con huecos:** escribe la frase entera, selecciona una palabra y pulsa «Tapar lo seleccionado». Cada hueco es una tarjeta, y ves cómo te preguntará antes de crearla.
+- **Imagen con partes tapadas:** elige un esquema o una foto y arrastra el dedo sobre lo que quieras tapar. También puedes usar «Añadir zona en el centro» y las flechas. Si escribes qué es cada zona, saldrá en la respuesta.
+- **Ver tarjetas:** busca, corrige o borra las de un mazo. Al cambiar una frase o una imagen, los huecos que siguen conservan su progreso.
+- **Importar de Anki:** en Anki, Archivo → Exportar → `.apkg`. Atlenza te enseña primero cuántas tarjetas entran y cuántas ya tienes; no guarda nada hasta que pulsas «Importar». Llegan el texto y una imagen por cara, no el sonido ni las fórmulas dibujadas. Tope: 50 MB, 5.000 tarjetas y 500 imágenes por fichero.
+- **Exportar a Anki:** dentro de «Ver tarjetas». Quita «Incluir mis fechas de repaso» si se lo vas a dar a otra persona.
 
 ## Novedades de la v3.23 (finanzas)
 
