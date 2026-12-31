@@ -143,6 +143,7 @@ flowchart LR
   - **27/12/2026 (v3.15.1):** menores de Dependabot #280 (Next 16.5.3, `fflate` 0.8.4…) y `@simplewebauthn/{server,browser}` 14.2.0 (#265); 0 avisos. Imagen: parches del día en las tres propias y Trivy sobre todas.
   - **27/12/2026 (v3.16.0):** alta de `mediabunny` 1.66.8 (MPL-2.0, versión fija, aprobada por la usuaria) para cortar vídeo en el navegador sin recodificar. Descartadas: `ffmpeg.wasm` (GPL, 125 MB) y `mp4box` (habría que montar el corte a mano). Si se modifica su código, hay que publicar esos cambios.
   - **31/12/2026 (v3.21.0):** dos avisos nuevos en `ws` 8.23.1 (altas de producción, DoS; GHSA-rx28-c24h-x234 y GHSA-w7p6-25gg-jppr) rompían la CI: `ws` 8.23.4 (solo lock; lo trae `@google/genai`); producción vuelve a 0. Desarrollo: 1 alta y 1 moderada, entre ellas `minimatch` bajo `typescript-estree` (GHSA-p9q2-3w37-w9wr), sin tocar: no llegan a producción ni a la imagen.
+  - **31/12/2026 (v3.23.0):** aviso alto nuevo en `js-yaml` 4.3.2 (CVE-2026-162278; desarrollo, lo trae `eslint`, pero Trivy lo encuentra en la imagen de migraciones y rompía la CI): `js-yaml` 4.3.3 (solo lock). Producción sigue en 0. Desarrollo: 2 moderadas (`minimatch`, GHSA-p9q2-3w37-w9wr y GHSA-69rp-mmxg-f33g, y `@isaacs/nonrecursive-glob-match`), sin tocar.
 
 ## Migraciones (convención, AT14)
 

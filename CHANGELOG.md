@@ -12,6 +12,7 @@ Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el 
 - **Patrimonio mes a mes,** con gráfica y tabla.
 - **Gastos compartidos:** quién debe a quién, a partes iguales o a medida. Solo apuntes, sin cobros.
 - El «Próximo» cobro de una suscripción sin apunte automático ya no se queda en una fecha pasada.
+- **Dependencias:** `js-yaml` 4.3.2 → 4.3.3 (solo lock) por un aviso alto publicado con el PR abierto que rompía la CI (CVE-2026-162278).
 
 ## v3.22.0 — Recuperación y general (31/12/2026)
 
