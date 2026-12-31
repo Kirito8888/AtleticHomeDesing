@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 
 import { chromium, type Page } from "playwright-core";
 
-import { a11y, smallTargets, WCAG22 } from "./a11y.mjs";
+import { a11y, coveredTitle, smallTargets, WCAG22 } from "./a11y.mjs";
 
 const B = process.env.BASE_URL ?? "http://localhost:3000";
 const log = (...a: unknown[]) => console.log("✔", ...a);
@@ -152,6 +152,8 @@ const id = psql(`select id from "TrainingSession" where "userId"='${uid}'`);
 await p.goto(`${B}/training/${id}`, { waitUntil: "networkidle" });
 const main = await p.locator("main").innerText();
 need(/Superserie 1/.test(main) && /Descendente/.test(main) && /6 \(2\+2\+2\)/.test(main) && /AMRAP/.test(main), "la ficha de la sesión no muestra tipos y superserie");
+const covered = await coveredTitle(p);
+need(!covered.length, `la ficha tapa el título con: ${covered.join(", ")}`);
 await shot(p, "ficha");
 await p.goto(`${B}/training/performance`, { waitUntil: "networkidle" });
 need(/Faltan 4 para 6–12/.test(await p.getByTestId("weekly-sets").innerText()), "Rendimiento no compara con la pauta");

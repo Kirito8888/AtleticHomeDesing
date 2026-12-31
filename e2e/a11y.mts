@@ -58,3 +58,19 @@ export const setLargeHc = (p: Page, on: boolean) =>
   p.evaluate(async (on) => {
     await fetch("/api/settings/prefs", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ fontScale: on ? 130 : 100, highContrast: on }) });
   }, on);
+
+/** v3.28.1 · Botones o enlaces de la cabecera que tapan el texto del título (`scrollWidth` no lo ve: se solapan, no desbordan). */
+export const coveredTitle = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const h1 = document.querySelector("main h1");
+    if (!h1) return ["sin título"];
+    const range = document.createRange();
+    range.selectNodeContents(h1);
+    const text = [...range.getClientRects()];
+    return [...(h1.parentElement?.parentElement ?? h1).querySelectorAll("a, button")]
+      .filter((b) => {
+        const r = b.getBoundingClientRect();
+        return text.some((t) => t.left < r.right - 1 && t.right > r.left + 1 && t.top < r.bottom - 1 && t.bottom > r.top + 1);
+      })
+      .map((b) => (b.textContent ?? "").trim());
+  });

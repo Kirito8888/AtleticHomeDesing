@@ -2,6 +2,12 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.28.1 — El título de la sesión ya no queda tapado (31/12/2026)
+
+Sin migración ni variables nuevas.
+
+- **Arreglado:** en el móvil, «Anotar dolor», «Editar» y «Borrar» tapaban el título del detalle de una sesión. Si no caben al lado, bajan a la línea siguiente. Vale para la cabecera de todas las páginas.
+
 ## v3.28.0 — Vídeo con la entrenadora (31/12/2026)
 
 **Con migración** (`20290701080000_v3_28_features`, solo añade dos tablas), dos páginas nuevas (`/coach/videos` y el visor); sin variables ni dependencias nuevas. **`TERMS_VERSION` = `2027-01-03`:** la política de privacidad explica cómo se comparte un vídeo. Guía: `docs/migracion-v3-27-a-v3-28.md`.
