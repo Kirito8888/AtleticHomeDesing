@@ -268,19 +268,30 @@ export function AnkiImport() {
   );
 }
 
-/** Las formas de crear tarjetas que no son «pregunta | respuesta», plegadas. */
-export function CardMakers({ decks }: { decks: string[] }) {
-  const item = (title: string, body: React.ReactNode) => (
-    <details className="rounded-md border">
+/** Se monta al abrirla por primera vez: plegada no deja otro campo «Mazo» en la página ni pierde lo escrito al plegarla. */
+function MakerFold({ title, children }: { title: string; children: React.ReactNode }) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <details className="rounded-md border" onToggle={(e) => e.currentTarget.open && setOpened(true)}>
       <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">{title}</summary>
-      <div className="px-3 pt-1 pb-3">{body}</div>
+      {opened ? <div className="px-3 pt-1 pb-3">{children}</div> : null}
     </details>
   );
+}
+
+/** Las formas de crear tarjetas que no son «pregunta | respuesta», plegadas. */
+export function CardMakers({ decks }: { decks: string[] }) {
   return (
     <div className="grid gap-2">
-      {item("Frase con huecos", <ClozeMaker decks={decks} />)}
-      {item("Imagen con partes tapadas", <ImageMaker decks={decks} />)}
-      {item("Importar de Anki", <AnkiImport />)}
+      <MakerFold title="Frase con huecos">
+        <ClozeMaker decks={decks} />
+      </MakerFold>
+      <MakerFold title="Imagen con partes tapadas">
+        <ImageMaker decks={decks} />
+      </MakerFold>
+      <MakerFold title="Importar de Anki">
+        <AnkiImport />
+      </MakerFold>
     </div>
   );
 }
