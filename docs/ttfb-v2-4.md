@@ -1,5 +1,7 @@
 # TTFB a 390 px · v2.4 bloque 1
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 Medida, no optimización: no se ha tocado código de producto. Script: `e2e/v24a.mts` (`npm run e2e:v24a`; opciones `TTFB_RUNS`,
 `TTFB_QUERIES=1`, `TTFB_OUT`). Reproducir: `npm run build && sh scripts/dev/serve.sh true`, luego
 `TTFB_QUERIES=1 TTFB_OUT=docs/ttfb-v2-4.md npm run e2e:v24a` (necesita VAPID en `.env.local`).

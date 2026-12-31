@@ -1,5 +1,7 @@
 # Migración técnica de v2.11 a v3.0.0-preview
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: cerrada (v3.0.0-preview, 18/11/2026).** Recoge lo necesario para actualizar el servidor desde v2.11.
 > Marcadores: `<RUTA_DE_LA_APP>` es el directorio del repositorio en el servidor; `dc` es `docker compose --env-file .env.production`.
 

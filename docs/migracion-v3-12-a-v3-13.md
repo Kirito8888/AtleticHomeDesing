@@ -1,5 +1,7 @@
 # Migración técnica de v3.12.0 a v3.13.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: v3.13.0 cerrada (propuesta; el número lo decide la usuaria).** Sirve desde v3.12.0 (última migración `20280501080000_v3_12_features`); desde una anterior, lee también las guías intermedias.
 > Marcadores: `<RUTA_DE_LA_APP>` es el directorio del repositorio en el servidor.
 

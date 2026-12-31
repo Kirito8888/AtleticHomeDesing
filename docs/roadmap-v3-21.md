@@ -1,5 +1,7 @@
 # Roadmap v3.21 a v3.28
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 Encargo de la usuaria del 30/12/2026: ocho versiones seguidas, una por hilo y en orden. Una sesión nueva lee este fichero y el estado de los PR, y sigue por donde iba. Se actualiza en cada PR.
 
 Marcas: `[x]` hecha · `[ ]` pendiente · `[-]` omitida (con su motivo).

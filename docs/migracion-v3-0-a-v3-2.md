@@ -1,5 +1,7 @@
 # Migración técnica de v3.0 / v3.0.1 a v3.2.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: cerrada (v3.2.0, 25/11/2026).** Sirve desde v2.11.0, v3.0.0-preview o v3.0.1-preview: `update.sh` aplica las migraciones pendientes en orden.
 > Marcadores: `<RUTA_DE_LA_APP>` es el directorio del repositorio en el servidor; `dc` es `docker compose --env-file .env.production`.
 

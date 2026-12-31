@@ -1,5 +1,7 @@
 # Migración técnica de v3.15.1 a v3.16.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: v3.16.0 cerrada (propuesta; el número lo decide la usuaria).** Sirve desde v3.15.x; desde una anterior, lee también las guías intermedias.
 
 **Con migración:** `20280701080000_v3_16_features` (solo añade la tabla `ThrowVideo`). Sin variables nuevas.

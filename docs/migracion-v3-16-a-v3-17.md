@@ -1,5 +1,7 @@
 # Migración técnica de v3.16.1 a v3.17.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: v3.17.0 cerrada (propuesta; el número lo decide la usuaria).** Sirve desde v3.16.x; desde una anterior, lee también las guías intermedias.
 
 **Con migración:** `20280801080000_v3_17_features` (solo añade las columnas `releaseS` y `captureFps` a `ThrowVideo`). Sin variables, dependencias ni cambios de condiciones.

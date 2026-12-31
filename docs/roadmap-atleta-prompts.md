@@ -1,5 +1,7 @@
 # Prompts · Seguimiento del atleta (AT1–AT14, v3.7–v3.10)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Los prefijos de encargo siguen en uso. Índice: [docs/README.md](README.md).
+
 Cómo lanzarlos (desde el 17/12/2026 **sin desplegable de modo**: el plan y el modelo se piden en el propio prompt;
 ver `docs/como-trabajar.md` § «Sin desplegable de modo»): sesión nueva con Opus (`/model opus` como primer mensaje) →
 pegar **el prefijo de su línea «Lanzar»** seguido del prompt → Claude propone el plan y se para → respondes «adelante» →

@@ -1,5 +1,7 @@
 # Migración técnica de v2.9 a v2.10
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: cerrada (v2.10.0, 11/11/2026).** Recoge lo necesario para actualizar el servidor desde v2.9.
 > Marcadores: `<RUTA_DE_LA_APP>` es el directorio del repositorio en el servidor; `dc` es `docker compose --env-file .env.production`.
 

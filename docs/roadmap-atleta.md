@@ -1,5 +1,7 @@
 # Roadmap · Seguimiento del atleta (bloques AT1–AT14, v3.7–v3.10)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > Plan del 11/12/2026, pedido por la usuaria. **No había borrador en el repo** (`docs/roadmap-atleta.md` no existía en
 > ninguna rama): este documento sale de la lista de bloques del encargo, contrastada con el código. Cada sesión nueva lee
 > este fichero, `docs/estado.md` y `CLAUDE.md`; los prompts listos para pegar están en

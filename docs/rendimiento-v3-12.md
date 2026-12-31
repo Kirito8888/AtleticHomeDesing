@@ -1,5 +1,7 @@
 # Rendimiento v3.12 · entrada de entrenadora en «Hoy» (E8)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 Criterio: la entrada desde «Hoy» no puede empeorar el «Hoy» de la atleta. Mismo método que AT12/AT13 (`docs/rendimiento-v3-10.md`): `scripts/dev/perf.mts`
 con datos sintéticos a 390 px, builds de «antes» (`main` en v3.11.0) y «después» (E6 + E8) servidos a la vez en el mismo contenedor y medidos por turnos.
 `PERF_RUNS=10 PERF_COLD=3`; `PERF_ROLE=COACH` (nuevo) mide la cuenta de entrenadora. Cada celda es «pasada 1 / pasada 2».

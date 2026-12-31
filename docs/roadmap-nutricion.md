@@ -1,5 +1,7 @@
 # Roadmap · Nutrición completa (bloques NC0–NC14)
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > Plan del 01/12/2026, pedido por la usuaria: llevar a Atlenza el conjunto de funciones de un registro nutricional
 > completo (lista de referencia: una app comercial de nutrición, planes gratuito, de pago y profesional).
 > **No se copia la marca, los nombres de funciones ni el aspecto de esa app**: en la interfaz, los nombres son propios

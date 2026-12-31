@@ -1,5 +1,7 @@
 # Análisis de competencia y feedback · base para v2.7+
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > Documento de referencia, **no es el roadmap** (eso es el Bloque 4). Fecha de referencia: 03/11/2026, sobre v2.6.0.
 > Solo documentación: no cambia código, esquema ni paquetes. Lo que entra en cada versión lo decide la usuaria.
 

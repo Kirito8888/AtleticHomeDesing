@@ -1,5 +1,7 @@
 # Migración técnica de v3.14.0 a v3.15.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 > **Estado: v3.15.0 cerrada (propuesta; el número lo decide la usuaria).** Sirve desde v3.14.0; desde una anterior, lee también las guías intermedias.
 
 **Sin migración de base de datos ni variables nuevas.** Última migración: `20280601080000_v3_13_features`.

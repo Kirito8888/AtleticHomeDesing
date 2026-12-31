@@ -1,5 +1,7 @@
 # Migración técnica de v3.20.0 a v3.21.0
 
+> **Documento histórico:** no describe necesariamente la app de hoy. Índice: [docs/README.md](README.md).
+
 **Con migración:** `20281201080000_v3_21_features`. Solo añade el tipo `StrengthSetType` y cuatro columnas vacías a `StrengthSet` (`setType`, `clusterReps`, `clusterRestSec`, `groupKey`). No cambia ninguna serie guardada. Sin variables ni rutas nuevas. Desde una versión anterior se puede saltar directamente: `update.sh` aplica las migraciones que falten.
 
 ```bash
