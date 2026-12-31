@@ -300,6 +300,10 @@ dc up -d --build web
 docker image prune -f
 ```
 
+#### De v3.22 a v3.23 (finanzas)
+
+`./scripts/update.sh`: la migración solo añade tablas e índices; sin variables nuevas. Al entrar, cada persona acepta de nuevo las condiciones. Detalle: [`docs/migracion-v3-22-a-v3-23.md`](docs/migracion-v3-22-a-v3-23.md).
+
 #### De v3.21 a v3.22 (recuperación y general)
 
 `./scripts/update.sh`: la migración solo añade columnas a las tareas; sin variables nuevas. Detalle: [`docs/migracion-v3-21-a-v3-22.md`](docs/migracion-v3-21-a-v3-22.md).

@@ -38,6 +38,9 @@ export default async function PrivacyPolicy() {
         <li>
           Vídeos de tus lanzamientos: solo si los subes, para revisar tu técnica. Base: art. 6.1.b. Se guarda solo el trozo que marcas (más, como mucho, un instante anterior que no se ve al reproducirlo), sin sonido y cifrado. Solo los ves tú: nunca tu entrenador/a, tu club, la IA, los informes, los enlaces ni el calendario. Si en el vídeo sale otra persona, pídele permiso antes de subirlo; si es menor de 14 años, a su familia.
         </li>
+        <li>
+          Gastos compartidos: los nombres o motes de las personas con las que divides un gasto, y lo que debe cada una. Base: art. 6.1.b. Son apuntes tuyos: solo los ves tú, esas personas no reciben nada y no se cobra a nadie. Usa un nombre corto o un mote y no apuntes más datos suyos de los que necesites.
+        </li>
         <li>Importaciones (archivos de actividad, Strava, extractos bancarios) y lo que anota tu entrenador/a: proceden de ti o de quien te entrena (art. 14).</li>
         <li>
           Si una profesional te atiende, puede tomar notas privadas sobre ti. Van cifradas, solo las ve ella y no salen en tu descarga: si quieres saber qué dicen, pídeselo (art. 15).

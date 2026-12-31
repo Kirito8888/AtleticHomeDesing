@@ -128,6 +128,9 @@
     },
     "20290101080000_v3_22_features": {
       "sql": "55f2bc9f52291c5db1dec9ccace78f6516bc407faeefa54cf5df8f8d15a04d04"
+    },
+    "20290201080000_v3_23_features": {
+      "sql": "b432c1a38705a91141d3c08acd745df2dec3736b4cf5489a24039db67cb5f2ff"
     }
   }
 }

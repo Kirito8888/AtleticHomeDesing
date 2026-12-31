@@ -27,7 +27,7 @@ import { createTrainingSession, recomputeDailyLoads } from "@/lib/training/servi
  * ciclo y salud de la mujer (se vuelven a cifrar con la clave de este servidor); calendario y tareas;
  * comidas, agua, objetivos, recetas y lista de la compra; horario, estudio, plan de estudio, notas y
  * hábitos; plazos. v1.7: etiquetas de las sesiones, tomas de suplementos, plan de comidas, sudoración,
- * trabajos, presupuesto de temporada y diario de bienestar (se vuelve a cifrar).
+ * trabajos, presupuesto de temporada y diario de bienestar (se vuelve a cifrar). v3.23: metas de ahorro y gastos compartidos.
  * No entra: finanzas (asientos con cuentas) ni viajes, apuntes, chats y flashcards con su progreso (los ficheros no van
  * en la exportación; v2.0: tampoco clubes ni cuotas, que son vínculos como los del coach), planes importados o con IA, vínculos con el coach o de «entreno sola» ni enlaces
  * compartidos; tampoco rutinas del cuestionario (van con su plan), llaves de acceso (son de este
@@ -229,6 +229,31 @@ export async function restoreExport(userId: string, data: unknown) {
         skipped.push(label);
       }
     }
+  }
+  // v3.23 · metas de ahorro y gastos compartidos: no dependen de las cuentas. Cada uno entra entero o no entra.
+  for (const g of arr(get(data, "finance", "savingsGoals"))) {
+    const entries = arr(g.entries).map((e) => ({ date: dateOnly(day(e.date) ?? ""), amountCents: Number(e.amountCents) }));
+    await prisma.savingsGoal.create({ data: { userId, name: String(g.name), targetCents: Number(g.targetCents), dueOn: dateOnly(day(g.dueOn) ?? ""), entries: { create: entries } } }).then(
+      () => add("metas de ahorro"),
+      () => skipped.push("metas de ahorro"),
+    );
+  }
+  for (const g of arr(get(data, "finance", "splitGroups"))) {
+    await prisma
+      .$transaction(async (tx) => {
+        const group = await tx.splitGroup.create({ data: { userId, name: String(g.name) }, select: { id: true } });
+        const people = new Map<string, string>();
+        for (const m of arr(g.members)) people.set(String(m.id), (await tx.splitMember.create({ data: { groupId: group.id, name: String(m.name), isMe: Boolean(m.isMe), order: Number(m.order) || 0 }, select: { id: true } })).id);
+        for (const e of arr(g.expenses)) {
+          await tx.splitExpense.create({
+            data: { groupId: group.id, paidById: people.get(String(e.paidById))!, kind: e.kind === "SETTLEMENT" ? "SETTLEMENT" : "EXPENSE", date: dateOnly(day(e.date) ?? ""), description: String(e.description), amountCents: Number(e.amountCents), shares: { create: arr(e.shares).map((s) => ({ memberId: people.get(String(s.memberId))!, amountCents: Number(s.amountCents) })) } },
+          });
+        }
+      }, { timeout: 60_000 })
+      .then(
+        () => add("gastos compartidos"),
+        () => skipped.push("gastos compartidos"),
+      );
   }
   // Hábitos con sus días (se guarda el id nuevo para los objetivos de racha, v1.8)
   const habitMap = new Map<string, string>();

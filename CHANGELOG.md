@@ -2,6 +2,18 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.23.0 — Finanzas: metas, previsión y gastos compartidos (31/12/2026)
+
+**Con migración** (`20290201080000_v3_23_features`, solo añade siete tablas, un tipo y tres índices) y tres páginas nuevas (`/finance/savings`, `/finance/forecast`, `/finance/shared`); sin variables ni dependencias nuevas. **`TERMS_VERSION` = `2026-12-31`:** la política de privacidad explica los nombres que apuntas en los gastos compartidos, y al entrar se aceptan de nuevo las condiciones. Guía: `docs/migracion-v3-22-a-v3-23.md`.
+
+- **Metas de ahorro** con fecha: cuánto apartar cada mes y cuánto falta. Son apuntes, no mueven dinero.
+- **Saldo previsto** a 30, 60 y 90 días con suscripciones, viajes y cuotas de club, y lo que queda sin tocar tus metas.
+- **Suscripciones en los extractos:** los pagos que se repiten se proponen, y se añaden solo si los aceptas.
+- **Patrimonio mes a mes,** con gráfica y tabla.
+- **Gastos compartidos:** quién debe a quién, a partes iguales o a medida. Solo apuntes, sin cobros.
+- El «Próximo» cobro de una suscripción sin apunte automático ya no se queda en una fecha pasada.
+- **Dependencias:** `js-yaml` 4.3.2 → 4.3.3 (solo lock) por un aviso alto publicado con el PR abierto que rompía la CI (CVE-2026-162278).
+
 ## v3.22.0 — Recuperación y general (31/12/2026)
 
 **Con migración** (`20290101080000_v3_22_features`, solo añade un tipo y cuatro columnas a las tareas) y una página nueva (`/recovery/habits`); sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-21-a-v3-22.md`.

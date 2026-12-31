@@ -283,6 +283,12 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.receipt.findMany({ where, select: { id: true, transactionId: true, mime: true, createdAt: true } }),
     prisma.subscriptionPriceChange.findMany({ where: { subscription: { userId } }, orderBy: { on: "asc" } }),
   ]);
+  // v3.23: metas de ahorro, gastos compartidos (los nombres los escribió la dueña) y propuestas ya resueltas
+  const [savings, splitGroups, subscriptionDismissals] = await Promise.all([
+    prisma.savingsGoal.findMany({ where, orderBy: { createdAt: "asc" }, omit: { userId: true }, include: { entries: { orderBy: { date: "asc" }, omit: { goalId: true } } } }),
+    prisma.splitGroup.findMany({ where, orderBy: { createdAt: "asc" }, omit: { userId: true }, include: { members: { orderBy: { order: "asc" }, omit: { groupId: true } }, expenses: { orderBy: { date: "asc" }, omit: { groupId: true }, include: { shares: { select: { memberId: true, amountCents: true } } } } } }),
+    prisma.subscriptionDismissal.findMany({ where, select: { key: true, createdAt: true } }),
+  ]);
   // v1.9: proveedor de IA elegido, sin la clave (ni cifrada): al restaurar hay que volver a ponerla
   // v1.10: Telegram vinculado (el chat es tuyo; los códigos de vinculación no se exportan)
   const ownFoods = await prisma.foodProduct.findMany({ where: { ownerId: userId }, omit: { raw: true, ownerId: true } });
@@ -365,6 +371,9 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
       trips,
       deadlines,
       seasonBudgets,
+      savingsGoals: savings,
+      splitGroups,
+      subscriptionDismissals,
       receipts,
       priceChanges,
       categoryRules: categoryRules.map((r) => ({ pattern: r.pattern, category: r.category.name, createdAt: r.createdAt })),

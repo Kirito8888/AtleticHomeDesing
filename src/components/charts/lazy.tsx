@@ -11,6 +11,7 @@ const Hold = ({ h = "h-44" }: { h?: string }) => <div className={`${h} w-full an
 
 export const ProjectionChart = dynamic(() => import("@/components/routine/projection-chart").then((m) => m.ProjectionChart), { ssr: false, loading: () => <Hold /> });
 export const CashflowChart = dynamic(() => import("@/components/finance/cashflow-chart").then((m) => m.CashflowChart), { ssr: false, loading: () => <Hold h="h-56" /> });
+export const NetWorthChart = dynamic(() => import("@/components/finance/net-worth-chart").then((m) => m.NetWorthChart), { ssr: false, loading: () => <Hold h="h-56" /> });
 export const ValueChart = dynamic(() => import("@/components/training/value-chart").then((m) => m.ValueChart), { ssr: false, loading: () => <Hold /> });
 export const E1rmChart = dynamic(() => import("@/components/training/e1rm-chart").then((m) => m.E1rmChart), { ssr: false, loading: () => <Hold /> });
 export const AttemptsScatter = dynamic(() => import("@/components/training/attempts-scatter").then((m) => m.AttemptsScatter), { ssr: false, loading: () => <Hold /> });
