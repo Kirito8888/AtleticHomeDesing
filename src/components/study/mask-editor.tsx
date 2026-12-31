@@ -9,14 +9,14 @@ import { cn } from "@/lib/utils";
 
 const STEP = 0.02;
 const MOVES = [
-  { label: "Mover a la izquierda", text: "←", d: { dx: -STEP } },
-  { label: "Mover a la derecha", text: "→", d: { dx: STEP } },
-  { label: "Subir", text: "↑", d: { dy: -STEP } },
-  { label: "Bajar", text: "↓", d: { dy: STEP } },
-  { label: "Más ancha", text: "Ancho +", d: { dw: STEP } },
-  { label: "Más estrecha", text: "Ancho −", d: { dw: -STEP } },
-  { label: "Más alta", text: "Alto +", d: { dh: STEP } },
-  { label: "Más baja", text: "Alto −", d: { dh: -STEP } },
+  { label: "←: mover a la izquierda", text: "←", d: { dx: -STEP } },
+  { label: "→: mover a la derecha", text: "→", d: { dx: STEP } },
+  { label: "↑: subir", text: "↑", d: { dy: -STEP } },
+  { label: "↓: bajar", text: "↓", d: { dy: STEP } },
+  { label: "Ancho +: más ancha", text: "Ancho +", d: { dw: STEP } },
+  { label: "Ancho −: más estrecha", text: "Ancho −", d: { dw: -STEP } },
+  { label: "Alto +: más alta", text: "Alto +", d: { dh: STEP } },
+  { label: "Alto −: más baja", text: "Alto −", d: { dh: -STEP } },
 ];
 
 /** Tapa zonas de una imagen arrastrando el dedo. Sin arrastrar también se puede: «Añadir zona» y los botones de mover. */

@@ -56,6 +56,9 @@ const LOAD: Record<(typeof OWNED_ROUTES)[number], () => Promise<unknown>> = {
   "finance/shared/[id]": () => import("@/app/api/finance/shared/[id]/route"),
   "finance/shared/[id]/movements": () => import("@/app/api/finance/shared/[id]/movements/route"),
   "finance/shared/[id]/movements/[movementId]": () => import("@/app/api/finance/shared/[id]/movements/[movementId]/route"),
+  "study/card-images/[id]": () => import("@/app/api/study/card-images/[id]/route"),
+  "study/card-notes/[id]": () => import("@/app/api/study/card-notes/[id]/route"),
+  "study/decks/[id]/anki": () => import("@/app/api/study/decks/[id]/anki/route"),
   "habits/[id]/toggle": () => import("@/app/api/habits/[id]/toggle/route"),
   "health/reports/[id]": () => import("@/app/api/health/reports/[id]/route"),
   "nutrition/entries/[id]": () => import("@/app/api/nutrition/entries/[id]/route"),
@@ -180,6 +183,11 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     R.deadline = snap("deadline", await prisma.deadline.create({ data: { userId: a, title: "RIO-PLAZO", kind: "OTHER", dueOn: day } }));
     R.subscription = snap("subscription", await prisma.subscription.create({ data: { userId: a, name: "RIO-SUSCRIPCION", amountCents: 999, nextChargeDate: day, accountId: R.account } }));
     R.priceChange = snap("subscriptionPriceChange", await prisma.subscriptionPriceChange.create({ data: { subscriptionId: R.subscription, fromCents: 899, toCents: 999, on: day } }));
+    const px = await (await import("sharp")).default({ create: { width: 8, height: 8, channels: 3, background: "#f00" } }).png().toBuffer();
+    R.cardImage = snap("flashcardImage", { id: await (await import("@/lib/study/cards/image-service")).storeCardImage(a, px) });
+    const deck = await prisma.flashcardDeck.create({ data: { userId: a, name: "RIO-MAZO", cards: { create: { front: "RIO-P", back: "RIO-R", frontImageId: R.cardImage } }, notes: { create: { kind: "CLOZE", text: "{{c1::RIO}} x" } } }, include: { notes: true } });
+    R.deck = snap("flashcardDeck", deck);
+    R.cardNote = snap("flashcardNote", deck.notes[0]);
     R.savings = snap("savingsGoal", await prisma.savingsGoal.create({ data: { userId: a, name: "RIO-META", targetCents: 100_000, dueOn: new Date(Date.UTC(2099, 0, 1)) } }));
     R.savingsEntry = snap("savingsEntry", await prisma.savingsEntry.create({ data: { goalId: R.savings, date: day, amountCents: 500 } }));
     R.split = snap("splitGroup", await prisma.splitGroup.create({ data: { userId: a, name: "RIO-GRUPO" } }));
@@ -223,6 +231,7 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
   });
 
   afterAll(async () => {
+    await (await import("@/lib/account/service")).purgeUserFiles(U.a);
     await prisma.user.deleteMany({ where: { managedById: { in: Object.values(U) } } }); // antes que su entrenadora (FK Restrict)
     await prisma.user.deleteMany({ where: { id: { in: Object.values(U) } } });
   });
@@ -258,6 +267,9 @@ describe.skipIf(!HAS_DB)("rutas propias: otra cuenta no lee ni cambia lo de A (B
     { route: "finance/deadlines/[id]", url: () => `/api/finance/deadlines/${R.deadline}`, params: id("deadline"), bodies: { PATCH: { done: true } } },
     { route: "finance/price-changes/[id]", url: () => `/api/finance/price-changes/${R.priceChange}`, params: id("priceChange") },
     { route: "finance/subscriptions/[id]", url: () => `/api/finance/subscriptions/${R.subscription}`, params: id("subscription"), bodies: { PATCH: { amountCents: 1 } } },
+    { route: "study/card-images/[id]", url: () => `/api/study/card-images/${R.cardImage}`, params: id("cardImage") },
+    { route: "study/card-notes/[id]", url: () => `/api/study/card-notes/${R.cardNote}`, params: id("cardNote"), bodies: { PATCH: { text: "{{c1::HACKEADA}} x" } } },
+    { route: "study/decks/[id]/anki", url: () => `/api/study/decks/${R.deck}/anki`, params: id("deck") },
     { route: "finance/savings/[id]", url: () => `/api/finance/savings/${R.savings}`, params: id("savings"), bodies: { PATCH: { name: "Otra" } } },
     { route: "finance/savings/[id]/entries", url: () => `/api/finance/savings/${R.savings}/entries`, params: id("savings"), bodies: { POST: { amountCents: 100, date: "2026-10-05" } } },
     { route: "finance/savings/[id]/entries/[entryId]", url: () => `/api/finance/savings/${R.savings}/entries/${R.savingsEntry}`, params: () => ({ id: R.savings, entryId: R.savingsEntry }) },

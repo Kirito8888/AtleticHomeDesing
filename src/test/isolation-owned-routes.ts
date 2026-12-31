@@ -36,6 +36,10 @@ export const OWNED_ROUTES = [
   "finance/shared/[id]",
   "finance/shared/[id]/movements",
   "finance/shared/[id]/movements/[movementId]",
+  // v3.24 · tarjetas: notas, imágenes y exportar a Anki
+  "study/card-images/[id]",
+  "study/card-notes/[id]",
+  "study/decks/[id]/anki",
   "habits/[id]/toggle",
   "health/reports/[id]",
   "nutrition/entries/[id]",

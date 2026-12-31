@@ -82,6 +82,7 @@
     "e2e:superseries": "tsx e2e/superseries.mts",
     "e2e:habitos": "tsx e2e/habitos.mts",
     "e2e:finanzas": "tsx e2e/finanzas.mts",
+    "e2e:tarjetas": "tsx e2e/tarjetas.mts",
     "e2e:alergenos": "tsx e2e/alergenos.mts",
     "e2e:series": "tsx e2e/series.mts",
     "e2e:applediag": "tsx e2e/apple-diag.mts",

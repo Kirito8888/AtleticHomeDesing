@@ -114,11 +114,11 @@ export function FlashcardReview({ decks, cap, retention }: { decks: Deck[]; cap:
               type="button"
               onClick={() => setFlipped((f) => !f)}
               className="grid min-h-56 place-items-center rounded-xl border bg-card p-6 text-center text-lg shadow-sm"
-              aria-label={flipped ? "Respuesta (pulsa para ver la pregunta)" : "Pregunta (pulsa para ver la respuesta)"}
             >
               <div className="grid w-full min-w-0 justify-items-center">
                 <div className="mb-2 text-xs tracking-wide text-muted-foreground uppercase">{flipped ? "Respuesta" : "Pregunta"}</div>
                 <CardFace card={card} side={flipped ? "back" : "front"} />
+                <span className="sr-only">{flipped ? "Pulsa para ver la pregunta" : "Pulsa para ver la respuesta"}</span>
               </div>
             </button>
             {flipped ? (
@@ -170,7 +170,7 @@ export function FlashcardReview({ decks, cap, retention }: { decks: Deck[]; cap:
       </div>
       <div className="flex gap-2">
         <Button asChild variant="ghost" size="sm" className="h-11">
-          <Link href={`/study/cards/${d.id}`} aria-label={`Ver las tarjetas de ${d.name}`}>
+          <Link href={`/study/cards/${d.id}`} aria-label={`Ver tarjetas de ${d.name}`}>
             Ver tarjetas
           </Link>
         </Button>
