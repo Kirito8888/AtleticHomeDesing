@@ -300,6 +300,10 @@ dc up -d --build web
 docker image prune -f
 ```
 
+#### De v3.21 a v3.22 (recuperación y general)
+
+`./scripts/update.sh`: la migración solo añade columnas a las tareas; sin variables nuevas. Detalle: [`docs/migracion-v3-21-a-v3-22.md`](docs/migracion-v3-21-a-v3-22.md).
+
 #### De v2.6 a v2.7 (IA local, DOCX y optimizaciones)
 
 **Lo que cambia para quien usa la app:** apuntes en DOCX, foto de la comida hasta 10 MB, IA local primero si la configuras, informes semanales sin recuperación para entrenadoras sin ese permiso. Detalle en [`CHANGELOG.md`](CHANGELOG.md).

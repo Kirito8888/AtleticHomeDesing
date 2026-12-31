@@ -63,16 +63,14 @@ psql(`insert into "NotificationLog"(id,"userId",key,title,body) values ('nl${sta
 
 const p = await mk(me);
 // El navegador de pruebas no tiene icono de app: se anota lo que la página pediría.
-await p.addInitScript(() => {
-  const w = window as unknown as { badge: number[] };
-  w.badge = [];
-  Object.assign(navigator, { setAppBadge: async (n: number) => void w.badge.push(n), clearAppBadge: async () => void w.badge.push(0) });
-});
+// En texto: `tsx` añadiría ayudas propias a una función y en la página no existen.
+await p.addInitScript(`window.badge = []; Object.assign(navigator, { setAppBadge: async (n) => void window.badge.push(n), clearAppBadge: async () => void window.badge.push(0) });`);
 const badge = () => p.evaluate(() => (window as unknown as { badge: number[] }).badge.at(-1));
 
 // 1 · Hora de acostarse
 await p.goto(B + "/recovery", { waitUntil: "networkidle" });
-need((await badge()) === 2, `número del icono: ${await badge()}`);
+const unread = Number(psql(`select count(*) from "NotificationLog" where "userId"='${myId}' and "readAt" is null and title is not null`));
+need(unread >= 2 && (await badge()) === unread, `número del icono: ${await badge()} frente a ${unread} sin leer`);
 const card = p.getByTestId("bedtime-card");
 need(/sueles levantarte/.test(await card.innerText()), `sin hora no debe recomendar: ${await card.innerText()}`);
 await card.getByLabel("Suelo levantarme a las").fill("07:00");
@@ -107,7 +105,7 @@ log("2 · asociación con mínimo de días configurable");
 // 3 · Número del icono
 await p.goto(B + "/notifications", { waitUntil: "networkidle" });
 await p.waitForFunction(() => (window as unknown as { badge: number[] }).badge.at(-1) === 0);
-log("3 · número del icono: 2 con avisos sin leer, se quita al abrirlos");
+log("3 · número del icono: los sin leer, se quita al abrirlos");
 
 // 4 · Tarea que se repite
 const title = `Riego ${stamp}`;

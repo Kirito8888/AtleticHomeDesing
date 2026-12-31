@@ -69,7 +69,7 @@ export function HabitsCard({ habits: initial, today }: { habits: HabitView[]; to
                 aria-label={h.name}
                 onClick={() => toggle(h)}
                 className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors",
+                  "flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors max-md:size-11",
                   h.doneToday ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent",
                 )}
               >
@@ -114,7 +114,7 @@ export function HabitsCard({ habits: initial, today }: { habits: HabitView[]; to
         </form>
       ) : null}
       {habits.length ? (
-        <button type="button" className="justify-self-end text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => setEditing((x) => !x)}>
+        <button type="button" className="justify-self-end text-xs text-muted-foreground underline-offset-2 hover:underline max-md:min-h-11 max-md:px-2" onClick={() => setEditing((x) => !x)}>
           {editing ? "Listo" : "Editar hábitos"}
         </button>
       ) : null}

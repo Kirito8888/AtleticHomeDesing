@@ -2,6 +2,16 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.22.0 — Recuperación y general (31/12/2026)
+
+**Con migración** (`20290101080000_v3_22_features`, solo añade un tipo y cuatro columnas a las tareas) y una página nueva (`/recovery/habits`); sin variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-21-a-v3-22.md`.
+
+- **Hábitos y recuperación:** cómo amaneces tras un día con cada hábito y sin él (sueño, VFC, pulso en reposo y readiness), con un mínimo de días en cada grupo. Es una asociación, calculada en el servidor y sin IA.
+- **Hora de acostarse:** según a qué hora te levantas, tu objetivo y deuda de sueño y la sesión de mañana. Sale en Recuperación y en «Hoy».
+- **Número en el icono** con los avisos sin leer, en la app instalada.
+- **Tareas que se repiten:** cada día, semana, dos semanas o mes. Al completar una nace la siguiente.
+- Los hábitos de «Hoy» ya tienen botones de 44 px en el móvil.
+
 ## v3.21.0 — Fuerza: superseries, discos y series semanales (30/12/2026)
 
 **Con migración** (`20281201080000_v3_21_features`, solo añade un tipo y cuatro columnas vacías), sin rutas, variables ni dependencias nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-20-a-v3-21.md`.
