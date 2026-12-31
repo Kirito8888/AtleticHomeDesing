@@ -1,6 +1,6 @@
 # Atlenza — Arquitectura
 
-Visión de conjunto (revisada en la v2.5.0, 27/10/2026): qué piezas hay, cómo viajan los datos y por qué se tomó cada decisión importante. El detalle (API, fórmulas de carga, RAG) está en [`manual_backend.md`](../manual_backend.md), y el despliegue en [`manual_docker_debian.md`](../manual_docker_debian.md).
+Visión de conjunto (revisada en la v3.28.0, 31/12/2026): qué piezas hay, cómo viajan los datos y por qué se tomó cada decisión importante. El detalle (API, fórmulas de carga, RAG) está en [`manual_backend.md`](../manual_backend.md), y el despliegue en [`manual_docker_debian.md`](../manual_docker_debian.md).
 
 ## Servicios en producción
 
@@ -15,10 +15,11 @@ flowchart LR
     DB[("db — PostgreSQL 17 + pgvector<br/>datos · cola pg-boss · vectores")]
     MIG["migrate (perfil tools)<br/>prisma migrate deploy + seed"]
     BAK["backup (perfil backup)<br/>pg_dump cifrado con age"]
-    PGA["pgadmin (perfil pgadmin)<br/>solo por túnel SSH"]
+    GD["Google Drive<br/>(copias cifradas, opcional)"]
+  PGA["pgadmin (perfil pgadmin)<br/>solo por túnel SSH"]
     F2B["fail2ban<br/>lee journald"]
   end
-  GEM["IA de cada usuario<br/>(Gemini, OpenAI o compatible, Anthropic o local;<br/>solo con consentimiento)"]
+  GEM["IA<br/>(servidor local primero; Gemini, OpenAI o compatible y Anthropic<br/>según configuración y consentimiento)"]
   OFF["OpenFoodFacts<br/>(catálogo local de marcas españolas, sincronización semanal)"]
   TG["Telegram Bot API<br/>(sondeo getUpdates; sin webhook)"]
   STR["Strava API<br/>(OAuth por usuario; sondeo horario)"]
@@ -35,6 +36,7 @@ flowchart LR
   WEB --> TG
   WEB --> STR
   WEB --> PUSH
+  WEB --> GD
 ```
 
 `web` lleva todo dentro de un mismo proceso Node:
@@ -44,7 +46,7 @@ flowchart LR
 - el **trabajador de la cola** de ingesta de apuntes (pg-boss sobre la misma PostgreSQL; sin Redis);
 - desde la v1.10, el **OCR** con `tesseract` y `pdftoppm`, instalados en la imagen y llamados con `execFile` (`src/lib/files/ocr.ts`).
 
-Todas las conexiones salen de `web`; nada externo llama al servidor salvo la vuelta de OAuth de Strava (`/api/strava/callback`), que pasa por el navegador de la persona.
+Todas las conexiones salen de `web`; nada externo llama al servidor salvo las vueltas de OAuth de Strava (`/api/strava/callback`) y de Google Drive (`/api/admin/backups/drive/callback`), que pasan por el navegador de la persona, y los envíos del Atajo de iOS con token personal.
 
 ## Capas del código
 
@@ -91,6 +93,12 @@ Reimportar respeta lo ya hecho. Detalle en `manual_backend.md` § 3.1b.
 
 **Notificaciones.** El planificador o un evento (por ejemplo, un inicio de sesión nuevo) llama a `sendToUser()`. Este cifra el mensaje (RFC 8291, VAPID) y lo envía solo a los dominios push permitidos (anti-SSRF).
 
+**Borrador antes de guardar.** Lo que sale de la IA, de una foto, de la voz o de una detección (comidas, recetas, menús, suscripciones, ajustes de kcal) se enseña y solo se escribe al aceptar.
+
+**Sin red.** El formulario abierto guarda en IndexedDB (`lib/offline/`) y reenvía al volver, sin duplicar (`clientKey`/`clientId`).
+
+**Compartir un vídeo (v3.28).** La dueña marca el consentimiento en cada vídeo → `ThrowVideoShare` (uno a uno, vínculo directo) → la entrenadora lo ve descifrado al vuelo, sin descarga, y comenta en un fotograma. Cortar es inmediato en el servidor; el visor abierto se cierra en 10 s como mucho.
+
 ## Seguridad y aislamiento
 
 ```mermaid
@@ -109,18 +117,22 @@ flowchart LR
 - **Roles:** `ATHLETE`, `COACH`, `ADMIN`. El ADMIN global **no** tiene atajo a los datos de nadie: pasa por el mismo vínculo, ámbito y art. 18.
 - **Vínculo y ámbitos.**
   - `CoachAthlete` (entrenadora ↔ atleta): `status` PENDING/ACTIVE/REVOKED, `canPlan` y `scopes: CoachScope[]`.
-  - Ámbitos `CoachScope`: `LOAD`, `SESSIONS`, `RECOVERY`, `PLANNING`, `REPORTS`.
+  - Ámbitos `CoachScope`: `LOAD`, `SESSIONS`, `RECOVERY`, `PLANNING`, `REPORTS`, `NUTRITION`. `RECOVERY` y `NUTRITION` exigen consentimiento expreso y nunca nacen marcados.
   - Los clubs dan acceso por `OrgMember` (también con `scopes` y `canPlan`); `mergeGrants()` une los permisos del vínculo 1:1 y de los clubs.
   - `resolveAthleteId()` es **la única puerta** para leer o escribir datos de otra persona: exige vínculo/club ACTIVE, que no haya limitación (art. 18), el ámbito pedido y, para escribir, `canPlan`. `readableScopes()` es la versión por lotes del panel del club.
   - **Finanzas y Estudio nunca se comparten** por este camino.
+  - Fichas sin cuenta (`managedById`): su entrenadora tiene permiso implícito, sin `RECOVERY`; archivada, solo lectura.
+  - **Vídeos:** ni `resolveAthleteId` ni el club dan acceso. Solo existe el compartido uno a uno (`ThrowVideoShare`).
 - **Privacidad.**
   - Art. 18: `User.processingRestrictedAt` (`assertNotRestricted` en `lib/privacy/service.ts`), comprobado también en la IA y en la vista de la entrenadora.
   - Strava: `lib/strava/policy.ts` (`notFromStrava`, `visibleTo`): lo importado de Strava solo lo ve su dueña, y no va a la IA, al `.ics` ni a la entrenadora.
-  - Salud cifrada (ciclo, mujer, `HealthLog`): AES-256-GCM (`lib/security/secret-box.ts`, `data-key.ts`, rotación con `DATA_ENCRYPTION_KEY_PREVIOUS`); nunca va a la IA.
+  - Salud cifrada (ciclo, mujer, `HealthLog`, biomarcadores, alergias, dolor, medidas…): AES-256-GCM (`lib/security/secret-box.ts`, `data-key.ts`, rotación con `DATA_ENCRYPTION_KEY_PREVIOUS`); nunca va a la IA.
+  - **Consentimiento de salud:** sin `HEALTH` vigente no se guarda salud (`needsHealthConsent` en `request-context.ts`); retirarlo la borra (`lib/privacy/health-erase.ts`).
+  - **Ficheros cifrados en disco:** fotos, justificantes, vídeos e imágenes de tarjetas. Toda columna cifrada va en la rotación (`rotate-coverage.test.ts`).
 - **Abuso y rastro.** `rate-limit-db.ts` (persistente, tabla `RateLimitHit`) con `rate-limit.ts` como respaldo en memoria; `login-guard.ts` (fallos por email+IP, cookie de dispositivo firmada, retraso progresivo); auditoría encadenada `SecurityEvent` (HMAC + `pg_advisory_xact_lock` por usuario); `lib/log.ts` con lista blanca y `scrubText`.
 - **Enlaces públicos** (informe, `.ics`, informe de salud): token de 32 bytes, solo se guarda el hash.
 
-**Reglas para una ruta nueva:** (1) `route()` + `requireUser()`; (2) si toca datos de otra persona, `resolveAthleteId` con el ámbito mínimo; (3) si lee sesiones de otra persona, `notFromStrava` y alta en `strava/privacy.int.test.ts`; (4) nada de salud cifrada a la IA; (5) nada escribe en el plan sin borrador y confirmación.
+**Reglas para una ruta nueva:** (0) con `[id]`, probar el aislamiento (`route-isolation*.int.test.ts`); (1) `route()` + `requireUser()`; (2) si toca datos de otra persona, `resolveAthleteId` con el ámbito mínimo; (3) si lee sesiones de otra persona, `notFromStrava` y alta en `strava/privacy.int.test.ts`; (4) nada de salud cifrada a la IA; (5) nada escribe en el plan, los objetivos ni las finanzas sin borrador y confirmación; (6) si guarda salud fuera de los prefijos de `needsHealthConsent`, `assertHealthConsent`.
 
 ## Cadena de suministro (v3.0 · Bloque E)
 
@@ -162,19 +174,22 @@ Vigilada por `src/test/migrations-closed.test.ts` (sin BD; corre en `npx vitest 
 
 - `src/instrumentation.ts` arranca (solo runtime Node y con `DATABASE_URL`) el planificador y el trabajador de ingesta.
 - **pg-boss** (`lib/jobs/queue.ts`): esquema `pgboss` en la misma BD y **una sola cola**, `ingest-document` (reintentos 2, caducidad 15 min, `batchSize` 1; `singletonKey` = id del documento). Extrae, trocea y calcula los embeddings de los apuntes.
-- **Planificador** (`lib/scheduler.ts`): **no es pg-boss**, es `setInterval`. Tick horario (limpieza, resumen, recordatorios, citas, plazos, suscripciones, entrenadora, Strava, catálogo), `safetyTick` cada 5 min (seguridad, métricas, vigilancia) y Telegram cada 30 s. `SCHEDULER_ENABLED=false` lo apaga.
+- **Planificador** (`lib/scheduler.ts`): **no es pg-boss**, es `setInterval` (incluye recordatorios de eventos del club y la subida a Drive). Tick horario (limpieza, resumen, recordatorios, citas, plazos, suscripciones, entrenadora, Strava, catálogo), `safetyTick` cada 5 min (seguridad, métricas, vigilancia) y Telegram cada 30 s. `SCHEDULER_ENABLED=false` lo apaga.
 - **Varias réplicas:** cada trabajo va dentro de `withJobLock` (`lib/job-lock.ts`, `pg_try_advisory_lock` en un `Pool` propio): si otra réplica lo tiene, no se ejecuta.
 
 ## Módulos principales
 
 | Módulo | Páginas (`src/app/(app)/`) | API | Servicios clave |
 |---|---|---|---|
-| **Entreno** | `training`, `planning`, `coach` | `/api/training`, `/api/planning`, `/api/coach`, `/api/ai-plan`, `/api/routine` | `training/service.ts` (`createTrainingSession`, `recomputeDailyLoads`), `planning/plan-import`, `ai-plan/service.ts`, `routine/service.ts`, `coach/overview.ts`, `coach/multi-plan.ts`, `clubs/` |
-| **Salud** (recuperación, nutrición) | `recovery` (incluye `health`, `women`, `fisio`, `wellbeing`), `nutrition` | `/api/recovery`, `/api/health`, `/api/nutrition` | `health/cycle-service.ts`, `women-service.ts`, `recovery/*` (`refreshReadiness` vive en `training/service.ts`), `nutrition/service.ts`, `catalog-sync.ts` |
-| **Finanzas** | `finance` (`/`, `budgets`, `history`, `more`, `trips`) | `/api/finance` | `finance/ledger.ts` (partida doble), `balances.ts` (`moneySummary`), `budgets-service.ts`, `bank-import-service.ts`, `service.ts` |
-| **Estudio** | `study` (pestañas y `modules/[id]`: test, quest) | `/api/study`, `/api/ai/study/*`, `/api/ai/{documents,flashcards,ask}` | `ai/rag.ts` (ingesta y búsqueda), `study/modules-service.ts`, `study/quest*.ts`, `study/self-test.ts`, `study/practical-manual.ts` + `pdf-render.ts`, `study/quota.ts` |
+| **Entreno** | `training` (con `videos`, `talonamiento`, `tests`), `planning`, `goals` | `/api/training`, `/api/planning`, `/api/ai-plan`, `/api/routine` | `training/service.ts`, `training/throw-video*.ts`, `planning/plan-import`, `ai-plan/`, `rules/` |
+| **Salud** | `recovery` (`manana`, `habits`, `domingo`, `health`, `women`, `fisio`, `wellbeing`) | `/api/recovery`, `/api/health` | `health/`, `recovery/` |
+| **Nutrición** | `nutrition` (gasto, disponibilidad, informes, menús, alergias…) | `/api/nutrition`, `/api/ocr` | `nutrition/` |
+| **Finanzas** | `finance` (`budgets`, `history`, `more`, `trips`, `savings`, `forecast`, `shared`) | `/api/finance` | `finance/ledger.ts`, `balances.ts`, `budgets-service.ts`, `forecast-service.ts`, `split-service.ts` |
+| **Estudio** | `study` (`cards`, `modules`, `plan`, `exams`, `focus`) | `/api/study`, `/api/ai/*` | `ai/rag.ts`, `study/cards/`, `study/anki/`, `study/modules-service.ts` |
+| **Entrenadora y clubes** | `coach` (`athletes`, `videos`, `cuotas`, `multi`), `clubs` | `/api/coach`, `/api/clubs`, `/api/shared` | `coach/`, `managed/`, `clubs/` |
+| **Cuenta y administración** | `settings`, `admin`, `notifications` | `/api/account`, `/api/admin`, `/api/push` | `account/`, `privacy/`, `admin/` |
 
-Escala (27/10/2026): 125 modelos Prisma, 252 rutas `route.ts` y 88 páginas.
+Escala (v3.28.0): 181 modelos Prisma, 405 ficheros `route.ts` y 133 páginas.
 
 **Datos de cada módulo**
 - **Entreno:** una sesión guarda cabecera + detalle (fuerza, técnica, pista) → `DailyLoad` (PMC) se rehace desde esa fecha → `refreshReadiness`. Los vínculos de la entrenadora pasan siempre por `resolveAthleteId`.
@@ -207,25 +222,27 @@ Escala (27/10/2026): 125 modelos Prisma, 252 rutas `route.ts` y 88 páginas.
 
 | Ruta | Contenido |
 |---|---|
-| `src/lib/training/` | Motor de carga, importar del reloj, plantillas, temporizador, tabla de RM y %RM → kg, registrar desde el plan, 3 mejores por implemento; v1.6: kg del día (`autoreg.ts`), análisis de jabalina, temporadas, prehab y fatiga por zona; v1.7: diario técnico, comparador, simulador de intentos, combinadas, récords por categoría e importar calendario (`competition-tools.ts`) |
+| `src/lib/managed/` | Fichas de atletas sin cuenta: planes, cuotas, seguimiento, enlaces, reclamar y privacidad |
+| `src/lib/training/` | Motor de carga, vídeo de lanzamientos y medición, superseries, discos, talonamiento, importar del reloj, plantillas, temporizador, tabla de RM y %RM → kg, registrar desde el plan, 3 mejores por implemento; v1.6: kg del día (`autoreg.ts`), análisis de jabalina, temporadas, prehab y fatiga por zona; v1.7: diario técnico, comparador, simulador de intentos, combinadas, récords por categoría e importar calendario (`competition-tools.ts`) |
 | `src/lib/planning/` | Agenda del calendario, `plan-import/` (lector de PDF, versiones, servicio), cumplimiento, competición y calendario .ics; v1.6: afinamiento, recolocar y semanas tipo (sugerencias que no tocan el plan sin confirmar) |
 | `src/lib/ai-plan/` · `src/lib/routine/` | Crear planificación con IA: cuestionario, prompt, validación, expansión a días, ajustes y seguimiento · v1.7: rutina del cuestionario sin IA (perfil, PAR-Q, generador y proyección de progreso) |
 | `src/lib/rules/` | «Mis reglas»: preferencias y motor de avisos (control rápido, peso, VFC, lanzamientos, vídeo, sensaciones) y semáforo del día |
 | `src/lib/health/` | Ciclo menstrual y salud de la mujer (cifrado), patrón y predicción aprendida, salud ósea, anticoncepción y menopausia, enlaces para médica, fisio e informe anual, «entreno sola» |
 | `src/lib/report/` | Informe de solo lectura para la entrenadora |
-| `src/lib/finance/` | Contabilidad, presupuestos, importar extractos, viajes de competición y plazos; v1.7: presupuesto de temporada, justificantes y subidas de precio; v2.5: `balances.ts`, `budgets-service.ts`, historial editable y selector de cuenta |
-| `src/lib/ai/` | Proveedores de IA por usuario (`provider.ts`, `credentials.ts`), RAG, flashcards, coach semanal |
+| `src/lib/finance/` | Contabilidad, presupuestos, importar extractos, viajes (con huso), plazos, metas, previsión, patrimonio, suscripciones detectadas y gastos compartidos; v1.7: presupuesto de temporada, justificantes y subidas de precio; v2.5: `balances.ts`, `budgets-service.ts`, historial editable y selector de cuenta |
+| `src/lib/ai/` | Proveedores de IA por usuario (`provider.ts`, `credentials.ts`), RAG, flashcards, coach semanal, redacción sin recuperación (`recovery-redact.ts`) |
 | `src/lib/clubs/` · `src/lib/coach/` · `src/lib/log.ts` | Clubs y cuotas, panel del club · panel de la entrenadora, varias atletas y «qué pasa si» · registro JSON con lista blanca |
 | `src/lib/security/` · `src/lib/auth/` · `src/lib/privacy/` · `src/lib/files/` | 2FA, auditoría encadenada, cifrado y rotación de claves, CSP · sesión, permisos del coach, Argon2id y llaves de acceso · consentimientos, derechos, limitación y conservación · ficheros cifrados (fotos y justificantes) |
 | `src/lib/push/` · `src/lib/jobs/` · `src/lib/scheduler.ts` | Notificaciones (push y, desde la v1.10, Telegram) · cola · tareas programadas |
 | `src/lib/telegram/` · `src/lib/strava/` | v1.10 · Vincular Telegram con código y sondeo del bot · OAuth, sincronización y la política que deja fuera de la IA y del coach lo que llega de Strava (`policy.ts`) |
 | `prisma/` | Esquema, migraciones, seed y `scripts/user-admin.ts` |
 | `deploy/` · `scripts/update.sh` | Copias, fail2ban · actualizar con vuelta atrás |
-| `src/lib/recovery/` · `src/lib/nutrition/` · `src/lib/study/` | Readiness, importaciones (CSV, Apple Health), antropometría, citas y suplementos, bienestar y fotos de lesión · OpenFoodFacts y catálogo local, micronutrientes, foto de la comida y plan con IA (v1.10), agua, cocina (recetas, compra, comida de competición, plan semanal), sudoración y calendario de suplementos · horario, pomodoro, hábitos, plan hasta el examen, notas, tarjetas a mano, trabajos y franjas; v2.5: asignaturas y ruta (`modules-service.ts`), resumen TDAH, micro-pasos, cuota, «Evaluar nivel», Modo Juego (`quest*.ts`) y manual PDF (`practical-manual.ts`, `pdf-render.ts`) |
+| `src/lib/recovery/` · `src/lib/nutrition/` · `src/lib/study/` | Readiness, importaciones (CSV, Apple Health), antropometría, citas y suplementos, bienestar y fotos de lesión · OpenFoodFacts y catálogo local, micronutrientes, foto de la comida y plan con IA (v1.10), agua, cocina (recetas, compra, comida de competición, plan semanal), sudoración y calendario de suplementos · horario, pomodoro, hábitos, plan hasta el examen, notas, tarjetas (FSRS, huecos, imagen, Anki), voz y mapa mental, trabajos y franjas; v2.5: asignaturas y ruta (`modules-service.ts`), resumen TDAH, micro-pasos, cuota, «Evaluar nivel», Modo Juego (`quest*.ts`) y manual PDF (`practical-manual.ts`, `pdf-render.ts`) |
 | `src/lib/offline/` · `src/lib/account/` · `src/lib/demo/` | Bandeja sin conexión (IndexedDB: sesiones, agua, hábitos y comidas) · exportar, restaurar y borrar la cuenta · cuentas demo con datos sintéticos |
 | `src/lib/goals/` · `src/lib/review/` · `src/lib/admin/` | v1.8 · Objetivos (progreso puro + servicio) · revisión semanal · uso local, errores del servidor, integridad, aviso de copias y de versión nueva |
 | `src/lib/share*.ts` · `public/sw.js` | v1.8 · Compartir con Atlenza: el service worker guarda lo compartido en Cache Storage y `/share` propone el destino |
-| `e2e/` | Recorridos en Chromium: uso diario, seguridad, importar el plan y de la v1.4 a la v1.10 (con axe en `e2e/a11y.mts`) |
+| `src/lib/admin/backup-*.ts` | Copias: listar, descargar y subir a Google Drive |
+| `e2e/` | Recorridos en Chromium (un script por bloque; grupos por versión en `scripts/dev/e2e.sh`) |
 
 ## Auditoría de rendimiento (27/10/2026)
 
