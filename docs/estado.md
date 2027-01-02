@@ -2,16 +2,16 @@
 
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
-## Dónde estamos (31/12/2026)
-- **v3.28.1 en PR** (parche: el título de la sesión quedaba tapado por sus botones a 390 px; número propuesto). **v3.28.0 en `main`.** El encargo v3.21 a v3.28 está fusionado (PR 304 a 311): fuerza, recuperación y general, finanzas, tarjetas, estudio y nutrición, clubes, atletismo y vídeo con la entrenadora. Funciones y decisiones en `docs/roadmap-v3-21.md`; omitidos, solo los puntos World Athletics (licencia).
+## Dónde estamos (02/01/2027)
+- **v3.29.0 en PR** (cuerpo 3D, catálogo de ejercicios y barra con discos; número propuesto): 7 PR encadenados, #315 a #321, que **fusiona David en ese orden**. Decisiones en `docs/roadmap-v3-29.md`. **No desplegar con la F4 (#318) fusionada y la F5 (#319) sin fusionar:** el desplegable tendría 861 ejercicios.
+- **v3.28.1 en `main`.** El encargo v3.21 a v3.28 está fusionado (PR 304 a 311): fuerza, recuperación y general, finanzas, tarjetas, estudio y nutrición, clubes, atletismo y vídeo con la entrenadora. Funciones y decisiones en `docs/roadmap-v3-21.md`; omitidos, solo los puntos World Athletics (licencia).
 - **`TERMS_VERSION` = `2027-01-03`** (subió en v3.23, v3.25, v3.26 y v3.28): al actualizar, cada persona acepta de nuevo las condiciones.
 - **Servidor:** v3.18.0 es la última confirmada (28/12/2026). El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone. **Google Drive, sin probar contra el Google real.**
-- **Última migración:** `20290701080000_v3_28_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.27 constan desplegadas. Cómo saltar: `manual_docker_debian.md` § 8, «De v3.18 a v3.28 de una vez».
-- **Documentación:** puesta al día con la v3.28.0; índice en `docs/README.md`.
-
-- **v3.29 en curso** (cuerpo 3D, catálogo de ejercicios, barra con discos): 7 fases con PR encadenados que **fusiona David en orden**; plan, casillas y decisiones en `docs/roadmap-v3-29.md`.
+- **Última migración:** `20290801080000_v3_29_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.28 constan desplegadas. Cómo saltar: `manual_docker_debian.md` § 8, «De v3.18 a v3.29 de una vez».
+- **Documentación:** puesta al día con la v3.29.0; índice en `docs/README.md`.
 
 ## Probar en el iPhone (tras desplegar)
+- **v3.29:** figura 3D (fluidez al girar y con «Ver el movimiento», batería, memoria tras entrar y salir varias veces), buscador sin cobertura y barra con tus discos. La CI no puede medirlo.
 - **v3.28:** compartir un vídeo HEVC y verlo en el visor de la entrenadora; dejar de compartir.
 - **v3.27:** superponer dos vídeos.
 - **v3.26:** pasar lista, lista de espera y coche compartido.
@@ -22,7 +22,7 @@
 - **v3.21:** superseries sin cobertura.
 
 ## Siguiente bloque
-- **Nada comprometido** tras la v3.28. Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
+- **Nada comprometido** tras la v3.29. Los roadmaps del atleta (AT1–AT14) y de nutrición (NC0–NC14) están terminados. De la Suite de entrenadora solo queda **E7** (respuesta por enlace sin cuenta), que **no se hace sin petición expresa**.
 - **Vídeo de lanzamientos:** V1, V2 y V3 hechos. **V4 (seguimiento semiautomático), en prototipo:** con un vídeo real (en mano, nocturno, 25 fps) la cámara se compensa y la cola de la jabalina se sigue 3 fotogramas (cifras en `estado-historico.md`). **Antes de integrarlo:** dos vídeos más de la usuaria, uno de lado a 120–240 fps. Superponer, hecho en v3.27. Compartir uno a uno con la entrenadora, en v3.28. Fuera, sin autorizar: compartir de otra forma y tendencias. `TechnicalAttempt.videoUrl` sigue sin uso.
 
 ## Pendientes de la usuaria (no de código)

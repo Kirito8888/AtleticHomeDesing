@@ -300,9 +300,9 @@ dc up -d --build web
 docker image prune -f
 ```
 
-#### De v3.18 a v3.28 de una vez
+#### De v3.18 a v3.29 de una vez
 
-Se salta directamente: `update.sh` aplica en orden las diez migraciones que faltan (v3.19 a v3.28). Todas solo añaden. Este salto completo **no está probado sobre una copia de tus datos**: no te saltes el paso 1.
+Se salta directamente: `update.sh` aplica en orden las once migraciones que faltan (v3.19 a v3.29). Todas solo añaden. Este salto completo **no está probado sobre una copia de tus datos**: no te saltes el paso 1.
 
 **1. Copia previa (base de datos y ficheros).** `update.sh` copia solo la base de datos. Haz antes una copia completa:
 
@@ -328,7 +328,7 @@ Sin el servicio `backup`, usa las órdenes de [copias manuales](#manuales-o-con-
 bash scripts/ops/doctor.sh --all
 ```
 
-- *Ajustes → Estado del servidor*: la última migración es `20290701080000_v3_28_features`.
+- *Ajustes → Estado del servidor*: la última migración es `20290801080000_v3_29_features`.
 - Al entrar, cada persona acepta de nuevo las condiciones.
 - Si quieres copias en Google Drive: *Administración → Copias de seguridad* ([copias](#automáticas-servicio-backup-recomendado)).
 
@@ -348,6 +348,10 @@ La base de datos se queda migrada. La v3.18 ignora las tablas y columnas nuevas,
 Volver también la base de datos atrás (restaurar `backups-pre-update/`, § 8) borra todo lo anotado después de actualizar.
 
 Las guías `docs/migracion-v3-*.md` explican cada salto.
+
+#### De v3.28 a v3.29 (cuerpo 3D, catálogo y barra con discos)
+
+Con migración `20290801080000_v3_29_features` (columnas en `Exercise`). Sin variables nuevas. `./scripts/update.sh` y `bash scripts/ops/doctor.sh --all`. Al arrancar se importa el catálogo de ejercicios; los que ya había conservan su historial. Detalle: `docs/migracion-v3-28-a-v3-29.md`.
 
 #### De v3.27 a v3.28 (vídeo con la entrenadora)
 

@@ -2,6 +2,20 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## v3.29.0 — Cuerpo 3D, catálogo de ejercicios y barra con discos (02/01/2027)
+
+**Con migración** (`20290801080000_v3_29_features`, solo añade columnas a `Exercise`), una dependencia de producción nueva (`three`, MIT); sin variables nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-28-a-v3-29.md`.
+
+- **Figura 3D:** gira con el dedo, tócala y dice el músculo. Hombre o mujer, y más detalle al ampliar. Si el móvil no puede con ella, sale la silueta de siempre.
+- **Músculos por ejercicio:** principales en rojo y de apoyo en naranja, en la ficha, en el registro de fuerza y en el resumen de la sesión.
+- **Carga por músculo** de 7 y 28 días frente a tu pauta (Rendimiento). Solo cuenta la fuerza.
+- **Molestias sobre la figura:** toca la zona o la articulación. Los permisos y el consentimiento no cambian.
+- **861 ejercicios del catálogo** con instrucciones, equipo, dificultad y otros nombres. Los tuyos y tu historial no cambian.
+- **Buscador de ejercicios:** sin tildes, con otros nombres, por músculo, equipo y movimiento; primero los recientes y los tuyos. Las páginas pesan entre 3 y 11 veces menos.
+- **Barra con discos dibujada** en el registro, el calentamiento, Mis RM y el plan del día, con tus discos o con unos de ejemplo.
+- **Movimiento:** seis ejercicios sin carga se ven en marcha: sentadilla, flexiones, flexiones en pica, dominadas supinas, crunch y salto de tijera.
+- **Arreglado:** el campo de peso cortaba los decimales de los números largos («162,5»).
+
 ## v3.28.1 — El título de la sesión ya no queda tapado (31/12/2026)
 
 Sin migración ni variables nuevas.

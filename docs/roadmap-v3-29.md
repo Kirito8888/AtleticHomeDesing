@@ -10,7 +10,7 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 | F4 | `claude/v329-f4-catalogo` | #318 | F3 |
 | F5 | `claude/v329-f5-buscador` | #319 | F4 |
 | F6 | `claude/v329-f6-barra` | #320 | F5 |
-| F7 | `claude/v329-f7-movimiento-cierre` | — | F6 |
+| F7 | `claude/v329-f7-movimiento-cierre` | #321 | F6 |
 
 **Puerta entre fases:** no se empieza la siguiente hasta que todos los jobs del último commit del PR estén en verde (saltado por «Cambios» vale; cancelado o pendiente, no). La CI corre en `pull_request` sin filtro de rama base: los PR encadenados también la pasan. Un arreglo en una fase anterior se lleva a las siguientes con `merge`.
 
@@ -45,8 +45,8 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - [x] RM, tabla de RM, registro, plan del día y calentamiento
 
 ## F7 · Movimiento y cierre
-- [ ] 8 animaciones, aparte y con botón
-- [ ] Cierre completo de versión (3.29.0 propuesto)
+- [x] Animaciones aparte y con botón: 6 de las 8 (ver decisiones)
+- [x] Cierre completo de versión (3.29.0 propuesto)
 
 ## Decisiones
 - **F1 · Ficheros `.glb` sin comprimir en el repo:** Next ya los manda con gzip (`model/gltf-binary` es comprimible), así que no hace falta `.gz` ni `DecompressionStream`. `e2e:figura` lo vigila. Tamaños: ligera 0,99 MB (0,61 con gzip); completa 5,07 MB (2,5).
@@ -70,4 +70,6 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - **F6 · Si no sale exacto** se dibujan las dos opciones (un lado de cada una, para que los números se lean). En calentamiento y rampas también va un solo lado.
 - **F6 · Ejemplo:** barra de 20 kg y discos estándar, rotulado en cada texto. «Poner los míos» abre el editor en el propio registro o en Mis RM, que ahora lo tiene.
 - **F6 · Lo que ve la entrenadora no cambia:** en sus pantallas del plan no hay barras, porque serían los discos de otra persona.
+- **F7 · Seis de ocho animaciones:** el pino del modelo es libre y el ejercicio del catálogo es contra una pared; la flexión lateral del catálogo va siempre con peso (mancuernas, polea o banco). Ningún ejercicio es ese mismo movimiento, así que no se usan y sus ficheros no se incluyen.
+- **F7 · Nunca empieza solo**, tampoco con movimiento normal: hay que pulsar. Repite hasta «Parar»; a 30 fotogramas por segundo como mucho, y nada si no se ve.
 - **El modelo ligero** termina en la 1.x del proyecto original: no subir a la 2.0 sin buscarle sustituto.

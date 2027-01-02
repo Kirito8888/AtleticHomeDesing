@@ -54,7 +54,7 @@ describe("paleta de la figura", () => {
   });
 
   it("los ficheros versionados son los del manifiesto y su nombre lleva su huella", () => {
-    const named = Object.values(RIG.files).map((u) => u.replace("/figure/", "")).sort();
+    const named = [...Object.values(RIG.files), ...Object.values(RIG.motions).flatMap((m) => Object.values(m.files))].map((u) => u.replace("/figure/", "")).sort();
     expect(readdirSync("public/figure").filter((f) => f.endsWith(".glb")).sort()).toEqual(named);
     for (const f of named) expect(createHash("sha256").update(readFileSync(`public/figure/${f}`)).digest("hex").slice(0, 8)).toBe(f.split(".")[1]);
   });
