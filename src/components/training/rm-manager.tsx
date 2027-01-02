@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Chips, Field } from "@/components/form/chips";
 import { ExercisePicker } from "@/components/training/exercise-picker";
+import { BarbellLoad, ExampleNote, PlatesEditor } from "@/components/training/plates-panel";
 import { useExercises } from "@/components/training/use-exercises";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,17 +15,31 @@ import { Select } from "@/components/ui/select";
 import { api } from "@/lib/client-api";
 import { formatDate, formatNum } from "@/lib/format";
 import type { PickerContext } from "@/lib/training/exercise-search";
+import type { PlateSet } from "@/lib/training/plates";
+import { saveGymPrefs } from "@/lib/training/save-gym-prefs";
 import { apreAdjust } from "@/lib/training/rm";
 
-type Rm = { id: string; name: string; key: string; kg: number; perHand: boolean; source: string; effectiveFrom: string };
+type Rm = { id: string; name: string; key: string; kg: number; perHand: boolean; source: string; effectiveFrom: string; /** Se hace con barra (ejercicio reconocido). */ barbell: boolean };
 type PlanRm = { name: string; kg: number; perHand: boolean; used: boolean; from: string; current: number | null };
 
 const SOURCE: Record<string, string> = { MANUAL: "a mano", PLAN: "del plan", TEST: "serie de test", APRE: "APRE" };
 const num = (s: string) => Number(s.replace(",", "."));
 
-export function RmManager({ rms, picker, unlinked }: { rms: Rm[]; picker: PickerContext; unlinked: { noRm: string[]; noCatalog: string[] } }) {
+export function RmManager({ rms, picker, unlinked, plates: saved }: { plates: PlateSet | null; rms: Rm[]; picker: PickerContext; unlinked: { noRm: string[]; noCatalog: string[] } }) {
   const router = useRouter();
   const exercises = useExercises(picker);
+  const [plates, setPlates] = useState(saved);
+  const discs = useRef<HTMLDetailsElement>(null);
+  const openDiscs = () => {
+    if (!discs.current) return;
+    discs.current.open = true;
+    discs.current.scrollIntoView({ block: "center" });
+  };
+  // Desde el plan del día se llega con /training/rm#discos: el editor sale abierto
+  useEffect(() => {
+    if (location.hash === "#discos") openDiscs();
+  }, []);
+  const withBar = (r: Rm | undefined) => Boolean(r && r.barbell && !r.perHand);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
   const [kg, setKg] = useState("");
@@ -64,7 +79,8 @@ export function RmManager({ rms, picker, unlinked }: { rms: Rm[]; picker: Picker
           {rms.length ? (
             <ul className="grid gap-1.5" aria-label="RM vigentes">
               {rms.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-2">
+                <li key={r.id} className="grid gap-1">
+                  <div className="flex items-center justify-between gap-2">
                   <span className="min-w-0">
                     <span className="font-medium">{r.name}</span>
                     <span className="block text-xs text-muted-foreground">
@@ -83,12 +99,15 @@ export function RmManager({ rms, picker, unlinked }: { rms: Rm[]; picker: Picker
                       Borrar
                     </button>
                   </span>
+                  </div>
+                  {withBar(r) ? <BarbellLoad weightKg={r.kg} set={plates} /> : null}
                 </li>
               ))}
             </ul>
           ) : (
             <p className="text-muted-foreground">Sin RM todavía. Impórtalas del anexo de tu plan o añádelas.</p>
           )}
+          {!plates && rms.some(withBar) ? <ExampleNote onSetup={openDiscs} /> : null}
           <form
             className="grid gap-2 border-t pt-3"
             onSubmit={(e) => {
@@ -214,6 +233,11 @@ export function RmManager({ rms, picker, unlinked }: { rms: Rm[]; picker: Picker
                 RM estimada: <strong>{formatNum(testResult.estimated, 1)} kg</strong>
                 {testResult.change != null ? ` (${testResult.change > 0 ? "+" : ""}${formatNum(testResult.change * 100, 1)} % frente a ${formatNum(testResult.current ?? 0, 2)})` : ""}.{" "}
                 {testResult.update ? "Cambia lo suficiente: conviene actualizarla." : "Diferencia pequeña: puede ser el día, no el bloque. Mantén la de tu tabla."}
+                {withBar(rms.find((r) => r.name === testName)) ? (
+                  <div className="mt-2">
+                    <BarbellLoad weightKg={testResult.estimated} set={plates} />
+                  </div>
+                ) : null}
                 {testResult.update ? (
                   <Button
                     type="button"
@@ -260,6 +284,24 @@ export function RmManager({ rms, picker, unlinked }: { rms: Rm[]; picker: Picker
                 Serie 4 y próxima sesión: <strong>{apreAdjust(apreProto, apreReps).text}</strong>.
               </p>
             ) : null}
+          </CardContent>
+        </Card>
+
+        <Card id="discos" className="scroll-mt-20 gap-3 py-4">
+          <CardHeader className="px-4">
+            <CardTitle className="text-sm">Mi barra y mis discos</CardTitle>
+          </CardHeader>
+          <CardContent className="px-4">
+            <details ref={discs}>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground">{plates ? `Barra de ${formatNum(plates.barKg, 2)} kg. Cambiar` : "Ponlos una vez y las barras saldrán con tu material"}</summary>
+              <PlatesEditor
+                key={plates ? "mine" : "new"}
+                value={plates}
+                onSave={async (v) => {
+                  if (await saveGymPrefs({ plates: v }, "Mis discos")) setPlates(v);
+                }}
+              />
+            </details>
           </CardContent>
         </Card>
 

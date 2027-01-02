@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { ArrowDown, Copy, Dumbbell, Link2, Plus, Trash2, Unlink } from "lucide-react";
 
 import { SessionMuscles } from "@/components/figure/session-muscles";
 import { Stepper } from "@/components/form/stepper";
-import { PlatesEditor, PlatesLine } from "@/components/training/plates-panel";
+import { BarbellLoad, ExampleNote, PlatesEditor } from "@/components/training/plates-panel";
 import { ExercisePicker } from "@/components/training/exercise-picker";
 import { useExercises } from "@/components/training/use-exercises";
 import { WarmupPanel } from "@/components/training/warmup-panel";
@@ -15,7 +15,7 @@ import { formatDate, formatNum } from "@/lib/format";
 import type { FigureBody } from "@/lib/figure/rig-types";
 import { suggestKg } from "@/lib/training/autoreg";
 import type { ExerciseOption, PickerContext } from "@/lib/training/exercise-search";
-import { type PlateSet, sideLoads } from "@/lib/training/plates";
+import type { PlateSet } from "@/lib/training/plates";
 import { type PreviousByExercise, prefillSets, summarizePrevious } from "@/lib/training/previous-sets";
 import { type RoundMode, roundTo } from "@/lib/training/rm";
 import { saveGymPrefs } from "@/lib/training/save-gym-prefs";
@@ -154,7 +154,13 @@ export function StrengthLogger({
   const [plates, setPlates] = useState(gym?.plates ?? null);
   const [warmup, setWarmup] = useState(gym?.warmupSets ?? []);
   const [editPlates, setEditPlates] = useState(false);
-  const loads = useMemo(() => (plates ? sideLoads(plates.plates) : null), [plates]);
+  const toolsId = useId();
+  const openTools = (key: string) => {
+    const d = document.getElementById(`${toolsId}${key}`);
+    if (!(d instanceof HTMLDetailsElement)) return;
+    d.open = true;
+    d.scrollIntoView({ block: "nearest" });
+  };
   const [nextUp, setNextUp] = useState<{ from: string; key: string; set: number } | null>(null);
   const groups = groupsOf(blocks);
 
@@ -290,8 +296,14 @@ export function StrengthLogger({
                   <Stepper label={`Peso serie ${i + 1}`} value={s.weightKg} onChange={(v) => setField(block.key, i, { weightKg: v })} step={2.5} decimals={2} max={1000} suffix="kg" />
                   <Stepper label={`Repeticiones serie ${i + 1}`} value={s.reps} onChange={(v) => setField(block.key, i, { reps: v })} max={200} suffix="reps" />
                 </div>
-                {barbell && plates && loads && s.weightKg && (i === 0 || block.sets[i - 1].weightKg !== s.weightKg) ? (
-                  <PlatesLine weightKg={s.weightKg} set={plates} loads={loads} label={`la serie ${i + 1}`} onUse={(v) => setField(block.key, i, { weightKg: v })} />
+                {barbell && gym && s.weightKg ? (
+                  i > 0 && block.sets[i - 1].weightKg === s.weightKg ? (
+                    <p className="text-center text-xs text-muted-foreground" data-testid="plates-same">
+                      La misma barra que en la serie {i}
+                    </p>
+                  ) : (
+                    <BarbellLoad weightKg={s.weightKg} set={plates} label={`la serie ${i + 1}`} onUse={(v) => setField(block.key, i, { weightKg: v })} />
+                  )
                 ) : null}
                 {!s.isWarmup ? (
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -360,6 +372,8 @@ export function StrengthLogger({
                 ) : null}
               </div>
             ))}
+
+            {barbell && gym && !plates && block.sets.some((s) => s.weightKg) ? <ExampleNote onSetup={() => openTools(block.key)} /> : null}
 
             {(() => {
               const nk = nextKg?.[block.exerciseId];
@@ -453,13 +467,14 @@ export function StrengthLogger({
             ) : null}
 
             {bi > 0 || gym ? (
-              <details data-testid="block-tools">
+              <details id={`${toolsId}${block.key}`} data-testid="block-tools">
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground">Calentamiento, superserie{barbell && gym ? " y discos" : ""}</summary>
                 <div className="grid gap-4 pt-1">
                   {gym ? (
                     <WarmupPanel
                       workKg={workKg}
                       rows={warmRows}
+                      bar={barbell ? { set: plates } : undefined}
                       steps={warmup}
                       onAdd={() => {
                         setNextUp(null); // los números de serie cambian

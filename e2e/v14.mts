@@ -139,7 +139,7 @@ await page.fill("#rm-name", "Sentadilla frontal");
 await page.fill("#rm-kg", "100");
 await page.getByRole("button", { name: "Añadir" }).click();
 await toast(/RM guardada/);
-await page.getByLabel("RM vigentes").getByText("100 kg").waitFor();
+await page.getByLabel("RM vigentes").getByText("100 kg", { exact: true }).first().waitFor();
 // Serie de test: 85 kg × 6 → 102 kg (+2 %): no cambia; 90 × 8 → 114 kg (+14 %): sí
 await page.fill("#t-kg", "85");
 await radio("Repeticiones de la serie de test", "6").click();

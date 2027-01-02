@@ -95,3 +95,27 @@ export function annotateKg(blocks: PlanBlock[], rms: RmEntry[], aliases: Map<str
     };
   });
 }
+
+/** Kilos de una celda de carga: «80 kg» o desde %RM. Vacío si es por mano, no se sabe o no es un peso. */
+export function rowKgs(load: string, rm: RmEntry | null, step: number, round: RoundMode = "nearest"): number[] {
+  if (/mano|cada/i.test(load)) return [];
+  const abs = /^\s*(\d+(?:[.,]\d+)?)\s*kg\b/i.exec(load);
+  if (abs) return [Number(abs[1].replace(",", "."))];
+  return rm && !rm.perHand && isRmLoad(load) ? parsePercents(load).map((p) => roundTo((rm.kg * p) / 100, step, round)) : [];
+}
+
+/** v3.29 F6 · Añade a las filas con barra los kilos de cada carga (las rampas son del ejercicio siguiente). */
+export function annotateBar(blocks: PlanBlock[], ctx: { rms: RmEntry[]; aliases: Map<string, string>; step: number; round?: RoundMode; isBarbell: (name: string) => boolean }): PlanBlock[] {
+  return blocks.map((b) => {
+    if (b.kind !== "table") return b;
+    return {
+      ...b,
+      rows: b.rows.map((r, i) => {
+        const target = r.ramp ? b.rows.slice(i + 1).find((x) => !x.ramp) : r;
+        if (!target || !ctx.isBarbell(target.exercise)) return r;
+        const bar = rowKgs(r.load, findRm(target.exercise, ctx.rms, ctx.aliases), ctx.step, ctx.round).filter((k) => k > 0);
+        return bar.length ? { ...r, bar } : r;
+      }),
+    };
+  });
+}

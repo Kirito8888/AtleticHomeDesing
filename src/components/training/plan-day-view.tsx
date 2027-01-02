@@ -1,12 +1,16 @@
+import { BarbellLoad, BarbellLoads, ExampleNote } from "@/components/training/plates-panel";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PlanBlock, PlanRow } from "@/lib/planning/plan-import/types";
+import type { PlateSet } from "@/lib/training/plates";
 import { citationsFor, doiUrl } from "@/lib/training/prescription";
 import { cn } from "@/lib/utils";
 
 const empty = (s: string) => !s || s === "-";
 
-function Exercise({ row }: { row: PlanRow }) {
+function Exercise({ row, set }: { row: PlanRow; set?: PlateSet | null }) {
+  // `undefined`: esta pantalla no dibuja barras (otra persona mira el plan)
+  const bar = set === undefined ? [] : (row.bar ?? []);
   if (row.ramp) {
     // Series de aproximación: discretas, no cuentan.
     return (
@@ -15,6 +19,11 @@ function Exercise({ row }: { row: PlanRow }) {
         {empty(row.load) ? "" : ` · ${row.load}`}
         {row.kg ? ` (${row.kg})` : ""}
         {empty(row.rest) ? "" : ` · desc. ${row.rest}`}
+        {bar.length ? (
+          <div className="mt-2">
+            <BarbellLoads items={bar.map((kg) => ({ kg }))} set={set!} />
+          </div>
+        ) : null}
       </li>
     );
   }
@@ -42,6 +51,7 @@ function Exercise({ row }: { row: PlanRow }) {
             </div>
           ))}
       </dl>
+      {bar.length ? <div className="mt-3">{bar.length === 1 ? <BarbellLoad weightKg={bar[0]} set={set!} /> : <BarbellLoads items={bar.map((kg) => ({ kg }))} set={set!} />}</div> : null}
       {row.basis ? <Basis basis={row.basis} /> : null}
       {row.how ? (
         <details className="mt-2 text-sm">
@@ -82,7 +92,7 @@ function Basis({ basis }: { basis: NonNullable<PlanRow["basis"]> }) {
  * El día del plan importado, legible en el móvil: apartados de texto, una
  * tarjeta por ejercicio (series, carga y RIR a la vista) y «Por qué» plegado.
  */
-export function PlanDayView({ blocks, heading }: { blocks: PlanBlock[]; heading?: React.ReactNode }) {
+export function PlanDayView({ blocks, heading, plates }: { /** Mis discos (`null`: de ejemplo). Sin pasarlo no hay barras. */ plates?: PlateSet | null; blocks: PlanBlock[]; heading?: React.ReactNode }) {
   return (
     <Card className="mb-4 gap-3 py-4">
       <CardHeader className="px-4">
@@ -90,11 +100,12 @@ export function PlanDayView({ blocks, heading }: { blocks: PlanBlock[]; heading?
         {heading ? <div className="text-xs text-muted-foreground">{heading}</div> : null}
       </CardHeader>
       <CardContent className="grid gap-3 px-4">
+        {plates === null && blocks.some((b) => b.kind === "table" && b.rows.some((r) => r.bar)) ? <ExampleNote /> : null}
         {blocks.map((b, i) =>
           b.kind === "table" ? (
             <ul key={i} className="grid gap-2 lg:grid-cols-2" aria-label="Ejercicios">
               {b.rows.map((r, j) => (
-                <Exercise key={j} row={r} />
+                <Exercise key={j} row={r} set={plates} />
               ))}
             </ul>
           ) : b.kind === "why" ? (

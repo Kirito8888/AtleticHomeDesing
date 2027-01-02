@@ -87,6 +87,16 @@ describe.skipIf(!HAS_DB)("tabla de RM (BD real)", () => {
     expect(ctx.exerciseAliases.get("remo con barra raro")).toBe(ex.id);
   });
 
+  it("v3.29 · del nombre al ejercicio: sin paréntesis antes que con él, lo propio por encima, y barra solo si se reconoce", async () => {
+    const pistol = await prisma.exercise.findFirstOrThrow({ where: { userId: null, name: "Sentadilla pistol" } });
+    const ctx = await svc.rmContext(userId);
+    expect(ctx.catalog.get("sentadilla pistol")).toBe(pistol.id);
+    expect(["Sentadilla trasera", "press de banca con barra", "Press de banca con mancuernas", "Algo raro"].map(ctx.isBarbell)).toEqual([true, true, false, false]);
+    const own = await prisma.exercise.create({ data: { userId, name: "Sentadilla pistol", loadType: "BARBELL" } });
+    const mine = await svc.rmContext(userId);
+    expect([mine.catalog.get("sentadilla pistol"), mine.isBarbell("Sentadilla pistol")]).toEqual([own.id, true]);
+  });
+
   it("mis reglas: por defecto y actualización parcial validada", async () => {
     expect((await prefs.getPrefs(userId)).kgStep).toBe(2.5);
     expect(await prefs.updatePrefs(userId, { kgStep: 1.25, weightMinKg: 70 })).toMatchObject({ kgStep: 1.25, weightMinKg: 70, squeezeMax: null });

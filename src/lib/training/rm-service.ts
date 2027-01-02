@@ -86,14 +86,25 @@ export async function rmContext(userId: string) {
   const [rms, aliases, exercises, prefs] = await Promise.all([
     currentRms(userId),
     prisma.exerciseAlias.findMany({ where: { userId } }),
-    prisma.exercise.findMany({ where: { OR: [{ userId: null }, { userId }] }, select: { id: true, name: true } }),
+    prisma.exercise.findMany({ where: { OR: [{ userId: null }, { userId }] }, select: { id: true, name: true, userId: true, aliases: true, loadType: true } }),
     getPrefs(userId),
   ]);
+  // Si dos nombres se quedan iguales al normalizar («X» y «X (asistida)»), manda el que no lleva paréntesis; y sobre todos, el propio
+  const weight = (e: { name: string; userId: string | null }) => (e.userId ? 2 : e.name.includes("(") ? 0 : 1);
+  const byName = new Map([...exercises].sort((a, b) => weight(a) - weight(b)).map((e) => [nameKey(e.name), e]));
+  const byAlias = new Map(exercises.flatMap((e) => e.aliases.map((a) => [nameKey(a), e] as const)));
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const linked = new Map(aliases.filter((a) => a.exerciseId).map((a) => [a.key, a.exerciseId!]));
   return {
+    /** ¿Se hace con barra? Solo si se reconoce el ejercicio (enlace, nombre o alias exactos): ante la duda, no. */
+    isBarbell: (name: string) => {
+      const k = nameKey(name);
+      return (byId.get(linked.get(k) ?? "") ?? byName.get(k) ?? byAlias.get(k))?.loadType === "BARBELL";
+    },
     rms,
     aliases: new Map(aliases.filter((a) => a.rmKey).map((a) => [a.key, a.rmKey!])),
-    exerciseAliases: new Map(aliases.filter((a) => a.exerciseId).map((a) => [a.key, a.exerciseId!])),
-    catalog: new Map(exercises.map((e) => [nameKey(e.name), e.id])),
+    exerciseAliases: linked,
+    catalog: new Map([...byName].map(([k, e]) => [k, e.id])),
     step: prefs.kgStep,
     round: prefs.rmRound,
     prefs,

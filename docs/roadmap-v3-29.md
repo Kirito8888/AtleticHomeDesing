@@ -9,7 +9,7 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 | F3 | `claude/v329-f3-carga-lesiones` | #317 | F2 |
 | F4 | `claude/v329-f4-catalogo` | #318 | F3 |
 | F5 | `claude/v329-f5-buscador` | #319 | F4 |
-| F6 | `claude/v329-f6-barra` | — | F5 |
+| F6 | `claude/v329-f6-barra` | #320 | F5 |
 | F7 | `claude/v329-f7-movimiento-cierre` | — | F6 |
 
 **Puerta entre fases:** no se empieza la siguiente hasta que todos los jobs del último commit del PR estén en verde (saltado por «Cambios» vale; cancelado o pendiente, no). La CI corre en `pull_request` sin filtro de rama base: los PR encadenados también la pasan. Un arreglo en una fase anterior se lleva a las siguientes con `merge`.
@@ -41,8 +41,8 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - [x] Todos los usos de `exerciseOptions`, sin red, peso medido antes y después
 
 ## F6 · Barra con discos
-- [ ] `BarbellView` animado, con texto siempre visible
-- [ ] RM, tabla de RM, registro, plan del día y calentamiento
+- [x] `BarbellView` animado, con texto siempre visible
+- [x] RM, tabla de RM, registro, plan del día y calentamiento
 
 ## F7 · Movimiento y cierre
 - [ ] 8 animaciones, aparte y con botón
@@ -66,4 +66,8 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - **F5 · El catálogo se baja una vez por versión** (`/api/training/exercises/catalog`, solo ejercicios globales), se guarda en el móvil y se busca allí: también sin red. La página solo lleva los propios, los usados y los de la sesión. Peso del HTML, antes y después: nueva sesión 334 → 92 KB, Mis RM 178 → 58 KB, Biblioteca 583 → 50 KB.
 - **F5 · Orden:** nombre o alias exacto, recientes, propios y el resto. El filtro de músculo mira solo los principales. Un ejercicio propio se filtra por su grupo y por con qué se carga.
 - **F5 · RM y plan siguen admitiendo texto libre:** elegir solo rellena el nombre.
+- **F6 · Cuándo sale la barra:** solo si el ejercicio se reconoce (enlace, nombre o alias exactos) y se carga con barra. Por mano, nunca. En el registro, una serie con el mismo peso que la anterior lo dice en texto en vez de repetir el dibujo.
+- **F6 · Si no sale exacto** se dibujan las dos opciones (un lado de cada una, para que los números se lean). En calentamiento y rampas también va un solo lado.
+- **F6 · Ejemplo:** barra de 20 kg y discos estándar, rotulado en cada texto. «Poner los míos» abre el editor en el propio registro o en Mis RM, que ahora lo tiene.
+- **F6 · Lo que ve la entrenadora no cambia:** en sus pantallas del plan no hay barras, porque serían los discos de otra persona.
 - **El modelo ligero** termina en la 1.x del proyecto original: no subir a la 2.0 sin buscarle sustituto.

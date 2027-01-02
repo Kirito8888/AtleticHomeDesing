@@ -7,7 +7,7 @@ import { PlanDayView } from "@/components/training/plan-day-view";
 import { Button } from "@/components/ui/button";
 import { pageUser } from "@/lib/auth/page";
 import { dayView } from "@/lib/ai-plan/day-view";
-import { annotateKg } from "@/lib/training/plan-to-form";
+import { annotateBar, annotateKg } from "@/lib/training/plan-to-form";
 import { rmContext } from "@/lib/training/rm-service";
 import { RuleAlerts } from "@/components/rules/rule-alerts";
 import { today, toIsoDay } from "@/lib/dates";
@@ -73,9 +73,9 @@ export default async function PlanDayPage({ params }: PageProps<"/planning/plan/
         const v = dayView(d);
         return d.meso.status === "DRAFT" ? null : <DayActions dayId={d.id} mode={d.mode} hasLight={v.hasLight} swappable={v.swappable} />;
       })()}
-      <PlanDayView blocks={annotateKg(dayView(d).blocks, rmCtx.rms, rmCtx.aliases, rmCtx.step, rmCtx.round)} heading={
+      <PlanDayView plates={rmCtx.prefs.plates} blocks={annotateBar(annotateKg(dayView(d).blocks, rmCtx.rms, rmCtx.aliases, rmCtx.step, rmCtx.round), rmCtx)} heading={
           <>
-            <Link href={`/planning/meso/${d.meso.code}`} className="underline-offset-2 hover:underline">
+            <Link href={`/planning/meso/${d.meso.code}`} className="inline-flex items-center underline-offset-2 hover:underline max-md:min-h-11">
               {d.meso.code} · {d.meso.name}
             </Link>{" "}
             · {d.code}

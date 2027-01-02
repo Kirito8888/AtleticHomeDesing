@@ -15,7 +15,7 @@ import { pageUser } from "@/lib/auth/page";
 import { formatDate, formatDuration, formatNum, formatPace, SESSION_TYPE_LABEL, TECHNICAL_EVENT_LABEL } from "@/lib/format";
 import { figureBody } from "@/lib/figure/body-service";
 import { dayView } from "@/lib/ai-plan/day-view";
-import { annotateKg } from "@/lib/training/plan-to-form";
+import { annotateBar, annotateKg } from "@/lib/training/plan-to-form";
 import { rmContext } from "@/lib/training/rm-service";
 import { RuleAlerts } from "@/components/rules/rule-alerts";
 import { today, toIsoDay } from "@/lib/dates";
@@ -159,7 +159,8 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
       ) : null}
       {plan && view ? (
         <PlanDayView
-          blocks={rmCtx ? annotateKg(view.blocks, rmCtx.rms, rmCtx.aliases, rmCtx.step, rmCtx.round) : view.blocks}
+          plates={rmCtx?.prefs.plates}
+          blocks={rmCtx ? annotateBar(annotateKg(view.blocks, rmCtx.rms, rmCtx.aliases, rmCtx.step, rmCtx.round), rmCtx) : view.blocks}
           heading={
             <>
               <Link href={`/planning/meso/${plan.meso.code}`} className="underline-offset-2 hover:underline">

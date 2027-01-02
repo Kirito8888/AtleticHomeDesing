@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
+import { BarbellLoads } from "@/components/training/plates-panel";
 import { Button } from "@/components/ui/button";
 import { formatNum } from "@/lib/format";
+import type { PlateSet } from "@/lib/training/plates";
 import type { WarmupRow, WarmupStep } from "@/lib/training/warmup-sets";
 
 const small = "h-9 w-16 rounded-md border bg-transparent px-2 text-center text-sm tabular-nums max-md:h-11";
 
 /** Calentamiento por % de la carga: propuesta a la vista, se añade con un toque y los porcentajes se cambian aquí. */
-export function WarmupPanel({ workKg, rows, steps, onAdd, onSteps }: { workKg: number; rows: WarmupRow[]; steps: WarmupStep[]; onAdd: () => void; onSteps: (s: WarmupStep[]) => void }) {
+export function WarmupPanel({ workKg, rows, steps, bar, onAdd, onSteps }: { /** Ejercicio con barra: dibuja qué poner en cada serie. */ bar?: { set: PlateSet | null }; workKg: number; rows: WarmupRow[]; steps: WarmupStep[]; onAdd: () => void; onSteps: (s: WarmupStep[]) => void }) {
   const [draft, setDraft] = useState<Array<{ pct: string; reps: string }> | null>(null);
   const parsed = draft?.map((d) => ({ pct: Number(d.pct), reps: Number(d.reps) })) ?? [];
   const valid = parsed.length > 0 && parsed.every((d) => Number.isInteger(d.pct) && d.pct >= 5 && d.pct <= 95 && Number.isInteger(d.reps) && d.reps >= 1 && d.reps <= 20);
@@ -26,6 +28,7 @@ export function WarmupPanel({ workKg, rows, steps, onAdd, onSteps }: { workKg: n
             {rows.map((r) => `${formatNum(r.kg, 2)} kg × ${r.reps}`).join(" · ")}
             <span className="block text-xs text-muted-foreground">Sobre {formatNum(workKg, 2)} kg. Sustituye el calentamiento que no hayas marcado «Hecha».</span>
           </p>
+          {bar ? <BarbellLoads set={bar.set} items={rows.map((r) => ({ kg: r.kg, note: `${r.pct} % × ${r.reps}` }))} /> : null}
           <Button type="button" variant="outline" className="max-md:h-11" onClick={onAdd}>
             <Plus /> Añadir calentamiento
           </Button>
