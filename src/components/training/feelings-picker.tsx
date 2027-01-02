@@ -1,9 +1,11 @@
 "use client";
 
-import { BodyMap } from "@/components/form/body-map";
+import { PainFigure } from "@/components/figure/pain-figure";
 import { Chips } from "@/components/form/chips";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { toggleSide } from "@/lib/figure/pain-map";
+import type { FigureBody } from "@/lib/figure/rig-types";
 import { BODY_AREA_LABEL, type BodyAreaName } from "@/lib/recovery/injury-rules";
 
 export type FeelingValue = { area: BodyAreaName; side: "LEFT" | "RIGHT" | "BOTH" | null; pain: number };
@@ -16,9 +18,15 @@ const SIDES = [
 ];
 
 /** «¿Alguna molestia?»: zona, lado y dolor 1–10, sin escribir. */
-export function FeelingsPicker({ value, onChange }: { value: FeelingValue[]; onChange: (v: FeelingValue[]) => void }) {
+export function FeelingsPicker({ body, value, onChange }: { body: FigureBody; value: FeelingValue[]; onChange: (v: FeelingValue[]) => void }) {
   const set = (i: number, patch: Partial<FeelingValue>) => onChange(value.map((f, j) => (j === i ? { ...f, ...patch } : f)));
   const free = (Object.keys(BODY_AREA_LABEL) as BodyAreaName[]).filter((a) => !value.some((f) => f.area === a));
+  function pick(area: BodyAreaName, side: FeelingValue["side"]) {
+    const had = value.find((f) => f.area === area);
+    if (!had) return onChange([...value, { area, side, pain: 3 }]);
+    const next = toggleSide(had.side, side);
+    onChange(next ? value.map((f) => (f.area === area ? { ...f, ...next } : f)) : value.filter((f) => f.area !== area));
+  }
   return (
     <div className="grid gap-2">
       {value.map((f, i) => (
@@ -34,12 +42,7 @@ export function FeelingsPicker({ value, onChange }: { value: FeelingValue[]; onC
         </div>
       ))}
       {value.length < 8 ? (
-        <BodyMap
-          label="Toca dónde te molesta"
-          marked={value.map((f) => f.area)}
-          intensity={Object.fromEntries(value.map((f) => [f.area, f.pain]))}
-          onPick={(area) => (value.some((f) => f.area === area) ? onChange(value.filter((f) => f.area !== area)) : onChange([...value, { area, side: null, pain: 3 }]))}
-        />
+        <PainFigure body={body} label="Toca dónde te molesta" items={value} start="flat" onPick={pick} />
       ) : null}
       {free.length && value.length < 8 ? (
         <Select

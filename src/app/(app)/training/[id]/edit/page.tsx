@@ -12,9 +12,10 @@ import { planToBlocks } from "@/lib/training/plan-to-form";
 import { nextSessionSuggestions } from "@/lib/training/rir-deviation-service";
 import { lastSetsByExercise } from "@/lib/training/previous-sets-service";
 import { gymContext } from "@/lib/training/weekly-sets-service";
+import { pickerContext } from "@/lib/training/exercise-picker-service";
 import { autoregContext, rmContext } from "@/lib/training/rm-service";
 import { isEditableType, sessionToFormInitial } from "@/lib/training/form-initial";
-import { exerciseOptions, formSessionInclude } from "@/lib/training/session-queries";
+import { formSessionInclude } from "@/lib/training/session-queries";
 
 export const metadata = { title: "Editar sesión · Atlenza" };
 
@@ -22,9 +23,8 @@ export default async function EditSessionPage({ params }: PageProps<"/training/[
   const user = await pageUser();
   const autoreg = await autoregContext(user.id);
   const { id } = await params;
-  const [session, exercises, profile, previous] = await Promise.all([
+  const [session, profile, previous] = await Promise.all([
     prisma.trainingSession.findFirst({ where: { id, userId: user.id }, include: formSessionInclude }),
-    exerciseOptions(user.id),
     prisma.athleteProfile.findUnique({ where: { userId: user.id }, select: { bodyWeightKg: true } }),
     lastSetsByExercise(user.id, { excludeSessionId: id }),
   ]);
@@ -49,6 +49,7 @@ export default async function EditSessionPage({ params }: PageProps<"/training/[
       };
     }
   }
+  const picker = await pickerContext(user.id, initial.blocks?.map((b) => b.exerciseId));
   // AT4: borrador de kg por desviación de RIR (solo con regla activa y solo al registrar una sesión del plan; solo lectura)
   const next = planned ? await nextSessionSuggestions(user.id, session.id) : null;
   return (
@@ -71,7 +72,7 @@ export default async function EditSessionPage({ params }: PageProps<"/training/[
         </p>
       ) : null}
       <SessionForm
-        exercises={exercises}
+        picker={picker}
         defaultDate={initial.date}
         bodyWeightKg={session.strength?.bodyWeightKg ?? profile?.bodyWeightKg ?? null}
         initial={initial}

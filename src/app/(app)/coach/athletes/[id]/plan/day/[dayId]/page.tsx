@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 import { pageFichaPlan } from "@/lib/managed/page";
 import type { PlanBlock } from "@/lib/planning/plan-import/types";
 import { prisma } from "@/lib/prisma";
-import { exerciseOptions } from "@/lib/training/session-queries";
+import { pickerContext } from "@/lib/training/exercise-picker-service";
 
 export const metadata = { title: "Editar día de la ficha · Atlenza" };
 
@@ -20,7 +20,7 @@ export default async function EditFichaDayPage({ params }: { params: Promise<{ i
   const blocks = d.content as PlanBlock[];
   const notes = blocks.flatMap((b) => (b.kind === "text" ? [b.text] : [])).join("\n\n");
   const rows = blocks.flatMap((b) => (b.kind === "table" ? b.rows : [])).map((r) => ({ exercise: r.exercise, sets: r.sets, load: r.load, rir: r.rir, rest: r.rest, how: r.how }));
-  const [exercises, others] = await Promise.all([exerciseOptions(user.id), prisma.planDay.findMany({ where: { mesoId: d.mesoId, id: { not: d.id } }, select: { date: true } })]);
+  const [picker, others] = await Promise.all([pickerContext(user.id), prisma.planDay.findMany({ where: { mesoId: d.mesoId, id: { not: d.id } }, select: { date: true } })]);
   const back = `/coach/athletes/${id}/plan`;
   return (
     <>
@@ -33,7 +33,7 @@ export default async function EditFichaDayPage({ params }: { params: Promise<{ i
         athleteId={id}
         backHref={back}
         initial={{ title: d.title, durationMin: d.durationMin, type: d.type as "STRENGTH" | "TECHNICAL" | "TRACK" | "MIXED", notes, rows }}
-        exercises={exercises.map((e) => e.name)}
+        picker={picker}
         allWeeks={Boolean(d.date) && others.some((x) => x.date?.getUTCDay() === d.date!.getUTCDay())}
       />
     </>

@@ -14,7 +14,7 @@ import { implementBestsFor } from "@/lib/training/implement-bests-query";
 import { summarizeTests } from "@/lib/training/physical-tests";
 import { currentRms } from "@/lib/training/rm-service";
 import { getPerformanceSeries } from "@/lib/training/service";
-import { exerciseOptions } from "@/lib/training/session-queries";
+import { exerciseNames } from "@/lib/training/session-queries";
 import { matchExercise, parseSpoken, type Spoken, spokenSchema } from "@/lib/training/voice-parse";
 
 const fakeAi = () => process.env.LIFEOS_FAKE_AI === "1";
@@ -98,7 +98,7 @@ export async function voiceToDraft(userId: string, text: string): Promise<VoiceD
       spoken = parseSpoken(text);
     }
   } else spoken = parseSpoken(text);
-  const catalog = (await exerciseOptions(userId)).map((e) => ({ id: e.id, name: e.name }));
+  const catalog = await exerciseNames(userId);
   const blocks: VoiceDraft["blocks"] = [];
   const unmatched: string[] = [];
   for (const it of spoken.items) {

@@ -9,16 +9,15 @@ import { notFromStrava } from "@/lib/strava/policy";
 import { isEditableType, sessionToFormInitial, type SessionFormInitial } from "./form-initial";
 import { planToBlocks } from "./plan-to-form";
 import { rmContext } from "./rm-service";
-import { exerciseOptions, formSessionInclude } from "./session-queries";
+import { formSessionInclude } from "./session-queries";
 
 /**
  * v3.8 AT6 · Lo que necesita la pantalla de cierre: la sesión precargada (el plan del día si la sesión no tiene series:
  * kg, reps y RIR pedidos), los nombres de los ejercicios y las zonas propias activas. Solo la dueña (ajena = `null`).
  */
 export async function closeView(userId: string, id: string) {
-  const [session, exercises, profile, zones] = await Promise.all([
+  const [session, profile, zones] = await Promise.all([
     prisma.trainingSession.findFirst({ where: { id, userId, ...notFromStrava }, include: formSessionInclude }),
-    exerciseOptions(userId),
     prisma.athleteProfile.findUnique({ where: { userId }, select: { bodyWeightKg: true } }),
     listZones(userId),
   ]);
@@ -40,6 +39,7 @@ export async function closeView(userId: string, id: string) {
       }
     }
   }
+  const exercises = await prisma.exercise.findMany({ where: { id: { in: (initial.blocks ?? []).map((b) => b.exerciseId) }, OR: [{ userId: null }, { userId }] }, select: { id: true, name: true } });
   return {
     id: session.id,
     status: session.status,

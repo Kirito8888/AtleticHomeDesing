@@ -10,7 +10,8 @@ import { ApiError } from "@/lib/api";
 import { pageUser } from "@/lib/auth/page";
 import { resolveAthleteId } from "@/lib/auth/session";
 import { figureBody } from "@/lib/figure/body-service";
-import { mergeWorked } from "@/lib/figure/muscles";
+import { hasMuscles, mergeWorked } from "@/lib/figure/muscles";
+import { DIFFICULTY_LABEL, EQUIPMENT_LABEL, isEquipment } from "@/lib/training/exercise-equipment";
 import { getExercise } from "@/lib/training/exercise-library";
 
 export const metadata = { title: "Ejercicio · Atlenza" };
@@ -43,7 +44,30 @@ export default async function ExercisePage({ params, searchParams }: { params: P
             ) : (
               <>
                 <h2 className="text-sm font-semibold">Instrucciones técnicas</h2>
+                {ex.equipment.length || ex.difficulty ? (
+                  <dl className="grid gap-1 text-sm" aria-label="Datos del ejercicio">
+                    {ex.equipment.length ? (
+                      <div className="flex gap-2">
+                        <dt className="text-muted-foreground">Equipo</dt>
+                        <dd>{ex.equipment.filter(isEquipment).map((e) => EQUIPMENT_LABEL[e]).join(", ")}</dd>
+                      </div>
+                    ) : null}
+                    {ex.difficulty ? (
+                      <div className="flex gap-2">
+                        <dt className="text-muted-foreground">Dificultad</dt>
+                        <dd>{DIFFICULTY_LABEL[ex.difficulty]}</dd>
+                      </div>
+                    ) : null}
+                    {ex.aliases.length ? (
+                      <div className="flex gap-2">
+                        <dt className="shrink-0 text-muted-foreground">También</dt>
+                        <dd>{ex.aliases.join(", ")}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                ) : null}
                 <p className="whitespace-pre-wrap text-sm">{ex.description || "Sin instrucciones."}</p>
+                {ex.catalogKey ? <p className="text-xs text-muted-foreground">Datos del ejercicio © MoveKit, CC BY 4.0 (ver «Acerca de»).</p> : null}
               </>
             )}
           </CardContent>
@@ -52,7 +76,7 @@ export default async function ExercisePage({ params, searchParams }: { params: P
           <CardContent className="grid gap-3 px-4">
             <h2 className="text-sm font-semibold">Músculos</h2>
             <MuscleFigure body={body} worked={mergeWorked([ex])} />
-            {!ex.primaryMuscle ? <p className="text-sm text-muted-foreground">Sin grupo muscular{editable ? ": pónselo arriba y se verá en la figura" : " asignado"}.</p> : null}
+            {!hasMuscles(ex) ? <p className="text-sm text-muted-foreground">Sin grupo muscular{editable ? ": pónselo arriba y se verá en la figura" : " asignado"}.</p> : null}
           </CardContent>
         </Card>
         {ex.global ? null : (

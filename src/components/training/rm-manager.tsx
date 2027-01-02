@@ -5,23 +5,26 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Chips, Field } from "@/components/form/chips";
+import { ExercisePicker } from "@/components/training/exercise-picker";
+import { useExercises } from "@/components/training/use-exercises";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/client-api";
 import { formatDate, formatNum } from "@/lib/format";
+import type { PickerContext } from "@/lib/training/exercise-search";
 import { apreAdjust } from "@/lib/training/rm";
 
 type Rm = { id: string; name: string; key: string; kg: number; perHand: boolean; source: string; effectiveFrom: string };
-type Option = { id: string; name: string };
 type PlanRm = { name: string; kg: number; perHand: boolean; used: boolean; from: string; current: number | null };
 
 const SOURCE: Record<string, string> = { MANUAL: "a mano", PLAN: "del plan", TEST: "serie de test", APRE: "APRE" };
 const num = (s: string) => Number(s.replace(",", "."));
 
-export function RmManager({ rms, exercises, unlinked }: { rms: Rm[]; exercises: Option[]; unlinked: { noRm: string[]; noCatalog: string[] } }) {
+export function RmManager({ rms, picker, unlinked }: { rms: Rm[]; picker: PickerContext; unlinked: { noRm: string[]; noCatalog: string[] } }) {
   const router = useRouter();
+  const exercises = useExercises(picker);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
   const [kg, setKg] = useState("");
@@ -74,7 +77,7 @@ export function RmManager({ rms, exercises, unlinked }: { rms: Rm[]; exercises: 
                     </span>
                     <button
                       type="button"
-                      className="text-xs text-muted-foreground hover:underline"
+                      className="text-xs text-muted-foreground hover:underline max-md:min-h-11 max-md:min-w-11"
                       onClick={() => void run(() => api(`/api/training/rm/${r.id}`, { method: "DELETE" }), "Borrado").then(() => router.refresh())}
                     >
                       Borrar
@@ -99,12 +102,7 @@ export function RmManager({ rms, exercises, unlinked }: { rms: Rm[]; exercises: 
             }}
           >
             <Field label="Ejercicio" htmlFor="rm-name">
-              <Input id="rm-name" list="rm-exercises" value={name} onChange={(e) => setName(e.target.value)} placeholder="Sentadilla frontal" required />
-              <datalist id="rm-exercises">
-                {exercises.map((x) => (
-                  <option key={x.id} value={x.name} />
-                ))}
-              </datalist>
+              <ExercisePicker id="rm-name" label="Ejercicio de la RM" exercises={exercises} value={name} onValue={setName} placeholder="Sentadilla frontal" required />
             </Field>
             <div className="flex items-end gap-2">
               <Field label="RM (kg)" htmlFor="rm-kg">
@@ -291,22 +289,15 @@ export function RmManager({ rms, exercises, unlinked }: { rms: Rm[]; exercises: 
                 </label>
               ))}
               {unlinked.noCatalog.map((n) => (
-                <label key={`ex-${n}`} className="grid gap-1">
+                <div key={`ex-${n}`} className="grid gap-1">
                   <span className="text-xs">{n} → ejercicio del catálogo</span>
-                  <Select
-                    aria-label={`Ejercicio para ${n}`}
-                    value=""
+                  <ExercisePicker
+                    label={`Ejercicio para ${n}`}
+                    exercises={exercises}
                     disabled={busy}
-                    onChange={(e) => e.target.value && void run(() => api("/api/training/aliases", { body: { planName: n, exerciseId: e.target.value } }), "Enlazado").then(() => router.refresh())}
-                  >
-                    <option value="">Elegir…</option>
-                    {exercises.map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.name}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
+                    onPick={(e) => void run(() => api("/api/training/aliases", { body: { planName: n, exerciseId: e.id } }), "Enlazado").then(() => router.refresh())}
+                  />
+                </div>
               ))}
             </CardContent>
           </Card>

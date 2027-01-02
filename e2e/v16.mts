@@ -248,6 +248,7 @@ await toast(/1 días importados/);
 log("Apple Health: sueño y FC en reposo leídos en el navegador");
 
 await page.getByRole("button", { name: "Añadir molestia" }).click();
+await page.getByRole("button", { name: "Silueta" }).click(); // v3.29: la figura 3D va primero
 await page.getByRole("group", { name: "Toca la zona" }).getByRole("button", { name: "Hombro" }).locator("[data-hit]").first().click(); // un lado (v2.8.x: un path por lado)
 if ((await page.locator("#inj-area").inputValue()) !== "SHOULDER") errors.push("mapa del dolor: no eligió la zona");
 log("mapa corporal del dolor");
@@ -272,7 +273,7 @@ log("citas, suplementos y enlace para el fisio");
 // 5. Bloque H: sin conexión, restaurar, panel de entrenadora y accesos directos
 await go(B + "/training/new");
 await page.getByLabel("Buscar ejercicio").fill("sentadilla tr");
-await page.getByRole("button", { name: /Sentadilla trasera/ }).click();
+await page.getByRole("button", { name: "Sentadilla trasera", exact: true }).click();
 // v2.10: las series precargadas de la sesión anterior son referencia; hay que marcar una «Hecha» para que se guarde
 await page.getByRole("button", { name: "Hecha serie 1" }).click();
 await ctx.setOffline(true);

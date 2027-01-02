@@ -1,7 +1,7 @@
 "use client";
 
-import { BODY_AREA_LABEL, type BodyAreaName } from "@/lib/recovery/injury-rules";
-import type { Muscle } from "@/lib/training/weekly-sets";
+import { BODY_AREA_LABEL, type BodyAreaName, painLevel } from "@/lib/recovery/injury-rules";
+import type { MuscleUnit } from "@/lib/training/muscle-units";
 import { cn } from "@/lib/utils";
 
 // ── Geometría ────────────────────────────────────────────────────────────────
@@ -76,15 +76,6 @@ const ZONES: Array<{ area: BodyAreaName; d: string | string[]; back?: boolean }>
 
 // ── Escala de intensidad ─────────────────────────────────────────────────────
 
-/** Nivel de la escala (0 = sin marcar) para un dolor 1–10. */
-export function painLevel(pain: number | null | undefined): 0 | 1 | 2 | 3 | 4 {
-  if (pain == null || !Number.isFinite(pain) || pain <= 0) return 0;
-  if (pain <= 3) return 1;
-  if (pain <= 6) return 2;
-  if (pain <= 8) return 3;
-  return 4;
-}
-
 const LEVEL_FILL = ["fill-foreground/12 hover:fill-foreground/25", "fill-load-1", "fill-load-2", "fill-load-3", "fill-load-4"] as const;
 const LEGEND = [
   { level: 1, label: "Leve", range: "1–3", swatch: "bg-load-1" },
@@ -92,6 +83,19 @@ const LEGEND = [
   { level: 3, label: "Alto", range: "7–8", swatch: "bg-load-3" },
   { level: 4, label: "Muy alto", range: "9–10", swatch: "bg-load-4" },
 ] as const;
+
+export function PainLegend() {
+  return (
+    <ul aria-label="Escala de dolor" className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {LEGEND.map((l) => (
+        <li key={l.level} className="flex items-center gap-1.5">
+          <span aria-hidden className={cn("size-3 rounded-full ring-1 ring-border", l.swatch)} />
+          {l.label} <span className="tabular-nums">({l.range})</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * Silueta táctil (delante y detrás): toca una zona para marcarla. Con `intensity` (dolor 1–10 por zona) el color
@@ -102,11 +106,14 @@ export function BodyMap({
   onPick,
   label = "Mapa del cuerpo",
   intensity,
+  legend = true,
 }: {
   marked: BodyAreaName[];
   onPick: (a: BodyAreaName) => void;
   label?: string;
   intensity?: Partial<Record<BodyAreaName, number>>;
+  /** La escala de dolor debajo; `false` si quien lo usa ya la enseña. */
+  legend?: boolean;
 }) {
   const set = new Set(marked);
   const levelOf = (a: BodyAreaName) => (!set.has(a) ? 0 : intensity ? painLevel(intensity[a]) || 2 : 2);
@@ -161,16 +168,9 @@ export function BodyMap({
           detrás
         </text>
       </svg>
-      {intensity ? (
+      {intensity && legend ? (
         <figcaption>
-          <ul aria-label="Escala de dolor" className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {LEGEND.map((l) => (
-              <li key={l.level} className="flex items-center gap-1.5">
-                <span aria-hidden className={cn("size-3 rounded-full ring-1 ring-border", l.swatch)} />
-                {l.label} <span className="tabular-nums">({l.range})</span>
-              </li>
-            ))}
-          </ul>
+          <PainLegend />
         </figcaption>
       ) : null}
     </figure>
@@ -179,7 +179,7 @@ export function BodyMap({
 
 /** Formas de cada grupo muscular sobre la misma silueta (reutiliza las zonas de arriba; los brazos no tenían). */
 const zone = (area: BodyAreaName) => ZONES.filter((z) => z.area === area).flatMap((z) => z.d);
-const MUSCLE_SHAPES: Array<{ muscle: Exclude<Muscle, "FULL_BODY">; d: string[]; back?: boolean }> = [
+const MUSCLE_SHAPES: Array<{ muscle: MuscleUnit; d: string[]; back?: boolean }> = [
   { muscle: "CHEST", d: zone("CHEST") },
   { muscle: "SHOULDERS", d: zone("SHOULDER") },
   { muscle: "SHOULDERS", d: zone("SHOULDER"), back: true },
@@ -188,15 +188,20 @@ const MUSCLE_SHAPES: Array<{ muscle: Exclude<Muscle, "FULL_BODY">; d: string[]; 
   { muscle: "FOREARMS", d: pair(25.6, (x) => taper(x, 75, 6, x - 2, 100, 4.5, 2)) },
   { muscle: "FOREARMS", d: pair(25.6, (x) => taper(x, 75, 6, x - 2, 100, 4.5, 2)), back: true },
   { muscle: "CORE", d: zone("ABDOMEN") },
-  { muscle: "BACK", d: [...zone("UPPER_BACK"), ...zone("LOWER_BACK")], back: true },
+  { muscle: "NECK", d: [taper(50, 23, 8, 50, 30, 10, 2)] },
+  { muscle: "TRAPS", d: [taper(50, 26, 9, 50, 44, 31, 4)], back: true },
+  { muscle: "LATS", d: [taper(50, 45, 33, 50, 57, 27, 4)], back: true },
+  { muscle: "LOWER_BACK", d: zone("LOWER_BACK"), back: true },
+  { muscle: "TIBIALIS", d: pair(44.5, (x) => taper(x, 152, 7, x + 0.5, 186, 4.5, 2)) },
   { muscle: "QUADS", d: zone("QUADRICEPS") },
+  { muscle: "ADDUCTORS", d: pair(47, (x) => taper(x, 95, 4, x - 0.5, 120, 2.5, 1)) },
   { muscle: "GLUTES", d: zone("GLUTE"), back: true },
   { muscle: "HAMSTRINGS", d: zone("HAMSTRING"), back: true },
   { muscle: "CALVES", d: zone("CALF"), back: true },
 ];
 
 /** v3.29 · Silueta con los grupos musculares pintados (sin 3D): solo se mira; lo que dice va siempre en texto al lado. */
-export function MuscleSilhouette({ colors, label }: { colors: Partial<Record<Muscle, string>>; label: string }) {
+export function MuscleSilhouette({ colors, label }: { colors: Partial<Record<MuscleUnit, string>>; label: string }) {
   return (
     <svg viewBox="14 0 142 226" role="img" aria-label={label} className="mx-auto h-auto max-h-[26rem] w-full max-w-sm">
       <path d={SILHOUETTE} className="fill-muted stroke-border" strokeWidth={0.6} />

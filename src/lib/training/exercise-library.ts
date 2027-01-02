@@ -15,7 +15,7 @@ import type { Muscle } from "./weekly-sets";
  */
 export const DESCRIPTION_MAX = 2000;
 
-const PUBLIC = { id: true, userId: true, name: true, primaryMuscle: true, secondaryMuscles: true, pattern: true, loadType: true, isUnilateral: true, description: true, videoMime: true, videoBytes: true, videoPath: true } as const;
+const PUBLIC = { id: true, userId: true, name: true, primaryMuscle: true, secondaryMuscles: true, pattern: true, loadType: true, isUnilateral: true, description: true, videoMime: true, videoBytes: true, videoPath: true, equipment: true, primaryDetail: true, secondaryDetail: true, aliases: true, difficulty: true, catalogKey: true } as const;
 
 type Row = { userId: string | null; videoPath: string | null; videoMime: string | null; videoBytes: number | null };
 /** Nunca sale la ruta del fichero: solo si hay vídeo. */
@@ -29,6 +29,12 @@ export async function listLibrary(ownerId: string, q?: string | null) {
     select: PUBLIC,
     orderBy: { name: "asc" },
   });
+  return rows.map((e) => view(e, ownerId));
+}
+
+/** Solo los propios (el catálogo se busca en el cliente). */
+export async function listOwn(ownerId: string) {
+  const rows = await prisma.exercise.findMany({ where: { userId: ownerId }, select: PUBLIC, orderBy: { name: "asc" } });
   return rows.map((e) => view(e, ownerId));
 }
 

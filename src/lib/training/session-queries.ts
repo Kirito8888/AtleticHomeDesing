@@ -9,10 +9,7 @@ export const formSessionInclude = {
   strength: { include: { sets: { orderBy: { order: "asc" } } } },
 } as const;
 
-export function exerciseOptions(userId: string) {
-  return prisma.exercise.findMany({
-    where: { OR: [{ userId: null }, { userId }] },
-    orderBy: { name: "asc" },
-    select: { id: true, name: true, bodyweightFactor: true, loadType: true, primaryMuscle: true, secondaryMuscles: true },
-  });
+/** Solo nombres y alias, para reconocer un ejercicio dicho o escrito. */
+export function exerciseNames(userId: string) {
+  return prisma.exercise.findMany({ where: { OR: [{ userId: null }, { userId }] }, orderBy: { name: "asc" }, select: { id: true, name: true, aliases: true } });
 }

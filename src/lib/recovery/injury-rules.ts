@@ -54,3 +54,12 @@ export function injuryAlert(active: ActiveInjury[], acwr: number | null): { leve
   }
   return { level: "info", message: `${active.length === 1 ? "Molestia activa" : `${active.length} molestias activas`}: ${active.map(injuryName).join(", ")}.` };
 }
+
+/** Nivel de la escala (0 = sin marcar) para un dolor 1–10. */
+export function painLevel(pain: number | null | undefined): 0 | 1 | 2 | 3 | 4 {
+  if (pain == null || !Number.isFinite(pain) || pain <= 0) return 0;
+  if (pain <= 3) return 1;
+  if (pain <= 6) return 2;
+  if (pain <= 8) return 3;
+  return 4;
+}

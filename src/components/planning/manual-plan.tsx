@@ -5,11 +5,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Chips, Field, MultiChips } from "@/components/form/chips";
+import { ExercisePicker } from "@/components/training/exercise-picker";
+import { useExercises } from "@/components/training/use-exercises";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/client-api";
+import type { PickerContext } from "@/lib/training/exercise-search";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 
 /** v3.11 E4 · los mismos componentes sirven para el plan de una ficha sin cuenta: `athleteId` va en la URL y el servidor comprueba de quién es. */
@@ -75,7 +78,7 @@ export function ManualDayEditor({
   dayId,
   backHref,
   initial,
-  exercises,
+  picker,
   showNotes = true,
   allWeeks = false,
   athleteId,
@@ -85,13 +88,14 @@ export function ManualDayEditor({
   athleteId?: string;
   backHref: string;
   initial: { title: string; durationMin: number | null; type: Kind; notes: string; rows: Row[] };
-  exercises: string[];
+  picker: PickerContext;
   /** Borrador de rutina: las notas (calentamiento, dónde, por qué) no se editan aquí. */
   showNotes?: boolean;
   /** El plan tiene el mismo día en otras semanas: se ofrece «Aplicar a todas las semanas». */
   allWeeks?: boolean;
 }) {
   const router = useRouter();
+  const exercises = useExercises(picker);
   const [v, setV] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -135,11 +139,6 @@ export function ManualDayEditor({
   }
   return (
     <div className="grid gap-4">
-      <datalist id="ex-list">
-        {exercises.map((e) => (
-          <option key={e} value={e} />
-        ))}
-      </datalist>
       <div className="grid gap-3 sm:grid-cols-[1fr_8rem_10rem]">
         <Field label="Título" htmlFor="md-title">
           <Input id="md-title" value={v.title} maxLength={120} onChange={(e) => setV({ ...v, title: e.target.value })} />
@@ -166,7 +165,7 @@ export function ManualDayEditor({
         {v.rows.map((r, i) => (
           <div key={i} className="grid gap-2 rounded-md border p-2">
             <div className="flex gap-2">
-              <Input aria-label={`Ejercicio ${i + 1}`} list="ex-list" value={r.exercise} onChange={(e) => setRow(i, { exercise: e.target.value })} placeholder="Ejercicio" />
+              <ExercisePicker label={`Ejercicio ${i + 1}`} exercises={exercises} value={r.exercise} onValue={(exercise) => setRow(i, { exercise })} placeholder="Ejercicio" />
               <Button type="button" variant="ghost" size="sm" aria-label={`Quitar ejercicio ${i + 1}`} onClick={() => setV({ ...v, rows: v.rows.filter((_, j) => j !== i) })}>
                 ✕
               </Button>

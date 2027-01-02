@@ -3,8 +3,9 @@
 import { useMemo } from "react";
 
 import { MuscleSilhouette } from "@/components/form/body-map";
-import { describeWorked, muscleNames, PARTS, ROLE_LABEL, ROLE_RGB, rgbCss, roleByPart, type Worked, workedPaint, workedText } from "@/lib/figure/muscles";
+import { describeWorked, muscleNames, ROLE_LABEL, ROLE_RGB, rgbCss, roleByUnit, type Worked, workedPaint, workedText } from "@/lib/figure/muscles";
 import type { FigureBody } from "@/lib/figure/rig-types";
+import { MUSCLE_UNITS } from "@/lib/training/muscle-units";
 
 import { BodyFigure } from "./body-figure";
 
@@ -30,8 +31,8 @@ export function WorkedList({ worked }: { worked: Worked }) {
 /** Músculos principales y secundarios sobre la figura, con su leyenda y su lista. */
 export function MuscleFigure({ body, worked }: { body: FigureBody; worked: Worked }) {
   const paint = useMemo(() => workedPaint(worked), [worked]);
-  const roles = roleByPart(worked);
-  const colors = Object.fromEntries(PARTS.flatMap((p) => (roles[p] ? [[p, rgbCss(ROLE_RGB[roles[p]])]] : [])));
+  const roles = roleByUnit(worked);
+  const colors = Object.fromEntries(MUSCLE_UNITS.flatMap((p) => (roles[p] ? [[p, rgbCss(ROLE_RGB[roles[p]])]] : [])));
   const label = `Figura del cuerpo. ${workedText(worked)}`;
   return (
     <div className="grid gap-3">

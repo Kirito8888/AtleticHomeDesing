@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { FigureView } from "@/lib/figure/engine";
+import type { FigureMarker } from "@/lib/figure/joints";
 import { bothSides, FIGURE_GROUPS, structureLabel } from "@/lib/figure/names";
 import { type FigurePaint, STRUCTURE_IDS } from "@/lib/figure/palette";
 import type { FigureBody } from "@/lib/figure/rig-types";
@@ -32,6 +33,10 @@ export type BodyFigureProps = {
   /** Cuerpo elegido (`prefs.figureBody`). */
   body: FigureBody;
   paint?: FigurePaint;
+  /** Marcadores de articulación. Con lista, tocar marca (articulaciones incluidas) y no resalta la estructura. */
+  markers?: readonly FigureMarker[];
+  /** Qué hacer con ella, cuando aún no se ha tocado nada. */
+  hint?: string;
   /** Qué se ve, en una frase: lo lee el lector de pantalla y da nombre a la figura. */
   label: string;
   /** Silueta 2D: mientras carga, sin WebGL, con error o si otra figura de la página tiene el 3D. */
@@ -75,6 +80,8 @@ export function BodyFigure(props: BodyFigureProps) {
 function Stage({
   body,
   paint = NO_PAINT,
+  markers,
+  hint = "Gira con el dedo y toca un músculo para ver su nombre.",
   label,
   fallback,
   onPick,
@@ -103,10 +110,19 @@ function Stage({
       on = false;
     };
   }, [attempt]);
+  // No se baja ni se dibuja hasta que está cerca de verse
+  const wrap = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(large);
+  useEffect(() => {
+    if (near) return;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "200px" });
+    io.observe(wrap.current!);
+    return () => io.disconnect();
+  }, [near]);
   const live = !paused && status !== "failed" && status !== "taken";
 
   function pick(id: string | null) {
-    setPicked(id ? [id] : []);
+    setPicked(id && !markers ? [id] : []);
     setSaid(id ? describe(id) : "");
     if (id) onPick?.(id);
   }
@@ -117,16 +133,17 @@ function Stage({
   }
 
   return (
-    <div className={cn("grid gap-2", large && "min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto]")} data-testid="body-figure" data-status={paused ? "paused" : status}>
+    <div ref={wrap} className={cn("grid gap-2", large && "min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto]")} data-testid="body-figure" data-status={paused ? "paused" : status}>
       <div className={cn("relative grid place-items-center overflow-hidden", large ? "min-h-[18rem]" : live ? "h-[26rem]" : null)}>
         {ready && live ? null : <div className="grid size-full place-items-center overflow-hidden">{fallback}</div>}
-        {live && Canvas ? (
+        {live && near && Canvas ? (
           <Canvas
             key={attempt}
             ref={handle}
             body={body}
             model={large ? "full" : "lite"}
             paint={paint}
+            markers={markers}
             selected={picked}
             label={label}
             free={large}
@@ -149,7 +166,7 @@ function Stage({
       {ready && live ? (
         <div className="grid gap-2">
           <p aria-live="polite" data-testid="figure-name" className="min-h-10 text-center text-sm">
-            {said ? <span className="font-medium">{said}</span> : <span className="text-muted-foreground">Gira con el dedo y toca un músculo para ver su nombre.</span>}
+            {said ? <span className="font-medium">{said}</span> : <span className="text-muted-foreground">{hint}</span>}
           </p>
           <div className="flex flex-wrap justify-center gap-1.5">
             {VIEWS.map(([v, text]) => (

@@ -6,8 +6,8 @@ import { addDays, today } from "@/lib/dates";
 import { formatNum } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { getPrefs } from "@/lib/rules/prefs-service";
+import { pickerContext } from "@/lib/training/exercise-picker-service";
 import { currentRms, unlinkedPlanExercises } from "@/lib/training/rm-service";
-import { exerciseOptions } from "@/lib/training/session-queries";
 import { loadVelocityProfile } from "@/lib/training/vbt";
 
 export const metadata = { title: "Mis RM · Atlenza" };
@@ -15,9 +15,9 @@ export const metadata = { title: "Mis RM · Atlenza" };
 /** Tabla de RM, importación desde el plan, serie de test, APRE, enlace de ejercicios del plan y perfil carga-velocidad. */
 export default async function RmPage() {
   const user = await pageUser();
-  const [rms, exercises, unlinked, prefs, vbtSets] = await Promise.all([
+  const [rms, picker, unlinked, prefs, vbtSets] = await Promise.all([
     currentRms(user.id),
-    exerciseOptions(user.id),
+    pickerContext(user.id),
     unlinkedPlanExercises(user.id),
     getPrefs(user.id),
     prisma.strengthSet.findMany({
@@ -35,7 +35,7 @@ export default async function RmPage() {
   return (
     <>
       <PageHeader title="Mis RM" description="Con tu tabla de RM, el plan del día te dice los kilos de cada serie." />
-      <RmManager rms={rms} exercises={exercises.map((e) => ({ id: e.id, name: e.name }))} unlinked={unlinked} />
+      <RmManager rms={rms} picker={picker} unlinked={unlinked} />
       <Card className="mt-4 gap-3 py-4">
         <CardHeader className="px-4">
           <CardTitle className="text-base">Perfil carga-velocidad (VBT, 90 días)</CardTitle>
