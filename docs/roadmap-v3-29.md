@@ -10,7 +10,7 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 | F4 | `claude/v329-f4-catalogo` | #318 | F3 |
 | F5 | `claude/v329-f5-buscador` | #319 | F4 |
 | F6 | `claude/v329-f6-barra` | #320 | F5 |
-| F7 | `claude/v329-f7-movimiento-cierre` | — | F6 |
+| F7 | `claude/v329-f7-movimiento-cierre` | #321 | F6 |
 
 **Puerta entre fases:** no se empieza la siguiente hasta que todos los jobs del último commit del PR estén en verde (saltado por «Cambios» vale; cancelado o pendiente, no). La CI corre en `pull_request` sin filtro de rama base: los PR encadenados también la pasan. Un arreglo en una fase anterior se lleva a las siguientes con `merge`.
 
