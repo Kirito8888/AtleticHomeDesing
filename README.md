@@ -14,7 +14,7 @@ Pensada para el móvil y autoalojada en tu propio servidor.
 > No es «open source»: es código visible con todos los derechos reservados.
 > *Texto legal provisional, pendiente de revisión por un abogado.*
 
-**Versión actual: v3.28.1** (31/12/2026). Qué cambió en cada versión: [`CHANGELOG.md`](CHANGELOG.md).
+**Versión actual: v3.29.0** (02/01/2027). Qué cambió en cada versión: [`CHANGELOG.md`](CHANGELOG.md).
 
 **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind v4 · shadcn/ui · PostgreSQL 17 + pgvector · Prisma 7 · pg-boss · Docker Compose · IA opcional (servidor local, Gemini, compatible con OpenAI o Anthropic).
 
@@ -23,7 +23,7 @@ Pensada para el móvil y autoalojada en tu propio servidor.
 | Apartado | Lo principal |
 |---|---|
 | **Hoy** | Qué toca, readiness, semáforo, avisos de «Mis reglas», próxima competición, hora de acostarse y atajos |
-| **Entreno** | Fuerza (superseries y circuitos, tipos de serie, discos por lado, calentamiento por %, series semanales por grupo), técnica con vídeo, pista, talonamiento, tests, material, importar del reloj y de Apple |
+| **Entreno** | Fuerza (superseries y circuitos, tipos de serie, discos por lado, calentamiento por %, series semanales por grupo), 861 ejercicios con buscador, músculos en una figura 3D, barra con discos dibujada, técnica con vídeo, pista, talonamiento, tests, material, importar del reloj y de Apple |
 | **Vídeo** | Vídeos de lanzamientos cifrados: comparar y superponer, medir ángulo y velocidad de salida, y compartir uno concreto con tu entrenador/a |
 | **Plan y objetivos** | Ciclos y eventos, plan importado (PDF, Word o JSON) o propio, plan con IA en borrador, afinamiento, calendario `.ics` |
 | **Salud** | Sueño, VFC y control de la mañana, molestias y vuelta por escalones, hábitos asociados con la recuperación, ciclo y salud de la mujer (cifrados) |

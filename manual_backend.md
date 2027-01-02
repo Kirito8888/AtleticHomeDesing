@@ -1,6 +1,6 @@
 # Atlenza — Manual del backend
 
-Estado: **v3.28.0**. Arquitectura, autenticación, flujos de datos, matemáticas de carga, IA, referencia de la API y pruebas.
+Estado: **v3.29.0**. Arquitectura, autenticación, flujos de datos, matemáticas de carga, IA, referencia de la API y pruebas.
 Visión de conjunto en [`docs/arquitectura.md`](docs/arquitectura.md); despliegue en [`manual_docker_debian.md`](manual_docker_debian.md).
 
 ---
@@ -22,7 +22,7 @@ Navegador (PWA, Next.js App Router)
 | API REST | `src/app/api/**/route.ts` | Validación con zod, autenticación y llamada al servicio |
 | Servicios | `src/lib/{training,nutrition,finance,ai}/service.ts`, `rag.ts`, `coach.ts`… | Lógica de dominio con acceso a BD |
 | Lógica pura | `tss.ts`, `strength.ts`, `pmc.ts`, `readiness.ts`, `ledger.ts`, `chunking.ts`, `fsrs.ts`, `openfoodfacts.ts` | Sin BD ni red, con tests unitarios (`npm test`) |
-| Datos | `prisma/schema.prisma`, `prisma/migrations/` | 181 modelos y 47 migraciones (solo aditivas; las cerradas llevan su hash); la inicial incluye SQL manual (HNSW y trigger contable) |
+| Datos | `prisma/schema.prisma`, `prisma/migrations/` | 181 modelos y 48 migraciones (solo aditivas; las cerradas llevan su hash); la inicial incluye SQL manual (HNSW y trigger contable) |
 
 ### Convenciones transversales
 
@@ -458,10 +458,13 @@ POST /api/recovery  (upsert por fecha)
 
 ---
 
-### 3.5 Entreno: fuerza, vídeo y atletismo (v3.7–v3.28)
+### 3.5 Entreno: fuerza, vídeo y atletismo (v3.7–v3.29)
 
 - **Superseries y tipos de serie** (`training/set-types.ts`): descendente, cluster y AMRAP. La descendente suma tonelaje y carga pero no otra serie; ni ella ni el cluster estiman 1RM.
 - **Discos y calentamiento** (`plates.ts`, `warmup-sets.ts`): con la barra y discos guardados en las preferencias; si el peso no sale, los dos más cercanos.
+- **Barra dibujada** (`barbell.ts`, `components/training/barbell-view.tsx`): SVG sobre `platesFor`; solo `loadType` BARBELL y nunca por mano.
+- **Catálogo de ejercicios** (`prisma/catalog/`, `importCatalog` en el `seed`): 849 del origen (datos © MoveKit, CC BY 4.0) con `catalogKey` estable; 20 unidos a mano a los de siempre. Se busca en el cliente (`exercise-search.ts`) con una copia por versión en la caché `atlenza-exercises`.
+- **Figura 3D** (`lib/figure/`, `components/figure/`): three en diferido, un contexto WebGL por página, dibuja solo al cambiar algo (o mientras se reproduce un movimiento). Ficheros en `public/figure/`, hechos con `scripts/figure/build-figure.mts`. La IA no puede importarla (`FORBIDDEN`).
 - **Series semanales por grupo** (`weekly-sets.ts`): el grupo principal suma 1 y los de apoyo 0,5; se compara con la pauta elegida.
 - **Avisos y vuelta** (`rules/`, `recovery/return-step.ts`): sin ningún valor por defecto; sin regla activa no hay aviso. El escalón de vuelta solo cambia al aceptar.
 - **Vídeos de lanzamientos** (`throw-video*.ts`, `ThrowVideo`): el recorte se hace en el navegador sin recodificar; cifrado en disco, máximo 60 MB por trozo y 1 GB por persona; fuera de las copias de seguridad. Medición de ángulo y velocidad con margen al 95 % (`throw-video-measure.ts`). Comparar y superponer no guardan nada.
@@ -739,7 +742,7 @@ PATCH /api/planning/plan/day/[id]    → versión suave · cambiar de sitio (alt
 
 ## 6. Referencia de la API
 
-405 rutas en `src/app/api`. **Sesión** = la cuenta que ha entrado, sobre sus datos (además, `requireUser` del § 2). **Coach: ÁMBITO** = la entrenadora puede con `?athleteId=` si tiene ese ámbito (`write` = además `canPlan`). **Pública** = sin sesión; el secreto es un token. Los cuerpos son JSON validados con zod y las fechas van en `AAAA-MM-DD`; detalle exacto en cada `route.ts`.
+406 rutas en `src/app/api`. **Sesión** = la cuenta que ha entrado, sobre sus datos (además, `requireUser` del § 2). **Coach: ÁMBITO** = la entrenadora puede con `?athleteId=` si tiene ese ámbito (`write` = además `canPlan`). **Pública** = sin sesión; el secreto es un token. Los cuerpos son JSON validados con zod y las fechas van en `AAAA-MM-DD`; detalle exacto en cada `route.ts`.
 
 ### Cuenta, acceso y ajustes (34)
 
@@ -802,7 +805,7 @@ PATCH /api/planning/plan/day/[id]    → versión suave · cambiar de sitio (alt
 | `/api/admin/users` | GET | ADMIN con 2FA | Cuentas de la instalación (solo datos de acceso) |
 | `/api/admin/users/[id]` | POST | ADMIN con 2FA | Suspender, reactivar o crear un enlace de contraseña nueva |
 
-### Entrenamiento (54)
+### Entrenamiento (55)
 
 | Ruta | Métodos | Permiso | Para qué |
 |---|---|---|---|
@@ -814,6 +817,7 @@ PATCH /api/planning/plan/day/[id]    → versión suave · cambiar de sitio (alt
 | `/api/training/equipment` | GET, POST | Sesión | Material y desgaste |
 | `/api/training/equipment/[id]` | PATCH, DELETE | Sesión | Anotar usos, retirar o borrar |
 | `/api/training/exercises` | GET, POST | Sesión · coach: SESSIONS (lectura) | Catálogo de ejercicios |
+| `/api/training/exercises/catalog` | GET | Sesión | Catálogo global para el buscador (nada de la cuenta; caché por versión) |
 | `/api/training/exercises/[id]` | GET, PATCH, DELETE | Sesión · coach: SESSIONS (lectura) | Ver, editar (grupo muscular, tipo de carga) o borrar |
 | `/api/training/exercises/[id]/video` | GET, PUT, DELETE | Sesión · coach: SESSIONS (lectura) | Vídeo de un ejercicio |
 | `/api/training/history-import` | POST | Sesión | Importar historial: vista previa y guardar |

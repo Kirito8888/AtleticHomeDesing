@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize2, Minus, Plus } from "lucide-react";
+import { Maximize2, Minus, Play, Plus, Square } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -10,7 +10,7 @@ import type { FigureView } from "@/lib/figure/engine";
 import type { FigureMarker } from "@/lib/figure/joints";
 import { bothSides, FIGURE_GROUPS, structureLabel } from "@/lib/figure/names";
 import { type FigurePaint, STRUCTURE_IDS } from "@/lib/figure/palette";
-import type { FigureBody } from "@/lib/figure/rig-types";
+import type { FigureBody, MotionId } from "@/lib/figure/rig-types";
 import { sendOrQueue } from "@/lib/offline/outbox";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +45,8 @@ export type BodyFigureProps = {
   onPick?: (id: string) => void;
   /** Texto propio para lo tocado (p. ej. con sus series); por defecto, el nombre de la estructura. */
   describe?: (id: string) => string;
+  /** Movimiento de este ejercicio: añade el botón de reproducir. Nunca empieza solo. */
+  motion?: MotionId;
   className?: string;
 };
 
@@ -55,6 +57,7 @@ export type BodyFigureProps = {
 export function BodyFigure(props: BodyFigureProps) {
   const [body, setBody] = useState(props.body);
   const [open, setOpen] = useState(false);
+  const [moving, setMoving] = useState(false); // aquí, para que siga al ampliar
 
   function choose(b: FigureBody) {
     setBody(b);
@@ -63,14 +66,14 @@ export function BodyFigure(props: BodyFigureProps) {
 
   return (
     <div className={props.className}>
-      <Stage {...props} body={body} onBody={choose} paused={open} onExpand={() => setOpen(true)} />
+      <Stage {...props} body={body} moving={moving} onMove={setMoving} onBody={choose} paused={open} onExpand={() => setOpen(true)} />
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="h-[92dvh] gap-2 sm:h-auto sm:w-[36rem]">
           <SheetHeader>
             <SheetTitle>Figura ampliada</SheetTitle>
             <SheetDescription className="sr-only">{props.label}</SheetDescription>
           </SheetHeader>
-          <Stage {...props} body={body} onBody={choose} large />
+          <Stage {...props} body={body} moving={moving} onMove={setMoving} onBody={choose} large />
         </SheetContent>
       </Sheet>
     </div>
@@ -88,9 +91,12 @@ function Stage({
   describe = structureLabel,
   onBody,
   onExpand,
+  motion,
+  moving,
+  onMove,
   paused = false,
   large = false,
-}: BodyFigureProps & { onBody: (b: FigureBody) => void; onExpand?: () => void; paused?: boolean; large?: boolean }) {
+}: BodyFigureProps & { moving: boolean; onMove: (on: boolean) => void; onBody: (b: FigureBody) => void; onExpand?: () => void; paused?: boolean; large?: boolean }) {
   const [status, setStatus] = useState<FigureStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
@@ -145,6 +151,11 @@ function Stage({
             paint={paint}
             markers={markers}
             selected={picked}
+            motion={moving ? motion : null}
+            onMotionFail={() => {
+              onMove(false);
+              toast.error("No se ha podido cargar el movimiento.");
+            }}
             label={label}
             free={large}
             onPick={pick}
@@ -168,6 +179,11 @@ function Stage({
           <p aria-live="polite" data-testid="figure-name" className="min-h-10 text-center text-sm">
             {said ? <span className="font-medium">{said}</span> : <span className="text-muted-foreground">{hint}</span>}
           </p>
+          {motion ? (
+            <Button type="button" variant={moving ? "outline" : "default"} className="h-11 justify-self-center" onClick={() => onMove(!moving)}>
+              {moving ? <Square aria-hidden /> : <Play aria-hidden />} {moving ? "Parar el movimiento" : "Ver el movimiento"}
+            </Button>
+          ) : null}
           <div className="flex flex-wrap justify-center gap-1.5">
             {VIEWS.map(([v, text]) => (
               <Button key={v} type="button" variant="outline" size="sm" className="max-md:h-11" onClick={() => handle.current?.view(v)}>

@@ -1,6 +1,6 @@
 # Índice de documentos
 
-Lo vigente describe la app como está hoy (v3.28.0). Lo histórico cuenta cómo se llegó aquí: no se reescribe y puede estar superado. Si un documento y el código no coinciden, manda el código.
+Lo vigente describe la app como está hoy (v3.29.0). Lo histórico cuenta cómo se llegó aquí: no se reescribe y puede estar superado. Si un documento y el código no coinciden, manda el código.
 
 ## Vigentes
 
@@ -43,7 +43,8 @@ Lo vigente describe la app como está hoy (v3.28.0). Lo histórico cuenta cómo 
 |---|---|
 | [Histórico de bloques](estado-historico.md) | Detalle de cada versión, lo más reciente arriba |
 | [CHANGELOG](../CHANGELOG.md) | Cambios por versión |
-| `migracion-v*.md` | Una guía por salto de versión. La última: [v3.27 a v3.28](migracion-v3-27-a-v3-28.md) |
+| `migracion-v*.md` | Una guía por salto de versión. La última: [v3.28 a v3.29](migracion-v3-28-a-v3-29.md) |
+| [Roadmap v3.29](roadmap-v3-29.md) | Terminado; guarda las decisiones de la figura, el catálogo y la barra |
 | [Roadmap v3.21–v3.28](roadmap-v3-21.md) | Terminado; guarda las decisiones de esas versiones |
 | [Roadmap del atleta](roadmap-atleta.md) | Terminado |
 | [Roadmap de nutrición](roadmap-nutricion.md) y [sus prompts](roadmap-nutricion-prompts.md) | Terminado |

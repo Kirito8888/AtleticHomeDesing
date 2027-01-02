@@ -4,7 +4,7 @@ import { useMemo } from "react";
 
 import { MuscleSilhouette } from "@/components/form/body-map";
 import { describeWorked, muscleNames, ROLE_LABEL, ROLE_RGB, rgbCss, roleByUnit, type Worked, workedPaint, workedText } from "@/lib/figure/muscles";
-import type { FigureBody } from "@/lib/figure/rig-types";
+import type { FigureBody, MotionId } from "@/lib/figure/rig-types";
 import { MUSCLE_UNITS } from "@/lib/training/muscle-units";
 
 import { BodyFigure } from "./body-figure";
@@ -29,7 +29,7 @@ export function WorkedList({ worked }: { worked: Worked }) {
 }
 
 /** Músculos principales y secundarios sobre la figura, con su leyenda y su lista. */
-export function MuscleFigure({ body, worked }: { body: FigureBody; worked: Worked }) {
+export function MuscleFigure({ body, worked, motion }: { body: FigureBody; worked: Worked; motion?: MotionId }) {
   const paint = useMemo(() => workedPaint(worked), [worked]);
   const roles = roleByUnit(worked);
   const colors = Object.fromEntries(MUSCLE_UNITS.flatMap((p) => (roles[p] ? [[p, rgbCss(ROLE_RGB[roles[p]])]] : [])));
@@ -37,7 +37,7 @@ export function MuscleFigure({ body, worked }: { body: FigureBody; worked: Worke
   return (
     <div className="grid gap-3">
       <WorkedList worked={worked} />
-      <BodyFigure body={body} paint={paint} label={label} describe={(id) => describeWorked(id, worked)} fallback={<MuscleSilhouette colors={colors} label={label} />} />
+      <BodyFigure body={body} motion={motion} paint={paint} label={label} describe={(id) => describeWorked(id, worked)} fallback={<MuscleSilhouette colors={colors} label={label} />} />
     </div>
   );
 }

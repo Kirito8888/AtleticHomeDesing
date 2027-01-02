@@ -1,6 +1,6 @@
 # Atlenza — Arquitectura
 
-Visión de conjunto (revisada en la v3.28.0, 31/12/2026): qué piezas hay, cómo viajan los datos y por qué se tomó cada decisión importante. El detalle (API, fórmulas de carga, RAG) está en [`manual_backend.md`](../manual_backend.md), y el despliegue en [`manual_docker_debian.md`](../manual_docker_debian.md).
+Visión de conjunto (revisada en la v3.29.0, 02/01/2027): qué piezas hay, cómo viajan los datos y por qué se tomó cada decisión importante. El detalle (API, fórmulas de carga, RAG) está en [`manual_backend.md`](../manual_backend.md), y el despliegue en [`manual_docker_debian.md`](../manual_docker_debian.md).
 
 ## Servicios en producción
 
@@ -189,7 +189,7 @@ Vigilada por `src/test/migrations-closed.test.ts` (sin BD; corre en `npx vitest 
 | **Entrenadora y clubes** | `coach` (`athletes`, `videos`, `cuotas`, `multi`), `clubs` | `/api/coach`, `/api/clubs`, `/api/shared` | `coach/`, `managed/`, `clubs/` |
 | **Cuenta y administración** | `settings`, `admin`, `notifications` | `/api/account`, `/api/admin`, `/api/push` | `account/`, `privacy/`, `admin/` |
 
-Escala (v3.28.0): 181 modelos Prisma, 405 ficheros `route.ts` y 133 páginas.
+Escala (v3.29.0): 181 modelos Prisma, 406 ficheros `route.ts` y 133 páginas.
 
 **Datos de cada módulo**
 - **Entreno:** una sesión guarda cabecera + detalle (fuerza, técnica, pista) → `DailyLoad` (PMC) se rehace desde esa fecha → `refreshReadiness`. Los vínculos de la entrenadora pasan siempre por `resolveAthleteId`.

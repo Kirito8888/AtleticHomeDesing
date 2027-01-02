@@ -1,6 +1,6 @@
 # Atlenza — Guía de uso
 
-Cómo usar la app, apartado por apartado. Corresponde a la **v3.28.0**. Para instalarla, [`manual_docker_debian.md`](../manual_docker_debian.md); para saber cómo está hecha, [`arquitectura.md`](arquitectura.md).
+Cómo usar la app, apartado por apartado. Corresponde a la **v3.29.0**. Para instalarla, [`manual_docker_debian.md`](../manual_docker_debian.md); para saber cómo está hecha, [`arquitectura.md`](arquitectura.md).
 
 ## Índice
 
@@ -45,7 +45,7 @@ Cómo usar la app, apartado por apartado. Corresponde a la **v3.28.0**. Para ins
 
 ### Registrar una sesión (+ Sesión)
 
-- **Fuerza:** busca el ejercicio; «Repetir serie» copia la anterior; al pulsar «Hecha» arranca el descanso (pita al terminar, vibra salvo en iPhone, y la pantalla no se apaga mientras corre). Ves las series de la última vez como referencia; no cuentan hasta que pulsas «Hecha».
+- **Fuerza:** busca el ejercicio ([buscador](#ejercicios-buscador-músculos-y-movimiento)); «Repetir serie» copia la anterior; al pulsar «Hecha» arranca el descanso (pita al terminar, vibra salvo en iPhone, y la pantalla no se apaga mientras corre). Ves las series de la última vez como referencia; no cuentan hasta que pulsas «Hecha».
 - **Técnica:** cada intento con marca, nulo, notas, tipo (completo, aproximación, de pie, calentamiento, técnica), peso y recuento rápido.
 - **Pista:** distancia, tiempo, FC e intervalos.
 - **Sesión mixta:** activa la casilla y rellena cada pestaña.
@@ -59,10 +59,18 @@ Cómo usar la app, apartado por apartado. Corresponde a la **v3.28.0**. Para ins
 
 - **Superserie o circuito:** en el segundo ejercicio, «Calentamiento, superserie…» → «Unir al ejercicio anterior». El descanso arranca al cerrar la ronda. «Añadir ronda» suma una serie a cada uno.
 - **Tipo de serie:** normal, descendente (añade una con un 20 % menos), cluster (repeticiones totales, por bloque y pausa) o AMRAP.
-- **Mi barra y mis discos:** se guardan una vez; bajo el peso ves qué poner en cada lado.
+- **Mi barra y mis discos:** se guardan una vez; bajo el peso ves la barra dibujada y qué poner en cada lado. Sin ellos sale un «ejemplo» (barra de 20 kg y discos estándar). Si el peso no sale exacto, ves las dos opciones más cercanas. También en Mis RM y en el plan del día.
 - **Calentamiento:** series al 40, 60 y 80 % (editables).
 - **Series de la semana por grupo muscular** frente a tu objetivo y nivel, o a tus rangos (registro y Rendimiento → Fuerza). El grupo principal suma 1 y los de apoyo 0,5.
 - **Ejercicios propios:** ponles grupo muscular y tipo de carga. En ellos puedes añadir un vídeo MP4 o WebM (hasta 25 MiB).
+
+### Ejercicios: buscador, músculos y movimiento
+
+- **Buscar:** por nombre u otros nombres, con o sin tildes. Filtra por músculo (tocándolo en la figura), equipo y movimiento. Primero salen los recientes y los tuyos. Funciona sin cobertura si lo abriste antes con ella.
+- **Ficha** (Entreno → Biblioteca de ejercicios): instrucciones, equipo, dificultad y músculos en la figura: rojo, principales; naranja, de apoyo.
+- **Figura 3D:** gírala con el dedo y toca un músculo para ver su nombre. «Ampliar» da más detalle. Hombre o mujer, en «Más opciones de la figura».
+- **Ver el movimiento:** en sentadilla sin carga, flexiones, flexiones en pica, dominadas supinas, crunch y salto de tijera. En el resto, las instrucciones y tu propio vídeo.
+- **Carga por músculo** (Rendimiento → Fuerza): series de 7 y 28 días frente a tu pauta. La carrera y los lanzamientos no cuentan, y el color no mide fatiga ni riesgo de lesión.
 
 ### RM, VBT y kg del día
 
@@ -163,7 +171,7 @@ Entreno → «Comparar vídeos de lanzamientos». Elige dos, marca la suelta en 
 - **Control de la mañana:** tus propias zonas y síntomas (máx. 20) y qué días se preguntan; VFC con varias lecturas. Cifrado.
 - **Cierre de sesión:** sRPE, RIR, lanzamientos y dolor durante la sesión (nunca viene relleno). Opcional: aviso a la hora y al día siguiente.
 - **Domingo:** perímetros, pliegues y fotos de progreso, cifrados. El ISAK va aparte.
-- **Molestias y lesiones**, con foto si quieres, y **vuelta por escalones**: cada fase puede tener topes y «avanzar tras N sesiones sin dolor»; solo cambia si pulsas «Aceptar».
+- **Molestias y lesiones** sobre la figura 3D (toca la zona o la articulación) o la silueta, con foto si quieres, y **vuelta por escalones**: cada fase puede tener topes y «avanzar tras N sesiones sin dolor»; solo cambia si pulsas «Aceptar».
 - **Hábitos y recuperación:** cómo amaneces tras un día con cada hábito y sin él (mínimo 7 días con y sin, ajustable). Que vayan juntos no significa que uno cause lo otro.
 - **A qué hora acostarme:** pon a qué hora te levantas; cuenta deuda de sueño y la sesión de mañana. Es orientativo.
 - **Bienestar:** carga y monotonía, deuda de sueño, diario de sueño y ánimo, escalas, movilidad sugerida y respiración guiada. Si el ánimo sigue bajo, habla con alguien; la línea 024 atiende 24 h.
@@ -333,6 +341,7 @@ Solo ADMIN, con 2FA o llave de acceso (`/admin`): cuentas (suspender, reactivar,
 
 De la más nueva a la más antigua. El detalle de todas las versiones está en [`CHANGELOG.md`](../CHANGELOG.md).
 
+- **v3.29:** figura 3D con músculos, carga y molestias, catálogo de 861 ejercicios con buscador y barra con discos dibujada ([Ejercicios](#ejercicios-buscador-músculos-y-movimiento)).
 - **v3.28:** compartir un vídeo con tu entrenadora y sus comentarios ([Vídeos](#compartir-un-vídeo-con-tu-entrenadora)).
 - **v3.27:** talonamiento, cambio de huso y superponer vídeos.
 - **v3.26:** pasar lista, eventos semanales, aforo, tablón y coche compartido.

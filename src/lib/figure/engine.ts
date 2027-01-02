@@ -3,7 +3,9 @@
 // v3.29 · Motor de la figura 3D. Solo se importa en diferido (`stage.ts`): three no entra en el JS de ninguna página.
 // Dibuja solo cuando algo cambia (`invalidate`), nunca en bucle.
 import {
+  AnimationMixer,
   Color,
+  CylinderGeometry,
   DataTexture,
   DirectionalLight,
   DoubleSide,
@@ -32,7 +34,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { type FigureJoint, type FigureMarker, JOINT_IDS, type JointId, JOINTS } from "./joints";
 import { cellColors, type FigurePaint, paintPalette, PALETTE_HEIGHT, PALETTE_WIDTH, selectionColor, structureAt } from "./palette";
 import { RIG } from "./rig.generated";
-import type { FigureBody, FigureModel } from "./rig-types";
+import type { FigureBody, FigureModel, MotionId } from "./rig-types";
 
 export type FigureView = "front" | "back" | "side";
 const AZIMUTH: Record<FigureView, number> = { front: -0.32, back: Math.PI, side: -Math.PI / 2 };
@@ -45,6 +47,11 @@ const TILT = { min: -0.26, max: 1.05 };
 const TURN_MS = 320;
 /** Lo cerca que hay que tocar de una articulación, en píxeles: un dedo. */
 const JOINT_PX = 20;
+
+/** Los clips van a 30 fotogramas por segundo: dibujar más solo gasta batería. */
+const MOTION_MS = 1000 / 30;
+/** Desde dónde se entiende cada movimiento. */
+const MOTION_AZIMUTH: Record<MotionId, number> = { crunch: -1.25, push_up: -1.25, pike_push_up: -1.25, squat: -0.9, chin_up: 2.6, jumping_jack: AZIMUTH.front };
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -80,6 +87,13 @@ export class FigureEngine {
   /** El navegador ha quitado el contexto (memoria, pestaña en segundo plano). */
   onLost: (() => void) | null = null;
   private frames = 0;
+  /** Movimiento pedido y, si ya está en marcha, su mezclador. */
+  private wanted: MotionId | null = null;
+  private motion: { id: MotionId; mixer: AnimationMixer; bars: Mesh[]; raf: number; last: number } | null = null;
+  private onScreen = true;
+  private watch: IntersectionObserver;
+  /** No se ha podido bajar o leer el movimiento: la figura sigue, quieta. */
+  onMotionFail: (() => void) | null = null;
 
   constructor() {
     this.canvas = document.createElement("canvas");
@@ -111,6 +125,11 @@ export class FigureEngine {
     key.target.position.set(0, 0, -4);
     rim.target.position.set(0, 0, -4);
     this.scene.add(new HemisphereLight(0xffffff, 0x55585f, 1.25), this.camera, this.figure);
+    this.watch = new IntersectionObserver((es) => {
+      this.onScreen = es[es.length - 1].isIntersecting;
+      if (this.onScreen) this.tick();
+    });
+    this.watch.observe(this.canvas);
     this.repaint();
     this.place();
   }
@@ -146,7 +165,88 @@ export class FigureEngine {
     this.repaint();
     this.placeMarkers();
     this.invalidate();
+    void this.startMotion();
     return true;
+  }
+
+  /** Reproduce un movimiento en bucle, o lo para y vuelve al reposo (`null`). Se acuerda al cambiar de cuerpo o de modelo. */
+  setMotion(id: MotionId | null) {
+    if (this.wanted === id) return;
+    this.wanted = id;
+    if (id) return void this.startMotion();
+    if (!this.motion) return;
+    this.stopMotion();
+    this.azimuth = AZIMUTH.front;
+    this.tilt = 0.04;
+    this.pan(0);
+  }
+
+  private async startMotion() {
+    const id = this.wanted;
+    const key = this.loaded;
+    if (!id || !key || this.motion?.id === id) return;
+    try {
+      const res = await fetch(RIG.motions[id].files[this.body]);
+      if (!res.ok) throw new Error(`movimiento: HTTP ${res.status}`);
+      const { animations } = await new GLTFLoader().parseAsync(await res.arrayBuffer(), "");
+      if (this.dead || this.wanted !== id || this.loaded !== key || this.motion?.id === id) return;
+      this.stopMotion();
+      const root = this.figure.children[0];
+      const mixer = new AnimationMixer(root);
+      mixer.clipAction(animations[0]).play();
+      const bars = (RIG.motions[id].bars?.[this.body] ?? []).map(([x, y, z, flat, radius, length]) => {
+        const bar = new Mesh(new CylinderGeometry(radius, radius, length, 20), new MeshStandardMaterial({ color: 0x8b9099, roughness: 0.45 }));
+        bar.position.set(x, y, z);
+        if (flat) bar.rotation.z = Math.PI / 2;
+        root.add(bar);
+        return bar;
+      });
+      cancelAnimationFrame(this.turn);
+      this.azimuth = MOTION_AZIMUTH[id];
+      this.tilt = 0.12;
+      this.motion = { id, mixer, bars, raf: 0, last: 0 };
+      this.canvas.dataset.motion = id;
+      this.pan(0);
+      this.tick();
+    } catch {
+      if (this.dead || this.wanted !== id) return;
+      this.wanted = null;
+      this.onMotionFail?.();
+    }
+  }
+
+  /** El bucle solo existe mientras hay un movimiento y el lienzo se ve. */
+  private tick() {
+    const m = this.motion;
+    if (!m || m.raf || !this.onScreen) return;
+    m.last = performance.now();
+    const step = (now: number) => {
+      m.raf = 0;
+      if (this.motion !== m || this.dead || !this.onScreen) return;
+      m.raf = requestAnimationFrame(step);
+      const ms = now - m.last;
+      if (ms < MOTION_MS - 2) return;
+      m.last = now;
+      m.mixer.update(Math.min(ms, 100) / 1000); // tras una pausa no da un salto
+      this.place();
+      this.draw();
+    };
+    m.raf = requestAnimationFrame(step);
+  }
+
+  private stopMotion() {
+    const m = this.motion;
+    if (!m) return;
+    this.motion = null;
+    cancelAnimationFrame(m.raf);
+    m.mixer.stopAllAction(); // devuelve los huesos al reposo
+    m.mixer.uncacheRoot(m.mixer.getRoot());
+    for (const b of m.bars) {
+      b.removeFromParent();
+      b.geometry.dispose();
+      (b.material as Material).dispose();
+    }
+    delete this.canvas.dataset.motion;
   }
 
   setPaint(paint: FigurePaint) {
@@ -252,9 +352,23 @@ export class FigureEngine {
     return this.closer > 1.01;
   }
 
+  /** Lo que hay que encuadrar: el cuerpo en reposo o todo lo que recorre el movimiento. */
+  private get box() {
+    if (this.motion) {
+      const [x, lo, hi, z, radius] = RIG.motions[this.motion.id].box[this.body];
+      const bars = RIG.motions[this.motion.id].bars?.[this.body];
+      if (!bars) return { x, lo, hi, z, width: 2 * radius };
+      const [top, side] = [Math.max(...bars.map((b) => b[1])), Math.max(...bars.map((b) => Math.abs(b[0]) + b[4]))];
+      return { x, lo: 0, hi: Math.max(hi, top), z, width: 2 * Math.max(radius, side) };
+    }
+    const [lo, hi, z] = RIG.bounds[this.body];
+    return { x: 0, lo, hi, z, width: 0.46 * (hi - lo) };
+  }
+
+  /** Alto que abarca la cámara con todo dentro: si el hueco es estrecho, se aleja lo justo para que quepa el ancho. */
   private get fitHeight() {
-    const [lo, hi] = RIG.bounds[this.body];
-    return (hi - lo) * FIT;
+    const { lo, hi, width } = this.box;
+    return Math.max(hi - lo, width / this.camera.aspect) * FIT;
   }
 
   view(v: FigureView, animate: boolean) {
@@ -316,13 +430,11 @@ export class FigureEngine {
   }
 
   private place() {
-    // Si el hueco es más estrecho que la figura, se aleja lo justo para que quepan los brazos.
-    const fit = Math.max(1, 0.46 / this.camera.aspect);
-    const [lo, hi, z] = RIG.bounds[this.body];
+    const { x, lo, hi, z } = this.box;
     const y = (lo + hi) / 2 + this.lift;
-    const dist = ((this.fitHeight / this.closer) * fit) / (2 * Math.tan((FOV * Math.PI) / 360));
+    const dist = this.fitHeight / this.closer / (2 * Math.tan((FOV * Math.PI) / 360));
     this.figure.rotation.y = this.azimuth;
-    for (const c of this.figure.children) c.position.z = -z; // gira sobre su eje, no sobre el origen del modelo
+    for (const c of this.figure.children) c.position.set(-x, 0, -z); // gira sobre su eje, no sobre el origen del modelo
     this.camera.position.set(0, y + Math.sin(this.tilt) * dist, Math.cos(this.tilt) * dist);
     this.camera.lookAt(0, y, 0);
     this.camera.updateProjectionMatrix();
@@ -336,6 +448,7 @@ export class FigureEngine {
   }
 
   private clearFigure() {
+    this.stopMotion();
     for (const b of this.balls) (b.material as Material).dispose(); // la geometría la suelta disposeTree
     this.balls = [];
     for (const c of [...this.figure.children]) {
@@ -348,6 +461,7 @@ export class FigureEngine {
   /** Suelta la memoria y el contexto WebGL (Safari del iPhone limita cuántos puede haber). */
   dispose() {
     this.dead = true;
+    this.watch.disconnect();
     cancelAnimationFrame(this.frame);
     cancelAnimationFrame(this.turn);
     this.canvas.removeEventListener("webglcontextlost", this.lost);

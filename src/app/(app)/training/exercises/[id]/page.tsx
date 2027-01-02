@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/api";
 import { pageUser } from "@/lib/auth/page";
 import { resolveAthleteId } from "@/lib/auth/session";
 import { figureBody } from "@/lib/figure/body-service";
+import { motionFor } from "@/lib/figure/motions";
 import { hasMuscles, mergeWorked } from "@/lib/figure/muscles";
 import { DIFFICULTY_LABEL, EQUIPMENT_LABEL, isEquipment } from "@/lib/training/exercise-equipment";
 import { getExercise } from "@/lib/training/exercise-library";
@@ -75,7 +76,7 @@ export default async function ExercisePage({ params, searchParams }: { params: P
         <Card className="gap-2 py-4">
           <CardContent className="grid gap-3 px-4">
             <h2 className="text-sm font-semibold">Músculos</h2>
-            <MuscleFigure body={body} worked={mergeWorked([ex])} />
+            <MuscleFigure body={body} worked={mergeWorked([ex])} motion={motionFor(ex.catalogKey)} />
             {!hasMuscles(ex) ? <p className="text-sm text-muted-foreground">Sin grupo muscular{editable ? ": pónselo arriba y se verá en la figura" : " asignado"}.</p> : null}
           </CardContent>
         </Card>

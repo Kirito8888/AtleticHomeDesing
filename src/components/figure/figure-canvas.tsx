@@ -5,7 +5,7 @@ import { type PointerEvent as ReactPointerEvent, type Ref, useEffect, useEffectE
 import type { FigureEngine, FigureView } from "@/lib/figure/engine";
 import type { FigureMarker } from "@/lib/figure/joints";
 import type { FigurePaint } from "@/lib/figure/palette";
-import type { FigureBody, FigureModel } from "@/lib/figure/rig-types";
+import type { FigureBody, FigureModel, MotionId } from "@/lib/figure/rig-types";
 import { claimStage, releaseStage, type StageHost } from "@/lib/figure/stage";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +28,8 @@ export function FigureCanvas({
   paint,
   markers,
   selected,
+  motion = null,
+  onMotionFail,
   label,
   free = false,
   onPick,
@@ -41,6 +43,9 @@ export function FigureCanvas({
   /** Con lista (aunque esté vacía) también se tocan las articulaciones: `joint_knee_l`. */
   markers?: readonly FigureMarker[];
   selected: readonly string[];
+  /** Movimiento que se está reproduciendo. */
+  motion?: MotionId | null;
+  onMotionFail?: () => void;
   label: string;
   free?: boolean;
   onPick: (id: string | null) => void;
@@ -51,10 +56,13 @@ export function FigureCanvas({
   const engine = useRef<FigureEngine | null>(null);
   const [shown, setShown] = useState(false);
   const status = useEffectEvent((s: FigureStatus) => onStatus(s));
+  const motionFailed = useEffectEvent(() => onMotionFail?.());
   const dress = useEffectEvent((e: FigureEngine) => {
     e.setPaint(paint);
     e.setMarkers(markers ?? NONE);
     e.setSelected(selected);
+    e.onMotionFail = () => motionFailed();
+    e.setMotion(motion);
   });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(0);
@@ -107,6 +115,7 @@ export function FigureCanvas({
   useEffect(() => engine.current?.setPaint(paint), [paint]);
   useEffect(() => engine.current?.setMarkers(markers ?? NONE), [markers]);
   useEffect(() => engine.current?.setSelected(selected), [selected]);
+  useEffect(() => engine.current?.setMotion(motion), [motion]);
 
   const at = (e: ReactPointerEvent) => {
     const r = host.current!.getBoundingClientRect();
