@@ -12,7 +12,9 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/client-api";
 import { formatDate } from "@/lib/format";
-import { BodyMap } from "@/components/form/body-map";
+import { PainFigure } from "@/components/figure/pain-figure";
+import type { BodySide } from "@/lib/figure/pain-map";
+import type { FigureBody } from "@/lib/figure/rig-types";
 import { BODY_AREA_LABEL, type BodyAreaName, injuryName } from "@/lib/recovery/injury-rules";
 import { InjuryPhotos } from "@/components/recovery/injury-photos";
 import { ReturnStepCard, type StepCardData } from "@/components/recovery/return-step-card";
@@ -39,7 +41,7 @@ export interface InjuryView {
 
 const PAIN = Array.from({ length: 11 }, (_, i) => ({ value: i, label: String(i) }));
 
-export function InjuriesPanel({ injuries, today, photos = false }: { injuries: InjuryView[]; today: string; photos?: boolean }) {
+export function InjuriesPanel({ injuries, today, body, photos = false }: { body: FigureBody; injuries: InjuryView[]; today: string; photos?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -48,6 +50,7 @@ export function InjuriesPanel({ injuries, today, photos = false }: { injuries: I
   const past = injuries.filter((i) => i.resolvedOn).slice(0, 5);
 
   const [area, setArea] = useState<BodyAreaName>("KNEE");
+  const [side, setSide] = useState<BodySide>(null);
   async function run(fn: () => Promise<unknown>, ok: string) {
     setBusy(true);
     try {
@@ -68,12 +71,25 @@ export function InjuriesPanel({ injuries, today, photos = false }: { injuries: I
       <CardHeader className="flex flex-row items-center justify-between px-4">
         <CardTitle className="text-sm">Molestias y lesiones</CardTitle>
         {!adding ? (
-          <Button size="sm" variant="outline" aria-label="Añadir molestia" onClick={() => setAdding(true)}>
+          <Button size="sm" variant="outline" aria-label="Añadir molestia" onClick={() => { setSide(null); setAdding(true); }}>
             Añadir
           </Button>
         ) : null}
       </CardHeader>
       <CardContent className="grid gap-3 px-4">
+        {/* La misma figura antes y durante el alta: tocar una zona abre el formulario con ella puesta */}
+        {adding || active.length ? (
+          <PainFigure
+            body={body}
+            label={adding ? "Toca la zona" : "Molestias activas: toca otra zona para añadirla"}
+            items={adding ? [{ area, side, pain: pain ?? 0 }] : active}
+            onPick={(a, s) => {
+              setArea(a);
+              setSide(s);
+              setAdding(true);
+            }}
+          />
+        ) : null}
         {adding ? (
           <form
             className="grid gap-3 rounded-md border p-3"
@@ -97,7 +113,6 @@ export function InjuriesPanel({ injuries, today, photos = false }: { injuries: I
               if (ok) setAdding(false);
             }}
           >
-            <BodyMap label="Toca la zona" marked={[area]} onPick={setArea} />
             <div className="grid grid-cols-2 gap-2">
               <Field label="Zona" htmlFor="inj-area">
                 <Select id="inj-area" name="area" value={area} onChange={(e) => setArea(e.target.value as BodyAreaName)}>
@@ -109,7 +124,7 @@ export function InjuriesPanel({ injuries, today, photos = false }: { injuries: I
                 </Select>
               </Field>
               <Field label="Lado" htmlFor="inj-side">
-                <Select id="inj-side" name="side" defaultValue="">
+                <Select id="inj-side" name="side" value={side ?? ""} onChange={(e) => setSide((e.target.value || null) as BodySide)}>
                   <option value="">—</option>
                   <option value="LEFT">Izquierda</option>
                   <option value="RIGHT">Derecha</option>

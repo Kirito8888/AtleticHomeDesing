@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { formatDate, formatNum } from "@/lib/format";
+import { formatNum } from "@/lib/format";
 import { saveGymPrefs } from "@/lib/training/save-gym-prefs";
 import { MUSCLE_LABEL, type Muscle, MUSCLES, type OwnRange, type SetTally, type WeeklyRow, weeklyRows, type WeeklySetsGoal } from "@/lib/training/weekly-sets";
 
@@ -20,7 +20,7 @@ const verdict = (r: WeeklyRow) => {
 };
 
 /** Series efectivas de la semana por grupo muscular frente a la pauta elegida. Todo se calcula aquí: sirve sin red. */
-export function WeeklySets({ tally, goal: saved }: { tally: SetTally | null; goal: WeeklySetsGoal | null }) {
+export function WeeklySets({ tally, goal: saved, onGoal }: { tally: SetTally | null; goal: WeeklySetsGoal | null; onGoal?: (g: WeeklySetsGoal) => void }) {
   const [goal, setGoal] = useState(saved);
   const [draft, setDraft] = useState<{ goal: string; level: string; own: Partial<Record<Muscle, { min: string; max: string }>> } | null>(null);
   if (!tally) return <p className="text-sm text-muted-foreground">Sin datos de esa semana en el móvil: guarda la sesión y míralo en Rendimiento.</p>;
@@ -41,6 +41,7 @@ export function WeeklySets({ tally, goal: saved }: { tally: SetTally | null; goa
     const next = { goal: draft.goal, level: draft.level, own } as WeeklySetsGoal;
     if (!(await saveGymPrefs({ weeklySets: next }, "Pauta de series"))) return;
     setGoal(next);
+    onGoal?.(next);
     setDraft(null);
   }
 
@@ -141,27 +142,6 @@ export function WeeklySets({ tally, goal: saved }: { tally: SetTally | null; goa
           Cada serie efectiva suma 1 al grupo principal del ejercicio y 0,5 a los de apoyo. No cuentan el calentamiento ni las descendentes, que continúan la serie anterior. El rango general es el mismo que usa «Crear mi rutina» (ACSM y metaanálisis de volumen semanal): es una referencia, no un límite.
         </p>
       </details>
-    </div>
-  );
-}
-
-/** Semana a elegir (Rendimiento). */
-export function WeeklySetsCard({ weeks, goal }: { weeks: Record<string, SetTally>; goal: WeeklySetsGoal | null }) {
-  const keys = Object.keys(weeks).sort().reverse();
-  const [week, setWeek] = useState(keys[0]);
-  return (
-    <div className="grid gap-3">
-      <label className="flex items-center gap-2 text-sm">
-        Semana del
-        <select className={`${select} w-auto`} value={week} onChange={(e) => setWeek(e.target.value)}>
-          {keys.map((k) => (
-            <option key={k} value={k}>
-              {formatDate(k, { day: "numeric", month: "long" })}
-            </option>
-          ))}
-        </select>
-      </label>
-      <WeeklySets tally={weeks[week]} goal={goal} />
     </div>
   );
 }

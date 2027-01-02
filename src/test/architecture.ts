@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
 /** Módulos de salud cifrada (V3-S13) y la bandeja de Apple Fitness (v3.1: origen privado) que la IA nunca debe poder alcanzar. */
-export const FORBIDDEN = /(^|\/)lib\/(health\/(isak|cycle|women|ffm|biomarker|series|glucose|apple-energy)|apple-fitness(\/|$)|recovery\/(habit-association|bedtime|health-sync|return-step|morning|session-pain|body-measures)|today\/athlete|training\/(week-export|throw-video)|planning\/compete-|nutrition\/(fasting|recurring|measure-adjust|weight-goal|diet-|expenditure|energy|nutrient-goals|report|availability|remaining|scores|suggestions|rich-in|advisor|trends|pro-view|share|menu|allerg|pro-notes)|finance\/(savings|split|forecast|net-worth|detect-subs|travel)|training\/run-up|charts\/(build|series|charts-service))/;
+export const FORBIDDEN = /(^|\/)lib\/(health\/(isak|cycle|women|ffm|biomarker|series|glucose|apple-energy)|apple-fitness(\/|$)|recovery\/(habit-association|bedtime|health-sync|return-step|morning|session-pain|body-measures)|today\/athlete|training\/(week-export|throw-video)|planning\/compete-|nutrition\/(fasting|recurring|measure-adjust|weight-goal|diet-|expenditure|energy|nutrient-goals|report|availability|remaining|scores|suggestions|rich-in|advisor|trends|pro-view|share|menu|allerg|pro-notes)|finance\/(savings|split|forecast|net-worth|detect-subs|travel)|training\/run-up|figure\/|training\/muscle-load|charts\/(build|series|charts-service))/;
 
 const SPEC = /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm;
 

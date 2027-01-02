@@ -381,7 +381,7 @@ export function SessionForm({
         </Field>
         {!planned ? (
           <Field label="Sensaciones al terminar" hint="¿Alguna molestia? Toca la zona y marca el dolor. Avisa en Inicio si hace falta.">
-            <FeelingsPicker value={feelings} onChange={setFeelings} />
+            <FeelingsPicker body={gym?.figure ?? "male"} value={feelings} onChange={setFeelings} />
           </Field>
         ) : null}
         {!planned ? (

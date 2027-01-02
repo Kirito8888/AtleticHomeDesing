@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { pageUser } from "@/lib/auth/page";
 import { addDays, today, toIsoDay } from "@/lib/dates";
+import { figureBody } from "@/lib/figure/body-service";
 import { formatDate, formatNum, READINESS_LABEL } from "@/lib/format";
 import { cyclePhase, suggestLight } from "@/lib/health/cycle";
 import { getCycle } from "@/lib/health/cycle-service";
@@ -56,11 +57,12 @@ export default async function RecoveryPage() {
   const showCycle = Boolean(cycle) && (profile?.sex === "FEMALE" || Boolean(cycle?.settings) || Boolean(cycle?.logs.length));
   const showWomen = await womenEnabled(user.id);
   // Carga y bienestar: monotonía de Foster (7 días), índice tipo Hooper y deuda de sueño
-  const [prefs, monotonyRule, weekSessions, zoneRows] = await Promise.all([
+  const [prefs, monotonyRule, weekSessions, zoneRows, body] = await Promise.all([
     getPrefs(user.id),
     activeRuleOf(user.id, "monotony"),
     prisma.trainingSession.findMany({ where: { userId: user.id, status: "COMPLETED", date: { gte: addDays(now, -6), lte: now } }, select: { date: true, sessionRpe: true, durationSec: true } }),
     prisma.trainingSession.findMany({ where: { userId: user.id, status: "COMPLETED", date: { gte: addDays(now, -27), lte: now }, zoneFatigue: { not: Prisma.DbNull } }, select: { date: true, zoneFatigue: true } }),
+    figureBody(user.id),
   ]);
   const zones = zoneTrend(zoneRows.map((r) => ({ date: toIsoDay(r.date), zones: r.zoneFatigue as Partial<Record<FatigueZone, number>> })), day);
   const monotonyMax = monotonyRule?.params.max ?? null;
@@ -201,6 +203,7 @@ export default async function RecoveryPage() {
             </CardContent>
           </Card>
           <InjuriesPanel
+            body={body}
             today={toIsoDay(now)}
             photos={canSeal}
             injuries={injuries.map((i) => ({
