@@ -3,6 +3,7 @@
 import { type PointerEvent as ReactPointerEvent, type Ref, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
 
 import type { FigureEngine, FigureView } from "@/lib/figure/engine";
+import type { FigureMarker } from "@/lib/figure/joints";
 import type { FigurePaint } from "@/lib/figure/palette";
 import type { FigureBody, FigureModel } from "@/lib/figure/rig-types";
 import { claimStage, releaseStage, type StageHost } from "@/lib/figure/stage";
@@ -14,6 +15,7 @@ export type FigureStatus = "loading" | "ready" | "failed" | "taken";
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Menos de esto es un toque, no un giro. */
 const TAP_PX = 8;
+const NONE: readonly FigureMarker[] = [];
 
 /**
  * El lienzo de la figura. En la página, arrastrar en horizontal gira y en vertical sigue moviendo la página; con
@@ -24,6 +26,7 @@ export function FigureCanvas({
   body,
   model,
   paint,
+  markers,
   selected,
   label,
   free = false,
@@ -35,6 +38,8 @@ export function FigureCanvas({
   body: FigureBody;
   model: FigureModel;
   paint: FigurePaint;
+  /** Con lista (aunque esté vacía) también se tocan las articulaciones: `joint_knee_l`. */
+  markers?: readonly FigureMarker[];
   selected: readonly string[];
   label: string;
   free?: boolean;
@@ -48,6 +53,7 @@ export function FigureCanvas({
   const status = useEffectEvent((s: FigureStatus) => onStatus(s));
   const dress = useEffectEvent((e: FigureEngine) => {
     e.setPaint(paint);
+    e.setMarkers(markers ?? NONE);
     e.setSelected(selected);
   });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -99,6 +105,7 @@ export function FigureCanvas({
   }, [body, model]);
 
   useEffect(() => engine.current?.setPaint(paint), [paint]);
+  useEffect(() => engine.current?.setMarkers(markers ?? NONE), [markers]);
   useEffect(() => engine.current?.setSelected(selected), [selected]);
 
   const at = (e: ReactPointerEvent) => {
@@ -139,7 +146,8 @@ export function FigureCanvas({
     const had = pointers.current.delete(e.pointerId);
     if (!had || e.type !== "pointerup" || pointers.current.size || moved.current >= TAP_PX || !engine.current) return;
     const { x, y } = at(e);
-    onPick(engine.current.pick(x, y));
+    const joint = markers ? engine.current.pickJoint(x, y) : null;
+    onPick(joint ? `joint_${joint}` : engine.current.pick(x, y));
   }
 
   return (

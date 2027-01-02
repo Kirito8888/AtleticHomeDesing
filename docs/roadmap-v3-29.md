@@ -6,7 +6,7 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 |---|---|---|---|
 | F1 | `claude/v329-f1-figura` | #315 | `main` |
 | F2 | `claude/v329-f2-musculos` | #316 | F1 |
-| F3 | `claude/v329-f3-carga-lesiones` | — | F2 |
+| F3 | `claude/v329-f3-carga-lesiones` | #317 | F2 |
 | F4 | `claude/v329-f4-catalogo` | — | F3 |
 | F5 | `claude/v329-f5-buscador` | — | F4 |
 | F6 | `claude/v329-f6-barra` | — | F5 |
@@ -27,9 +27,9 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - [x] Resumen de la sesión
 
 ## F3 · Carga y lesiones
-- [ ] Mapa de 7 y 28 días frente a la pauta (solo fuerza)
-- [ ] Lesiones sobre la figura, con lado, dolor y marcador en la articulación
-- [ ] Consentimiento, `FORBIDDEN` y permisos sin cambios
+- [x] Mapa de 7 y 28 días frente a la pauta (solo fuerza)
+- [x] Lesiones sobre la figura, con lado, dolor y marcador en la articulación
+- [x] Consentimiento, `FORBIDDEN` y permisos sin cambios
 
 ## F4 · Catálogo de ejercicios
 - [ ] Migración única de la versión
@@ -56,4 +56,7 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - **F1 · Varias figuras en una página:** el 3D lo tiene una; las demás enseñan la silueta y «Ver en 3D».
 - **F2 · Qué cuenta en la sesión:** los ejercicios con alguna serie que no sea de calentamiento ni descendente, como en las series de la semana. Principal en un ejercicio manda sobre secundario en otro.
 - **F2 · La figura del registro y de la sesión va plegada** y no se baja hasta abrirla; la lista en texto está siempre a la vista. Sin red y sin copia, silueta 2D con los mismos colores.
+- **F3 · 28 días se compara por su media semanal**, porque la pauta es por semana. Con pauta el color dice por debajo, dentro o por encima; sin ella, cuartos del músculo con más series, y se avisa de que no dice si es mucho o poco. «Cuerpo entero» no se reparte ni se pinta.
+- **F3 · Molestias:** en Recuperación la figura va primero; en el registro de la sesión va primero la silueta (no baja nada y sirve sin red). Sin lado apuntado se pintan los dos. La espinilla no tiene zona propia en la app: al tocarla se dice y se remite a «Otra».
+- **F3 · Entrenadora:** hoy no tiene ninguna pantalla con las lesiones y no se ha añadido.
 - **El modelo ligero** termina en la 1.x del proyecto original: no subir a la 2.0 sin buscarle sustituto.

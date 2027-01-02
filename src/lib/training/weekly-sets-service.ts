@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { figureBody } from "@/lib/figure/body-service";
 import { getPrefs } from "@/lib/rules/prefs-service";
 
+import { LOAD_DAYS, type LoadTallies } from "./muscle-load";
 import { emptyTally, type SetTally, tallySets } from "./weekly-sets";
 
 /** Semanas hacia atrás que se llevan al formulario: cambiar la fecha a una de ellas recalcula sin red. */
@@ -35,6 +36,18 @@ export async function weeklySetTallies(userId: string, opts: { excludeSessionId?
     select: { reps: true, isWarmup: true, setType: true, exercise: { select: { name: true, primaryMuscle: true, secondaryMuscles: true } }, strengthSession: { select: { session: { select: { date: true } } } } },
   });
   for (const s of sets) tallySets([s], out[toIsoDay(startOfIsoWeek(s.strengthSession.session.date))]);
+  return out;
+}
+
+/** v3.29 · Series efectivas de los últimos 7 y 28 días (hoy incluido), para el mapa de carga. Una sola lectura. */
+export async function muscleLoadTallies(userId: string): Promise<LoadTallies> {
+  const now = today();
+  const out: LoadTallies = { 7: emptyTally(), 28: emptyTally() };
+  const sets = await prisma.strengthSet.findMany({
+    where: { isWarmup: false, strengthSession: { session: { userId, status: "COMPLETED", date: { gt: addDays(now, -28), lt: addDays(now, 1) } } } },
+    select: { reps: true, isWarmup: true, setType: true, exercise: { select: { name: true, primaryMuscle: true, secondaryMuscles: true } }, strengthSession: { select: { session: { select: { date: true } } } } },
+  });
+  for (const days of LOAD_DAYS) tallySets(sets.filter((s) => s.strengthSession.session.date > addDays(now, -days)), out[days]);
   return out;
 }
 

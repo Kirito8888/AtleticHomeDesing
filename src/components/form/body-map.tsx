@@ -1,6 +1,6 @@
 "use client";
 
-import { BODY_AREA_LABEL, type BodyAreaName } from "@/lib/recovery/injury-rules";
+import { BODY_AREA_LABEL, type BodyAreaName, painLevel } from "@/lib/recovery/injury-rules";
 import type { Muscle } from "@/lib/training/weekly-sets";
 import { cn } from "@/lib/utils";
 
@@ -76,15 +76,6 @@ const ZONES: Array<{ area: BodyAreaName; d: string | string[]; back?: boolean }>
 
 // ── Escala de intensidad ─────────────────────────────────────────────────────
 
-/** Nivel de la escala (0 = sin marcar) para un dolor 1–10. */
-export function painLevel(pain: number | null | undefined): 0 | 1 | 2 | 3 | 4 {
-  if (pain == null || !Number.isFinite(pain) || pain <= 0) return 0;
-  if (pain <= 3) return 1;
-  if (pain <= 6) return 2;
-  if (pain <= 8) return 3;
-  return 4;
-}
-
 const LEVEL_FILL = ["fill-foreground/12 hover:fill-foreground/25", "fill-load-1", "fill-load-2", "fill-load-3", "fill-load-4"] as const;
 const LEGEND = [
   { level: 1, label: "Leve", range: "1–3", swatch: "bg-load-1" },
@@ -92,6 +83,19 @@ const LEGEND = [
   { level: 3, label: "Alto", range: "7–8", swatch: "bg-load-3" },
   { level: 4, label: "Muy alto", range: "9–10", swatch: "bg-load-4" },
 ] as const;
+
+export function PainLegend() {
+  return (
+    <ul aria-label="Escala de dolor" className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {LEGEND.map((l) => (
+        <li key={l.level} className="flex items-center gap-1.5">
+          <span aria-hidden className={cn("size-3 rounded-full ring-1 ring-border", l.swatch)} />
+          {l.label} <span className="tabular-nums">({l.range})</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * Silueta táctil (delante y detrás): toca una zona para marcarla. Con `intensity` (dolor 1–10 por zona) el color
@@ -102,11 +106,14 @@ export function BodyMap({
   onPick,
   label = "Mapa del cuerpo",
   intensity,
+  legend = true,
 }: {
   marked: BodyAreaName[];
   onPick: (a: BodyAreaName) => void;
   label?: string;
   intensity?: Partial<Record<BodyAreaName, number>>;
+  /** La escala de dolor debajo; `false` si quien lo usa ya la enseña. */
+  legend?: boolean;
 }) {
   const set = new Set(marked);
   const levelOf = (a: BodyAreaName) => (!set.has(a) ? 0 : intensity ? painLevel(intensity[a]) || 2 : 2);
@@ -161,16 +168,9 @@ export function BodyMap({
           detrás
         </text>
       </svg>
-      {intensity ? (
+      {intensity && legend ? (
         <figcaption>
-          <ul aria-label="Escala de dolor" className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {LEGEND.map((l) => (
-              <li key={l.level} className="flex items-center gap-1.5">
-                <span aria-hidden className={cn("size-3 rounded-full ring-1 ring-border", l.swatch)} />
-                {l.label} <span className="tabular-nums">({l.range})</span>
-              </li>
-            ))}
-          </ul>
+          <PainLegend />
         </figcaption>
       ) : null}
     </figure>

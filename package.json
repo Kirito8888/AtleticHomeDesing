@@ -87,6 +87,7 @@
     "e2e:clubes": "tsx e2e/clubes.mts",
     "e2e:figura": "tsx e2e/figura.mts",
     "e2e:musculos": "tsx e2e/musculos.mts",
+    "e2e:lesiones3d": "tsx e2e/lesiones3d.mts",
     "e2e:atletismo": "tsx e2e/atletismo.mts",
     "e2e:compartir-video": "tsx e2e/compartir-video.mts",
     "e2e:alergenos": "tsx e2e/alergenos.mts",

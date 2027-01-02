@@ -3,6 +3,7 @@
 // v3.29 · Motor de la figura 3D. Solo se importa en diferido (`stage.ts`): three no entra en el JS de ninguna página.
 // Dibuja solo cuando algo cambia (`invalidate`), nunca en bucle.
 import {
+  Color,
   DataTexture,
   DirectionalLight,
   DoubleSide,
@@ -15,16 +16,20 @@ import {
   MeshStandardMaterial,
   NearestFilter,
   NoColorSpace,
+  type Object3D,
   PerspectiveCamera,
   RGBAFormat,
   Scene,
   SRGBColorSpace,
   SkinnedMesh,
+  SphereGeometry,
+  Vector3,
   WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { type FigureJoint, type FigureMarker, JOINT_IDS, type JointId, JOINTS } from "./joints";
 import { cellColors, type FigurePaint, paintPalette, PALETTE_HEIGHT, PALETTE_WIDTH, selectionColor, structureAt } from "./palette";
 import { RIG } from "./rig.generated";
 import type { FigureBody, FigureModel } from "./rig-types";
@@ -38,6 +43,8 @@ const FIT = 1.08;
 const MIN_HEIGHT = 0.9;
 const TILT = { min: -0.26, max: 1.05 };
 const TURN_MS = 320;
+/** Lo cerca que hay que tocar de una articulación, en píxeles: un dedo. */
+const JOINT_PX = 20;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -59,6 +66,8 @@ export class FigureEngine {
   private model: FigureModel = "lite";
   private paint: FigurePaint = [];
   private selected: readonly string[] = [];
+  private markers: readonly FigureMarker[] = [];
+  private balls: Mesh[] = [];
   private azimuth = AZIMUTH.front;
   private tilt = 0.04;
   /** Acercamiento: 1 = cuerpo entero. */
@@ -135,6 +144,7 @@ export class FigureEngine {
     this.body = body;
     this.model = model;
     this.repaint();
+    this.placeMarkers();
     this.invalidate();
     return true;
   }
@@ -149,6 +159,56 @@ export class FigureEngine {
     this.selected = ids;
     this.repaint();
     this.invalidate();
+  }
+
+  setMarkers(markers: readonly FigureMarker[]) {
+    this.markers = markers;
+    this.placeMarkers();
+    this.invalidate();
+  }
+
+  /** Una bola en cada articulación marcada, que se ve desde cualquier lado. */
+  private placeMarkers() {
+    for (const b of this.balls) {
+      b.removeFromParent();
+      b.geometry.dispose();
+      (b.material as Material).dispose();
+    }
+    this.balls = [];
+    const root = this.figure.children[0];
+    if (!root) return;
+    for (const m of this.markers) {
+      const at = this.jointPosition(m.at);
+      if (!at) continue;
+      const { radius } = JOINTS[m.at.slice(0, -2) as FigureJoint];
+      const color = new Color().setRGB(m.color[0] / 255, m.color[1] / 255, m.color[2] / 255, SRGBColorSpace);
+      const ball = new Mesh(new SphereGeometry(radius, 24, 16), new MeshStandardMaterial({ color, roughness: 0.6, transparent: true, opacity: 0.88, depthTest: false }));
+      ball.renderOrder = 1;
+      ball.position.copy(root.worldToLocal(at));
+      root.add(ball);
+      this.balls.push(ball);
+    }
+  }
+
+  private jointPosition(id: JointId): Vector3 | null {
+    const bone: Object3D | undefined = this.figure.getObjectByName(`${JOINTS[id.slice(0, -2) as FigureJoint].bone}${id.slice(-2)}`);
+    if (!bone) return null;
+    this.figure.updateWorldMatrix(true, true);
+    return bone.getWorldPosition(new Vector3());
+  }
+
+  /** Articulación bajo el dedo, o `null`. Si dos caen juntas (de lado), la que está delante. */
+  pickJoint(x: number, y: number): JointId | null {
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    if (!w || !h || !this.loaded) return null;
+    this.place();
+    this.camera.updateMatrixWorld();
+    const near = JOINT_IDS.flatMap((id) => {
+      const p = this.jointPosition(id)?.project(this.camera);
+      return p && Math.hypot(((p.x + 1) / 2) * w - x, ((1 - p.y) / 2) * h - y) <= JOINT_PX ? [{ id, depth: p.z }] : [];
+    });
+    return near.sort((a, b) => a.depth - b.depth)[0]?.id ?? null;
   }
 
   private repaint() {
@@ -226,6 +286,7 @@ export class FigureEngine {
     this.place();
     this.camera.setViewOffset(w, h, Math.floor(x), Math.floor(y), 1, 1);
     this.swapMaterial(this.idMaterial);
+    for (const b of this.balls) b.visible = false;
     this.renderer.setRenderTarget(this.pickTarget);
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
@@ -233,6 +294,7 @@ export class FigureEngine {
     this.renderer.readRenderTargetPixels(this.pickTarget, 0, 0, 1, 1, px);
     this.renderer.setRenderTarget(null);
     this.swapMaterial(this.material);
+    for (const b of this.balls) b.visible = true;
     this.camera.clearViewOffset();
     return px[2] === 255 && px[3] === 255 ? structureAt(px[0] + (px[1] << 8), this.body) : null;
   }
@@ -274,6 +336,8 @@ export class FigureEngine {
   }
 
   private clearFigure() {
+    for (const b of this.balls) (b.material as Material).dispose(); // la geometría la suelta disposeTree
+    this.balls = [];
     for (const c of [...this.figure.children]) {
       this.figure.remove(c);
       disposeTree(c);

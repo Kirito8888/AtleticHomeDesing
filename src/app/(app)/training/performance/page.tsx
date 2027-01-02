@@ -5,8 +5,9 @@ import { Stat } from "@/components/stat";
 import { StatusLabel, tsbStatus } from "@/components/status";
 import { explainAcwr, explainAtl, explainCtl, explainE1rmChange, explainPmc, explainRamp, explainTsb } from "@/lib/training/explain";
 import { AttemptsScatter, E1rmChart, MarksChart, PmcCharts } from "@/components/charts/lazy";
-import { WeeklySetsCard } from "@/components/training/weekly-sets";
-import { weeklySetTallies } from "@/lib/training/weekly-sets-service";
+import { WeeklySetsCard } from "@/components/training/weekly-sets-card";
+import { figureBody } from "@/lib/figure/body-service";
+import { muscleLoadTallies, weeklySetTallies } from "@/lib/training/weekly-sets-service";
 import { SeasonGoals } from "@/components/training/season-goals";
 import type { PmcPoint } from "@/components/training/pmc-charts";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,7 +38,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/trai
   const user = await pageUser();
   const { days: raw, ex, imp } = await searchParams;
   const days = RANGES.find((r) => String(r) === raw) ?? 90;
-  const [perf, rows, bests, prefs, profile, weeks] = await Promise.all([
+  const [perf, rows, bests, prefs, profile, weeks, load, body] = await Promise.all([
     getPerformanceSeries(user.id, days),
     strengthRows(user.id, addDays(today(), -days)),
     implementBestsFor(user.id),
@@ -47,6 +48,8 @@ export default async function PerformancePage({ searchParams }: PageProps<"/trai
       select: { primaryDiscipline: true, primaryEvent: true },
     }),
     weeklySetTallies(user.id),
+    muscleLoadTallies(user.id),
+    figureBody(user.id),
   ]);
   const fullOrder = performanceSectionOrder(familyOf(profile?.primaryDiscipline, profile?.primaryEvent));
   const order = fullOrder.filter((k): k is Exclude<PerformanceSection, "load"> => k !== "load");
@@ -171,7 +174,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/trai
         <h3 id="series-semana" className="mt-2 scroll-mt-4 text-base font-semibold">
           Series de la semana por grupo muscular
         </h3>
-        <WeeklySetsCard weeks={weeks} goal={prefs.weeklySets} />
+        <WeeklySetsCard weeks={weeks} goal={prefs.weeklySets} load={load} body={body} />
       </section>
     ),
   };

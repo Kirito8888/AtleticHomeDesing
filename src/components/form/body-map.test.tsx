@@ -2,7 +2,9 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BodyMap, painLevel } from "./body-map";
+import { painLevel } from "@/lib/recovery/injury-rules";
+
+import { BodyMap } from "./body-map";
 
 afterEach(cleanup);
 
