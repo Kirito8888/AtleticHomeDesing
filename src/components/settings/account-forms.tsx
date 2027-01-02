@@ -179,10 +179,11 @@ export function AiConsentToggle({ initial, configured, provider }: { initial: bo
       </div>
       <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
         <li>Apuntes: el texto de los documentos que subas y tus preguntas al tutor.</li>
-        <li>Coach semanal: un resumen numérico de tu semana (carga, VFC, sueño, competiciones). Sin nombre ni email.</li>
+        <li>Coach semanal (se genera solo cada semana): carga, sesiones y competiciones con sus títulos, ciclos, disciplina, sexo, pasos y, de tu recuperación (datos de salud), sueño, VFC, FC en reposo, agujetas y readiness. Sin nombre ni email.</li>
+        <li>Plan con IA: tus respuestas, incluidas las zonas con molestias que marques. Comidas: las fotos o textos que mandes.</li>
         <li>Transferencia internacional: un proveedor externo puede tratarlos fuera del Espacio Económico Europeo según sus condiciones. Un modelo local de este servidor no saca nada de él.</li>
         <li>Si cambias de proveedor, este permiso se desactiva y tienes que volver a darlo.</li>
-        <li>Nunca se envían datos de salud, finanzas ni nutrición.</li>
+        <li>Nunca se envían tu ciclo, salud de la mujer, composición corporal, marcadores propios ni finanzas.</li>
       </ul>
       {!configured ? <p className="text-xs text-muted-foreground">Aún no tienes una IA configurada (sección IA, arriba): no funcionará aunque lo actives.</p> : null}
     </div>

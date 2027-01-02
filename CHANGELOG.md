@@ -4,8 +4,9 @@ Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el 
 
 ## Sin publicar
 
-Sin migración ni dependencias; `TERMS_VERSION` sin cambios.
+Sin migración ni dependencias. **`TERMS_VERSION` = `2027-01-04`:** al entrar, cada persona vuelve a aceptar las condiciones.
 
+- **Privacidad:** la política y el permiso de IA decían que no se enviaba salud; el informe semanal envía sueño, VFC, FC en reposo, agujetas y readiness. Textos corregidos; no cambia lo que se envía.
 - **Ajustes → Apple Fitness:** corregido el texto que decía que el sueño y la VFC no llegaban a la entrenadora ni a la IA. No cambia lo que se comparte.
 - **Glucosa:** ahora se elige la unidad (mg/dL o mmol/L) y el rango propio en Ajustes; los gráficos usan esa unidad.
 
