@@ -9,7 +9,7 @@ Atlenza en un servidor propio: registro de entrenamiento, salud (recuperación, 
 - **Minimización:**
   - sin consentimiento expreso, aparte y previo, el servidor no guarda salud; retirarlo la borra;
   - las fichas de atletas sin cuenta rechazan cualquier dato de salud;
-  - a la IA va un resumen numérico sin identificar;
+  - a la IA va un resumen numérico sin identificar; el informe semanal del coach incluye además recuperación (sueño, VFC, FC en reposo, agujetas, readiness), que es salud, con el consentimiento de Atlenza IA **[Abogado: ¿basta como consentimiento explícito del art. 9.2.a?]**;
   - el entrenador/a ve solo los ámbitos permitidos.
 - **Conservación:** plazos por defecto en `src/lib/privacy/retention.ts`, configurables.
 - **Derechos:** atendidos desde la app (Ajustes → Privacidad y derechos), incluida la limitación.
@@ -21,7 +21,7 @@ Atlenza en un servidor propio: registro de entrenamiento, salud (recuperación, 
 | Robo de la base de datos | Baja / muy alto | Salud cifrada con clave fuera de la BD, BD solo en localhost, copias cifradas, rotación de claves |
 | Alteración del registro de actividad | Baja / medio | Cadena HMAC verificable en Ajustes |
 | Filtración por enlaces compartidos | Media / alto | Token de 32 bytes con hash, caducidad de 7 días, revocables, bloqueados con la limitación |
-| Transferencia a un proveedor de IA | — / medio | Consentimiento previo y revocable, datos sin identificar, nunca salud cifrada; con `LOCAL_AI_ONLY=true` no sale nada |
+| Transferencia a un proveedor de IA | — / medio | Consentimiento previo y revocable, datos sin identificar, nunca salud cifrada (la recuperación sí va en el informe semanal); con `LOCAL_AI_ONLY=true` no sale nada |
 | Menor que registra salud sin entender el alcance | Media / alto | Edad mínima 14 años, texto llano, casilla sin marcar, retirada con borrado; [cómo se informa a los tutores] |
 | La entrenadora ve más de lo que la atleta cree | Media / alto | Salud, nutrición y alergias con consentimientos separados que nunca nacen marcados; se retiran por separado |
 | Atleta sin cuenta que no sabe que está en la app | Media / medio | Hoja informativa (`/legal/fichas`) antes de crear la ficha; exportar, limitar y borrar desde la ficha |

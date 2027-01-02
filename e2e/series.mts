@@ -89,13 +89,29 @@ need(await p.getByTestId("glucose-chart").isVisible(), "falta la gráfica de glu
 need(/4 muestras/.test(await p.getByTestId("glucose-summary").innerText()), "falta el resumen de glucosa");
 await p.getByTestId("glucose-chart").getByText("Ver como tabla").click();
 need((await p.getByTestId("glucose-chart").locator("tbody tr").count()) === 4, "la tabla debe tener 4 muestras");
-await p.request.patch(B + "/api/settings/prefs", { data: { glucoseUnit: "mmol", glucoseTarget: { lowMgdl: 70, highMgdl: 140 } } });
-await p.reload({ waitUntil: "load" });
+// La unidad y el rango se eligen en Ajustes (el rango escrito en mg/dL se convierte al cambiar de unidad)
+await p.goto(B + "/settings#apple-fitness", { waitUntil: "load" });
+await p.waitForTimeout(1500);
+await p.getByText("Glucosa: unidad y rango").click();
+const form = p.getByTestId("glucose-settings");
+await form.getByLabel("Mínimo del rango").fill("70");
+await form.getByLabel("Máximo del rango").fill("140");
+await form.getByLabel("Unidad de glucosa").selectOption("mmol");
+need((await form.getByLabel("Mínimo del rango").inputValue()) === "3,9", "el rango no se convierte a mmol/L");
+errors.push(...(await a11y(p, "/settings (glucosa)", WCAG22)));
+await Promise.all([p.waitForResponse((r) => r.url().endsWith("/api/settings/prefs") && r.request().method() === "PATCH"), form.getByRole("button", { name: "Guardar glucosa" }).click()]);
+await p.goto(`${B}/nutrition?date=${day}`, { waitUntil: "load" });
 await p.waitForTimeout(1500);
 const gs = await p.getByTestId("glucose-summary").innerText();
 need(/mmol\/L/.test(gs) && /dentro de tu rango/.test(gs), `unidad y rango propios: ${gs}`);
 need(!(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), "scroll horizontal en el diario");
 log("diario con sueño y glucosa");
+
+// Los gráficos usan la misma unidad
+await p.request.patch(B + "/api/settings/prefs", { data: { chartSeries: ["glucose"] } });
+await p.goto(B + "/nutrition/graficos", { waitUntil: "load" });
+await p.waitForTimeout(1500);
+need(await p.getByText("Glucosa del día (mmol/L)").first().isVisible(), "el gráfico de glucosa no usa la unidad elegida");
 
 // 5) «Hoy»
 await p.goto(B + "/", { waitUntil: "load" });

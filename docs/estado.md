@@ -5,7 +5,7 @@
 ## Dónde estamos (02/01/2027)
 - **v3.29.0 en PR** (cuerpo 3D, catálogo de ejercicios y barra con discos; número propuesto): 7 PR encadenados, #315 a #321, que **fusiona David en ese orden**. Decisiones en `docs/roadmap-v3-29.md`. **No desplegar con la F4 (#318) fusionada y la F5 (#319) sin fusionar:** el desplegable tendría 861 ejercicios.
 - **v3.28.1 en `main`.** El encargo v3.21 a v3.28 está fusionado (PR 304 a 311): fuerza, recuperación y general, finanzas, tarjetas, estudio y nutrición, clubes, atletismo y vídeo con la entrenadora. Funciones y decisiones en `docs/roadmap-v3-21.md`; omitidos, solo los puntos World Athletics (licencia).
-- **`TERMS_VERSION` = `2027-01-03`** (subió en v3.23, v3.25, v3.26 y v3.28): al actualizar, cada persona acepta de nuevo las condiciones.
+- **`TERMS_VERSION` = `2027-01-04`** (subió en v3.23, v3.25, v3.26, v3.28 y tras la v3.29: la política dice ya qué recuperación va a la IA): al actualizar, cada persona acepta de nuevo las condiciones.
 - **Servidor:** v3.18.0 es la última confirmada (28/12/2026). El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone. **Google Drive, sin probar contra el Google real.**
 - **Última migración:** `20290801080000_v3_29_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.28 constan desplegadas. Cómo saltar: `manual_docker_debian.md` § 8, «De v3.18 a v3.29 de una vez».
 - **Documentación:** puesta al día con la v3.29.0; índice en `docs/README.md`.
@@ -28,7 +28,7 @@
 ## Pendientes de la usuaria (no de código)
 - **Decidir:** si las atletas de 14 a 17 pueden compartir vídeos (v3.28); la edad del coche compartido, hoy solo mayores de 18 (v3.26); y si «+ Sesión» debe funcionar sin red sin abrirla antes (v3.21).
 - Resubir los adjuntos del Gem (`docs/gemini-gem.md`).
-- **Abogado:** menores de 14 a 17 (también al compartir vídeos), menús sin titulación, notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
+- **Abogado:** menores de 14 a 17 (también al compartir vídeos), menús sin titulación, recuperación enviada a la IA en el informe semanal (¿basta el permiso de IA como consentimiento del art. 9?), notas privadas de profesional (art. 15), uso no comercial con cuotas, textos de `/legal/*` y `LICENSE`. Gestoría. Certificado de delitos sexuales si entrena a menores.
 - Conectar Google Drive en Administración (v3.19) y comprobar que se abre una copia bajada de allí con la clave privada.
 - Prueba con lector de pantalla (hasta entonces `/legal/accesibilidad` no se marca «conforme»).
 - Comprobar que `AUTH_URL` se abre desde fuera de su red antes de repartir enlaces de fichas.

@@ -146,6 +146,12 @@ describe("NC10 · paneles de series de Apple Salud", () => {
     expect(g.rows[0].s0).toBeNull();
     expect(panels.find((p) => p.id === "appleEnergy")!.series.map((s) => s.label)).toEqual(["Activa", "Basal"]);
   });
+  it("la glucosa sale en la unidad elegida", () => {
+    const [g] = buildPanels(["glucose"], { ...base, glucose: { label: "mmol/L", read: (v) => Math.round((v / 18.016) * 10) / 10 }, daily: [{ ...dz, date: "2026-11-02", glucoseAvg: 100, glucoseMin: 80, glucoseMax: 150 }] });
+    expect(g.title).toBe("Glucosa del día (mmol/L)");
+    expect(g.rows[1]).toMatchObject({ s0: 5.6, s1: 4.4, s2: 8.3 });
+    expect(g.rows[0].s0).toBeNull();
+  });
   it("sin ninguna fila el panel sale vacío", () => {
     expect(buildPanels(["spo2"], { ...base, daily: [] })[0].empty).toBe(true);
   });
