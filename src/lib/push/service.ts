@@ -87,8 +87,8 @@ export async function sendToUser(userId: string, msg: PushMessage, send: Sender 
   return { sent, removed, telegram };
 }
 
-/** Avisos con datos de salud (regla, citas médicas, peso): por Telegram solo un texto genérico. */
-const SENSITIVE = /^(period|appt-|weigh|cycle|health|injury)/;
+/** Avisos con datos de salud (regla, citas médicas, peso): por Telegram solo un texto genérico. También pospuestos. */
+const SENSITIVE = /^(snooze-)?(period|appt-|weigh|cycle|health|injury)/;
 export const telegramText = (msg: PushMessage) =>
   msg.tag && SENSITIVE.test(msg.tag) ? "Atlenza: tienes un aviso nuevo. Ábrelo en la app." : [msg.title, msg.body].filter(Boolean).join("\n").slice(0, 1000);
 
@@ -124,14 +124,18 @@ export async function snoozeNotification(userId: string, id: string, minutes = 6
   return r.count > 0;
 }
 
+/** El aviso pospuesto conserva si era de salud: por su clave o, si nació sin ella (`inbox:`), por la pantalla que abre. */
+const snoozeTag = (n: { id: string; key: string; url: string | null }) =>
+  `snooze-${/^(period|appt|weigh|session-pain|impact|monday-check)/.test(n.key) || n.url?.startsWith("/recovery") ? "health-" : ""}${n.id}`;
+
 /** Reenvía las pospuestas que ya han vencido. Lo llama el scheduler cada 5 min. */
 export async function runSnoozedJob(now = new Date(), send?: Sender): Promise<number> {
-  const due = await prisma.notificationLog.findMany({ where: { snoozeUntil: { lte: now } }, take: 200, select: { id: true, userId: true, title: true, body: true, url: true } });
+  const due = await prisma.notificationLog.findMany({ where: { snoozeUntil: { lte: now } }, take: 200, select: { id: true, userId: true, key: true, title: true, body: true, url: true } });
   for (const n of due) {
     // Primero se quita la marca: dos pasadas a la vez no la duplican
     const claimed = await prisma.notificationLog.updateMany({ where: { id: n.id, snoozeUntil: { not: null } }, data: { snoozeUntil: null, readAt: null, sentAt: now } });
     if (!claimed.count) continue;
-    await sendToUser(n.userId, { title: n.title ?? "Atlenza", body: n.body ?? "", url: n.url ?? undefined, tag: `snooze-${n.id}` }, send, { logged: true, logId: n.id });
+    await sendToUser(n.userId, { title: n.title ?? "Atlenza", body: n.body ?? "", url: n.url ?? undefined, tag: snoozeTag(n) }, send, { logged: true, logId: n.id });
   }
   return due.length;
 }

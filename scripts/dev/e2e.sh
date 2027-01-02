@@ -58,7 +58,7 @@ fi
 fail=0
 for s in "$@"; do
   if [ "$s" = e2e:security ]; then sh scripts/dev/serve.sh false
-  elif [ "$s" = e2e:propios ] || [ "$s" = e2e:asesor ]; then LIFEOS_FAKE_AI=0 LOCAL_AI_ONLY=true LOCAL_AI_BASE_URL=http://127.0.0.1:39998/v1 sh scripts/dev/serve.sh true  # NC3: IA local simulada por la suite
+  elif [ "$s" = e2e:propios ] || [ "$s" = e2e:asesor ]; then LIFEOS_FAKE_AI=0 LOCAL_AI_ONLY=true LOCAL_AI_BASE_URL=http://127.0.0.1:29998/v1 sh scripts/dev/serve.sh true  # NC3: IA local simulada por la suite
   elif [ "$s" = e2e:v30d ]; then STAFF_2FA_REQUIRED_FROM=2000-01-01 sh scripts/dev/serve.sh true  # v3.0 D: 2FA de staff ya exigida
   else pgrep -f next-server >/dev/null || sh scripts/dev/serve.sh true; fi
   if npm run -s "$s" > "/tmp/atlenza-$s.log" 2>&1; then echo "OK $s"; else echo "FALLA $s"; tail -15 "/tmp/atlenza-$s.log"; fail=1; fi

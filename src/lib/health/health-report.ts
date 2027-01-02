@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api";
-import { addDays, dateOnly, toIsoDay } from "@/lib/dates";
+import { addDays, dateOnly, localDay, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { assertNotRestricted, isRestricted } from "@/lib/privacy/service";
 import { BODY_AREA_LABEL } from "@/lib/recovery/injury-rules";
@@ -228,9 +228,9 @@ export async function healthReportHtml(token: string, now = new Date()): Promise
   if (!isShareToken(token)) return null;
   const r = await prisma.healthReport.findUnique({ where: { tokenHash: hashShareToken(token) }, include: { user: { select: { name: true } } } });
   if (!r || r.revokedAt || r.expiresAt <= now || (await isRestricted(r.userId))) return null;
-  const today = toIsoDay(now);
+  const today = localDay(now);
   const who = r.user.name ?? "Atlenza";
-  const expires = toIsoDay(r.expiresAt);
+  const expires = localDay(r.expiresAt);
   const kind = r.kind as HealthReportKind;
   const body = kind === "MEDICAL" ? await medicalBody(r.userId, today) : kind === "ANNUAL" ? await annualBody(r.userId, today) : await physioBody(r.userId, today);
   return page(TITLE[kind] ?? TITLE.PHYSIO, who, expires, body);

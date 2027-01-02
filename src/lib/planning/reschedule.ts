@@ -38,7 +38,7 @@ export function rescheduleOptions(i: RescheduleInput): RescheduleOption[] {
       score += 1.5;
     }
     if (i.busy[date]) {
-      notes.push(`ya hay ${i.busy[date]} sesión${i.busy[date] > 1 ? "es" : ""}`);
+      notes.push(`ya hay ${i.busy[date]} ${i.busy[date] > 1 ? "sesiones" : "sesión"}`);
       score += i.busy[date];
     }
     out.push({ date, notes, score: Math.round(score * 10) / 10 });

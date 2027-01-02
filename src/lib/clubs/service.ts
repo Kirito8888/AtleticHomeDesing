@@ -6,6 +6,7 @@ import type { CurrentUser } from "@/lib/auth/session";
 import { DEFAULT_SHARED_SCOPES } from "@/lib/coach/scopes";
 import { syncNutritionConsent } from "@/lib/coach/nutrition-consent";
 import { syncRecoveryConsent } from "@/lib/coach/recovery-consent";
+import { today } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { type AuditContext, recordEvent } from "@/lib/security/audit";
 
@@ -150,6 +151,6 @@ export async function setFeeStatus(user: CurrentUser, orgId: string, feeId: stri
   if (!fee) throw new ApiError(404, "No encontrado");
   return prisma.orgFee.update({
     where: { id: fee.id },
-    data: { status, paidAt: status === "PAID" ? isoToDate(paidAt ?? new Date().toISOString().slice(0, 10)) : null },
+    data: { status, paidAt: status === "PAID" ? (paidAt ? isoToDate(paidAt) : today()) : null },
   });
 }

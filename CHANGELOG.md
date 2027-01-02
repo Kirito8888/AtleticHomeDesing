@@ -2,6 +2,17 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## Sin publicar: revisión del repositorio
+
+Sin migración, variables ni dependencias nuevas; `TERMS_VERSION` sin cambios.
+
+- **Avisos y tareas programadas:** si una tarea falla, las demás de esa hora se hacen igual. Antes un fallo cortaba el resto de la pasada.
+- **Entreno sola, con aviso:** el aviso sale aunque no se puedan leer la nota o la ubicación; volver a invitar a un contacto que ya aceptó no lo desactiva, y un vínculo retirado necesita otra invitación.
+- **Avisos pospuestos de salud:** por Telegram siguen llegando sin detalle, igual que el primero.
+- **Informe semanal:** se genera también con tu servidor de IA, sin clave propia.
+- **Fechas:** de madrugada, cuotas del club, composición corporal, menús, informes de salud, rutina y exportación ponían el día anterior.
+- **Cita de hoy:** el recordatorio decía «Mañana» aunque fuera ese mismo día. Corregido también «sesiónes».
+
 ## v3.29.0 — Cuerpo 3D, catálogo de ejercicios y barra con discos (02/01/2027)
 
 **Con migración** (`20290801080000_v3_29_features`, solo añade columnas a `Exercise`), una dependencia de producción nueva (`three`, MIT); sin variables nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-28-a-v3-29.md`.

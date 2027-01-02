@@ -14,7 +14,7 @@ import { chromium } from "playwright-core";
 import { a11y } from "./a11y.mjs";
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
-const PORT = Number(process.env.E2E_LOCAL_AI_PORT ?? 39998);
+const PORT = Number(process.env.E2E_LOCAL_AI_PORT ?? 29998);
 const log = (...a: unknown[]) => console.log("✔", ...a);
 const errors: string[] = [];
 const stamp = Date.now();

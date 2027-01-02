@@ -18,7 +18,7 @@ import { type AuditContext, recordEvent } from "@/lib/security/audit";
 import { listBodyComposition } from "@/lib/health/isak-service";
 import { getWomen } from "@/lib/health/women-service";
 import { recordConsent } from "@/lib/privacy/service";
-import { toIsoDay } from "@/lib/dates";
+import { localDay, toIsoDay } from "@/lib/dates";
 import { EXPORT_MODULE_KEYS, type ExportSelection, shapeExport } from "./export-modules";
 import { exportBiomarkers } from "@/lib/health/biomarker-service";
 import { exportThrowVideos } from "@/lib/training/throw-video-service";
@@ -276,7 +276,7 @@ export async function exportAccount(userId: string, opts: Partial<ExportSelectio
     prisma.consent.findMany({ where, orderBy: { createdAt: "asc" }, omit: { userId: true } }),
     prisma.privacyRequest.findMany({ where, orderBy: { createdAt: "asc" }, omit: { userId: true } }),
     prisma.routineProfile.findMany({ where, include: { tests: { orderBy: { date: "asc" } } } }),
-    withSecrets ? listWellbeing(userId, toIsoDay(new Date()), 36500) : Promise.resolve(null),
+    withSecrets ? listWellbeing(userId, localDay(new Date()), 36500) : Promise.resolve(null),
     withSecrets ? listBodyComposition(userId) : Promise.resolve(null),
     withSecrets ? exportBiomarkers(userId) : Promise.resolve(null),
     withSecrets ? exportAllergies(userId) : Promise.resolve(null),

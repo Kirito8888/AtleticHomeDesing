@@ -201,6 +201,14 @@ jobs:
             suites: "v20a v20c v21a v22b v24b v25c v25f v25j v25l v25n v26pack superseries habitos tarjetas cocina clubes atletismo a11y"
           - shard: "3/3"
             suites: "salud salto v20e v21b v21c v22a v23a v23d v25d v25g v25i v25k v25m v25o video finanzas figura musculos lesiones3d catalogo buscador barra movimiento"
+          # Las que hasta la v3.29 solo corrían en local al cerrar versión. «hoy-atleta» queda fuera: de 23:00 a 06:00 de Madrid no vale
+          # (docs/estado.md); la lista completa la vigila src/test/e2e-groups.test.ts.
+          - shard: "v3.x 1/3"
+            suites: "referencia reglas fuerza competir cierre vuelta macros sinred energia diario exportar propios asesor v30d"
+          - shard: "v3.x 2/3"
+            suites: "entrenadora eventos lanzamientos manana plan-json sesion domingo historial gasto nutrientes informe apple health bioimpedancia graficos disponibilidad"
+          - shard: "v3.x 3/3"
+            suites: "puntuaciones ayuno dietas biometria nutricionista menus alergenos series applediag v29a v210a practica noeval v30h v30t"
     env:
       DATABASE_URL: postgresql://lifeos:lifeos@localhost:5432/lifeos?schema=public
       AUTH_SECRET: ci-only-not-a-secret
@@ -242,12 +250,21 @@ jobs:
         env:
           SUITES: ${{ matrix.suites }}
         run: |
-          LIFEOS_FAKE_AI=1 AI_LOCAL_BASE_URLS=http://127.0.0.1:39999/v1 ALLOW_REGISTRATION=true PORT=3000 node .next/standalone/server.js > server-extra.log 2>&1 &
-          SERVER=$!
-          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 1; done
+          SERVER=
+          serve() {   # variables extra del servidor como argumentos (las mismas que scripts/dev/e2e.sh)
+            if [ -n "$SERVER" ]; then kill "$SERVER"; wait "$SERVER" 2>/dev/null || true; fi
+            env LIFEOS_FAKE_AI=1 AI_LOCAL_BASE_URLS=http://127.0.0.1:39999/v1 ALLOW_REGISTRATION=true PORT=3000 "$@" node .next/standalone/server.js >> server-extra.log 2>&1 &
+            SERVER=$!
+            for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 1; done
+          }
+          serve
           fail=""
           for s in $SUITES; do
             echo "::group::e2e:$s"
+            case "$s" in
+              propios|asesor) serve LIFEOS_FAKE_AI=0 LOCAL_AI_ONLY=true LOCAL_AI_BASE_URL=http://127.0.0.1:29998/v1 ;;
+              v30d) serve STAFF_2FA_REQUIRED_FROM=2000-01-01 ;;
+            esac
             if npm run -s "e2e:$s" > "e2e-$s.log" 2>&1; then echo "OK e2e:$s"; else echo "FALLA e2e:$s"; fail="$fail $s"; fi
             tail -20 "e2e-$s.log"
             echo "::endgroup::"

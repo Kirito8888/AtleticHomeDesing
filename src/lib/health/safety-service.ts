@@ -8,6 +8,7 @@ import { recordConsent } from "@/lib/privacy/service";
 import { sendToUser } from "@/lib/push/service";
 import { dataKeyConfigured, openJson, sealJson } from "@/lib/security/data-key";
 import { formatTime } from "@/lib/format";
+import { log } from "@/lib/log";
 
 /**
  * «Entreno sola, con aviso»: sales con una hora prevista de vuelta y, si no marcas
@@ -30,7 +31,10 @@ export async function inviteContact(userId: string, email: string) {
   const other = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true } });
   // Mismo mensaje exista o no: no se filtra qué emails están registrados
   if (!other || other.id === userId) throw new ApiError(404, "No se pudo enviar la invitación");
-  await prisma.safetyContact.upsert({ where: { userId_contactId: { userId, contactId: other.id } }, create: { userId, contactId: other.id }, update: { status: "PENDING" } });
+  const pair = { userId, contactId: other.id };
+  // Volver a invitar a quien ya aceptó no le quita el aviso
+  if (await prisma.safetyContact.count({ where: { ...pair, status: "ACTIVE" } })) throw new ApiError(409, "Ya es tu contacto de confianza");
+  await prisma.safetyContact.upsert({ where: { userId_contactId: pair }, create: pair, update: { status: "PENDING" } });
   await recordConsent(userId, "SAFETY", true);
   await sendToUser(other.id, { title: "Te han elegido como contacto de confianza", body: "Acepta en Atlenza → Entreno sola para recibir el aviso si no llega a tiempo.", url: "/safety" });
 }
@@ -40,7 +44,9 @@ export async function setContactStatus(userId: string, id: string, status: "ACTI
   const link = await prisma.safetyContact.findUnique({ where: { id } });
   if (!link || (link.contactId !== userId && link.userId !== userId)) throw new ApiError(404, "Contacto no encontrado");
   if (status === "ACTIVE" && link.contactId !== userId) throw new ApiError(403, "Solo la persona invitada puede aceptar");
-  await prisma.safetyContact.update({ where: { id }, data: { status } });
+  // Solo se acepta una invitación pendiente: un vínculo retirado necesita otra
+  const { count } = await prisma.safetyContact.updateMany({ where: { id, ...(status === "ACTIVE" ? { status: { not: "REVOKED" } } : {}) }, data: { status } });
+  if (!count) throw new ApiError(404, "Contacto no encontrado");
 }
 
 export async function startTrip(userId: string, input: z.infer<typeof startTripSchema>) {
@@ -66,6 +72,17 @@ export async function endTrip(userId: string, send?: Parameters<typeof sendToUse
 
 const activeContacts = async (userId: string) => (await prisma.safetyContact.findMany({ where: { userId, status: "ACTIVE" }, select: { contactId: true } })).map((c) => c.contactId);
 
+/** Nota y ubicación. Si no se pueden descifrar, el aviso sale igual sin ellas: lo que importa es que llegue. */
+function tripData(sealed: string | null): TripData {
+  if (!sealed || !dataKeyConfigured()) return {};
+  try {
+    return openJson<TripData>(sealed);
+  } catch (err) {
+    log.error("salida sin descifrar: el aviso va sin nota ni ubicación", { job: "safety", err });
+    return {};
+  }
+}
+
 /** Salidas vencidas sin «llegué»: avisa a sus contactos una sola vez. Lo llama el planificador cada 5 min. */
 export async function runSafetyJob(now = new Date(), send?: Parameters<typeof sendToUser>[2]): Promise<number> {
   const due = await prisma.safetyTrip.findMany({ where: { endedAt: null, alertedAt: null, dueAt: { lte: now } }, include: { user: { select: { name: true, email: true } } } });
@@ -74,7 +91,7 @@ export async function runSafetyJob(now = new Date(), send?: Parameters<typeof se
     // Marca primero: aunque falle un push, no se repite cada 5 minutos
     const { count } = await prisma.safetyTrip.updateMany({ where: { id: t.id, alertedAt: null }, data: { alertedAt: now } });
     if (!count) continue;
-    const d = t.data && dataKeyConfigured() ? openJson<TripData>(t.data) : {};
+    const d = tripData(t.data);
     const where = d.lat != null && d.lon != null ? ` Ubicación al salir: ${d.lat.toFixed(5)}, ${d.lon.toFixed(5)}.` : "";
     const note = d.note ? ` «${d.note}».` : "";
     const who = nameOf(t.user);

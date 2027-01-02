@@ -2,6 +2,7 @@ import "server-only";
 
 import { notManaged } from "@/lib/managed/service";
 import { generateWeeklyCoachReport } from "@/lib/ai/coach";
+import { localConfig, localHealthy, localOnly } from "@/lib/ai/local";
 import { addDays, dateOnly, localDay, startOfIsoWeek, today, toIsoDay } from "@/lib/dates";
 import { formatEur, formatTime } from "@/lib/format";
 import { env } from "@/lib/env";
@@ -63,6 +64,9 @@ export async function runSubscriptionsJob(): Promise<number> {
  * que si el contenedor estaba apagado el lunes, se genera al arrancar.
  */
 export async function runWeeklyCoachJob(): Promise<number> {
+  const local = localConfig();
+  // Solo IA local y el servidor apagado: se deja para la siguiente pasada, sin un error por persona
+  if (localOnly() && !(local && (await localHealthy(local)))) return 0;
   const weekStart = startOfIsoWeek(addDays(today(), -7));
   const weekEnd = addDays(weekStart, 6);
   const users = await prisma.user.findMany({
@@ -70,8 +74,8 @@ export async function runWeeklyCoachJob(): Promise<number> {
       ...notManaged,
       aiConsentAt: { not: null },
       processingRestrictedAt: null,
-      // v1.9 · con su IA propia o, si el servidor tiene clave, con la del servidor
-      ...(env().GEMINI_API_KEY ? {} : { aiCredential: { isNot: null } }),
+      // v1.9 · con su IA propia o, si la instalación tiene una (local o clave del servidor), con esa
+      ...(local || env().GEMINI_API_KEY ? {} : { aiCredential: { isNot: null } }),
       trainingSessions: { some: { status: "COMPLETED", date: { gte: weekStart, lte: weekEnd } } },
       coachReports: { none: { weekStart } },
     },
@@ -173,7 +177,7 @@ export async function runDailyDigestJob(hour = madridHour()): Promise<number> {
     const parts: string[] = [];
     if (u.trainingSessions.length) {
       const names = u.trainingSessions.map((s) => s.title).filter(Boolean).join(", ");
-      parts.push(`${u.trainingSessions.length} sesión${u.trainingSessions.length > 1 ? "es" : ""} planificada${u.trainingSessions.length > 1 ? "s" : ""}${names ? ` (${names})` : ""}`);
+      parts.push(`${u.trainingSessions.length} ${u.trainingSessions.length > 1 ? "sesiones planificadas" : "sesión planificada"}${names ? ` (${names})` : ""}`);
     }
     if (u.subscriptions.length) {
       parts.push(`mañana se cobra ${u.subscriptions.map((s) => `${s.name} ${formatEur(s.amountCents)}`).join(", ")}`);
@@ -299,8 +303,10 @@ export async function runAppointmentReminders(now = new Date()): Promise<number>
   let sent = 0;
   for (const a of appts) {
     const hour = formatTime(a.at);
+    // Una cita apuntada para esa misma noche no es «mañana»
+    const day = localDay(a.at) === localDay(now) ? "Hoy" : "Mañana";
     const what = a.kind === "PHYSIO" ? "Fisio" : a.kind === "DOCTOR" ? "Médico/a" : "Cita";
-    if (await notifyOnce(a.userId, `appt:${a.id}`, { title: "Atlenza", body: `Mañana: ${what} a las ${hour}${a.place ? ` (${a.place})` : ""}.`, url: "/recovery/health", tag: `appt-${a.id}` })) sent++;
+    if (await notifyOnce(a.userId, `appt:${a.id}`, { title: "Atlenza", body: `${day}: ${what} a las ${hour}${a.place ? ` (${a.place})` : ""}.`, url: "/recovery/health", tag: `appt-${a.id}` })) sent++;
   }
   return sent;
 }
@@ -323,76 +329,61 @@ export async function runDeadlineReminders(now = new Date()): Promise<number> {
   return sent;
 }
 
-/** v2.0 · Cada tarea con su cerrojo: con varias réplicas la ejecuta solo una a la vez. */
-async function job<T>(name: string, fn: () => Promise<T>): Promise<T | undefined> {
-  const r = await withJobLock(`scheduler:${name}`, fn);
-  if (!r.ran) {
+/**
+ * v2.0 · Cada tarea con su cerrojo: con varias réplicas la ejecuta solo una a la vez. Nunca lanza: si una tarea falla,
+ * las siguientes de la pasada se ejecutan igual.
+ */
+export async function job<T>(name: string, fn: () => Promise<T>): Promise<T | undefined> {
+  try {
+    const r = await withJobLock(`scheduler:${name}`, fn);
+    if (r.ran) return r.value;
     log.info("tarea en otra réplica", { job: name });
-    return undefined;
+  } catch (err) {
+    log.error("tarea del planificador fallida", { job: name, err });
   }
-  return r.value;
+  return undefined;
 }
 
 async function tick() {
   g.__lifeosSchedulerLastTick = new Date();
-  try {
-    await job("prune", () => pruneAuditJob());
-    await job("digest", () => runDailyDigestJob());
-    await job("reminders", () => runRemindersJob());
-    await job("event-reminders", () => runEventRemindersJob());
-    await job("event-summary", () => runEventSummaryJob());
-    await job("period", () => runPeriodReminderJob());
-    await job("appointments", () => runAppointmentReminders());
-    await job("deadlines", () => runDeadlineReminders());
-    await job("admin-ops", () => runAdminOpsJob());
-    await job("weekly-review", () => runWeeklyReviewJob());
-    const posted = await job("subscriptions", () => runSubscriptionsJob());
-    const reports = await job("coach", () => runWeeklyCoachJob());
-    if (posted || reports) log.info("suscripciones e informes del coach", { job: "subscriptions", count: (posted ?? 0) + (reports ?? 0) });
-    // v1.10 · Actividades nuevas de Strava de quien lo haya conectado
-    const strava = await job("strava", () => runStravaSyncJob());
-    if (strava) log.info("actividades importadas de Strava", { job: "strava", count: Number(strava) });
-    // v1.10 · Catálogo de alimentos (OFF): unas 50 páginas por hora como mucho, al final de la pasada
-    const sync = await job("catalog-sync", () => runCatalogSyncJob());
-    if (sync?.pages) log.info("catálogo de alimentos sincronizado", { job: "catalog-sync", count: sync.products });
-    // v3.19 · Copias nuevas a Google Drive, lo último: una subida grande no retrasa lo demás (mismo cerrojo que «Subir ahora»)
-    const drive = await job("backup-drive", () => runDriveJob());
-    if (drive) log.info("copias subidas a Google Drive", { job: "backup-drive", count: drive });
-  } catch (err) {
-    log.error("pasada del planificador", { job: "tick", err });
-  }
+  await job("prune", () => pruneAuditJob());
+  await job("digest", () => runDailyDigestJob());
+  await job("reminders", () => runRemindersJob());
+  await job("event-reminders", () => runEventRemindersJob());
+  await job("event-summary", () => runEventSummaryJob());
+  await job("period", () => runPeriodReminderJob());
+  await job("appointments", () => runAppointmentReminders());
+  await job("deadlines", () => runDeadlineReminders());
+  await job("admin-ops", () => runAdminOpsJob());
+  await job("weekly-review", () => runWeeklyReviewJob());
+  const posted = await job("subscriptions", () => runSubscriptionsJob());
+  const reports = await job("coach", () => runWeeklyCoachJob());
+  if (posted || reports) log.info("suscripciones e informes del coach", { job: "subscriptions", count: (posted ?? 0) + (reports ?? 0) });
+  // v1.10 · Actividades nuevas de Strava de quien lo haya conectado
+  const strava = await job("strava", () => runStravaSyncJob());
+  if (strava) log.info("actividades importadas de Strava", { job: "strava", count: Number(strava) });
+  // v1.10 · Catálogo de alimentos (OFF): unas 50 páginas por hora como mucho, al final de la pasada
+  const sync = await job("catalog-sync", () => runCatalogSyncJob());
+  if (sync?.pages) log.info("catálogo de alimentos sincronizado", { job: "catalog-sync", count: sync.products });
+  // v3.19 · Copias nuevas a Google Drive, lo último: una subida grande no retrasa lo demás (mismo cerrojo que «Subir ahora»)
+  const drive = await job("backup-drive", () => runDriveJob());
+  if (drive) log.info("copias subidas a Google Drive", { job: "backup-drive", count: drive });
 }
 
 const g = globalThis as unknown as { __lifeosScheduler?: NodeJS.Timeout; __lifeosSafety?: NodeJS.Timeout; __lifeosTelegram?: NodeJS.Timeout; __lifeosSchedulerLastTick?: Date };
 
 /** «Entreno sola, con aviso»: cada 5 min (aparte del horario de las demás tareas). */
 async function safetyTick() {
-  try {
-    const n = await job("safety", () => runSafetyJob());
-    if (n) log.info("avisos de «entreno sola»", { job: "safety", count: Number(n) });
-  } catch (err) {
-    log.error("entreno sola", { job: "safety", err });
-  }
+  const n = await job("safety", () => runSafetyJob());
+  if (n) log.info("avisos de «entreno sola»", { job: "safety", count: Number(n) });
   // v3.8 AT6 · avisos de dolor «a la hora» y «al día siguiente» (cada 5 min: la ventana es de horas)
-  try {
-    await job("session-pain", () => runSessionPainFollowUp());
-  } catch (err) {
-    log.error("avisos de dolor tras la sesión", { job: "session-pain", err });
-  }
+  await job("session-pain", () => runSessionPainFollowUp());
   // v1.8 · notificaciones pospuestas
-  try {
-    await job("snoozed", () => runSnoozedJob());
-  } catch (err) {
-    log.error("notificaciones pospuestas", { job: "snoozed", err });
-  }
+  await job("snoozed", () => runSnoozedJob());
   // v2.2 · cada réplica sube sus métricas (fuera del cerrojo: son suyas) antes de que la vigilancia las lea
   await flushMetrics().catch(() => {});
   // v1.9 · vigilancia interna (avisos por Telegram a la administración)
-  try {
-    await job("watch", () => runWatchJob());
-  } catch (err) {
-    log.error("vigilancia", { job: "watch", err });
-  }
+  await job("watch", () => runWatchJob());
 }
 
 /** Para «Estado del servidor»: ¿está activo y cuándo pasó por última vez? */

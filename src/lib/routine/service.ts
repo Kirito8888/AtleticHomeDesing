@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { saveDraftPlan } from "@/lib/ai-plan/service";
 import { validateAiPlan } from "@/lib/ai-plan/validate";
 import { ApiError } from "@/lib/api";
-import { dateOnly, toIsoDay } from "@/lib/dates";
+import { dateOnly, localDay, toIsoDay } from "@/lib/dates";
 import { womenMode } from "@/lib/health/women-service";
 import { prisma } from "@/lib/prisma";
 
@@ -57,7 +57,7 @@ export async function routineView(userId: string, id: string) {
   const answers = r.answers as unknown as RoutineAnswers;
   const profile = r.profile as unknown as Profile;
   const meso = await prisma.planMeso.findUnique({ where: { userId_code: { userId, code: r.mesoCode } }, select: { code: true, name: true, status: true, startDate: true, endDate: true } });
-  const start = toIsoDay(r.createdAt);
+  const start = localDay(r.createdAt);
   const horizonWeeks = Math.round(answers.horizonMonths * 4.35);
   const metrics = (Object.keys(TESTS) as TestKey[]).flatMap((k) => {
     const real = r.tests.filter((t) => t.metric === k).map((t) => ({ week: weeksBetween(start, toIsoDay(t.date)), value: t.value, date: toIsoDay(t.date) }));

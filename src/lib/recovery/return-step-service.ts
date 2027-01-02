@@ -3,7 +3,7 @@ import { cache } from "react";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api";
-import { dateOnly, toIsoDay } from "@/lib/dates";
+import { dateOnly, localDay, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { notFromStrava } from "@/lib/strava/policy";
 import { feelingSchema } from "@/lib/training/schemas";
@@ -56,7 +56,7 @@ export async function returnProposal(userId: string, injuryId?: string): Promise
   const since = phases[current].since ?? p.createdAt.toISOString();
   const rows = await prisma.trainingSession.findMany({
     // Nunca lo importado (Strava/Apple no traen dolor: contarlo como «sin dolor» inflaría el avance)
-    where: { userId, status: "COMPLETED", date: { gte: dateOnly(toIsoDay(new Date(since))) }, ...notFromStrava },
+    where: { userId, status: "COMPLETED", date: { gte: dateOnly(localDay(new Date(since))) }, ...notFromStrava },
     orderBy: [{ date: "asc" }, { startedAt: "asc" }, { createdAt: "asc" }],
     select: { id: true, date: true, feelings: true },
     take: 200,

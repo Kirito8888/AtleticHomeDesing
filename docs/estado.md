@@ -3,8 +3,9 @@
 > Fichero corto que cada sesión lee primero (**≤ 80 líneas**). Aquí solo lo vigente; el detalle de cada bloque hecho está en `docs/estado-historico.md` (búscalo con `grep -n`).
 
 ## Dónde estamos (02/01/2027)
-- **v3.29.0 en PR** (cuerpo 3D, catálogo de ejercicios y barra con discos; número propuesto): 7 PR encadenados, #315 a #321, que **fusiona David en ese orden**. Decisiones en `docs/roadmap-v3-29.md`. **No desplegar con la F4 (#318) fusionada y la F5 (#319) sin fusionar:** el desplegable tendría 861 ejercicios.
-- **v3.28.1 en `main`.** El encargo v3.21 a v3.28 está fusionado (PR 304 a 311): fuerza, recuperación y general, finanzas, tarjetas, estudio y nutrición, clubes, atletismo y vídeo con la entrenadora. Funciones y decisiones en `docs/roadmap-v3-21.md`; omitidos, solo los puntos World Athletics (licencia).
+- **v3.29.0 en `main`** (cuerpo 3D, catálogo de ejercicios y barra con discos; PR 315 a 321). Decisiones en `docs/roadmap-v3-29.md`.
+- **Revisión del repositorio (02/01/2027), en PR, sin publicar:** planificador, contacto de confianza, avisos pospuestos y fechas de madrugada; la CI pasa a correr todas las E2E salvo `hoy-atleta`. Detalle en `estado-historico.md`.
+- El encargo v3.21 a v3.28 está fusionado (PR 304 a 311): fuerza, recuperación y general, finanzas, tarjetas, estudio y nutrición, clubes, atletismo y vídeo con la entrenadora. Funciones y decisiones en `docs/roadmap-v3-21.md`; omitidos, solo los puntos World Athletics (licencia).
 - **`TERMS_VERSION` = `2027-01-03`** (subió en v3.23, v3.25, v3.26 y v3.28): al actualizar, cada persona acepta de nuevo las condiciones.
 - **Servidor:** v3.18.0 es la última confirmada (28/12/2026). El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone. **Google Drive, sin probar contra el Google real.**
 - **Última migración:** `20290801080000_v3_29_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.28 constan desplegadas. Cómo saltar: `manual_docker_debian.md` § 8, «De v3.18 a v3.29 de una vez».
@@ -55,7 +56,7 @@
 - Toda ruta nueva que lea sesiones de otra persona entra en `strava/privacy.int.test.ts`.
 
 ## Trampas
-- `e2e:hoy-atleta` falla entre las 23:00 y las 06:00 de Madrid (de noche «Ahora» no propone comida y no hay botón): repetir con `faketime` de día (`docs/como-trabajar.md`).
+- `e2e:hoy-atleta` (la única prueba E2E fuera de la CI) falla entre las 23:00 y las 06:00 de Madrid (de noche «Ahora» no propone comida y no hay botón): repetir con `faketime` de día (`docs/como-trabajar.md`).
 - Los tests de límite por IP (`security.mjs` §2, `v20e` §2) esperan a pasar el corte de la ventana fija (:00/:15/:30/:45; hora para `sharedReport`): un rojo ahí cerca del corte era el test, no la app (PR #144).
 - `npm run test` sin `. ./.env.local` omite 48 ficheros de integración (falso verde).
 - Las E2E necesitan VAPID en `.env.local`: sirven las claves solo-CI de `ci.yml`.

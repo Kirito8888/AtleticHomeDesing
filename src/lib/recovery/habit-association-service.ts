@@ -1,6 +1,6 @@
 import "server-only";
 
-import { addDays, today, toIsoDay } from "@/lib/dates";
+import { addDays, localDay, today, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 import { associate, type DayMetrics, WINDOW_DAYS } from "./habit-association";
@@ -16,7 +16,7 @@ export async function habitAssociations(userId: string, minDays: number) {
   const metrics = new Map<string, DayMetrics>(rows.map(({ date, ...m }) => [toIsoDay(date), m]));
   return habits.map((h) => {
     const done = new Set(h.logs.map((l) => toIsoDay(l.date)));
-    const since = [toIsoDay(h.createdAt), ...done].sort()[0]!;
+    const since = [localDay(h.createdAt), ...done].sort()[0]!;
     return { id: h.id, name: h.name, metrics: associate(since, done, metrics, toIsoDay(now), minDays) };
   });
 }
