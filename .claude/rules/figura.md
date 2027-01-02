@@ -15,3 +15,5 @@ paths:
 - **Pintar** = `FigurePaint` (`[id con lado, color]`, manda el primero): `palette.ts` resuelve los parches (músculo profundo que asoma bajo otro) y las fascias. Un color nunca va solo: siempre leyenda y lista en texto.
 - **`BodyFigure` siempre lleva `fallback`** (silueta 2D), que es lo que se ve al cargar, sin WebGL o con error. El lado es el de la persona, no el de quien mira.
 - `/figure/` está fuera del proxy (`matcher`) y en la caché estática de `sw.js`: ahí solo van ficheros públicos.
+- **Músculos (v3.29 F2):** la única tabla grupo → estructuras es `lib/figure/muscles.ts` (`MUSCLE_STRUCTURES`, sin estructuras repetidas entre grupos); principales en rojo y secundarios en naranja (`ROLE_RGB`). `MuscleFigure` (figura + leyenda + lista) y `SessionMuscles` (lista a la vista, figura plegada que se monta al abrir). Ejercicio sin grupo: se dice, no se adivina.
+- **`figure-canvas` se importa a mano en un efecto, no con `next/dynamic`:** sin red el trozo puede faltar y el error tumbaría el registro de fuerza (`e2e:musculos`).

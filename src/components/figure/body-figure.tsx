@@ -1,8 +1,7 @@
 "use client";
 
 import { Maximize2, Minus, Plus } from "lucide-react";
-import dynamic from "next/dynamic";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 import type { FigureHandle, FigureStatus } from "./figure-canvas";
 
-const FigureCanvas = dynamic(() => import("./figure-canvas").then((m) => m.FigureCanvas), { ssr: false });
+type Canvas = typeof import("./figure-canvas").FigureCanvas;
 
 const VIEWS: Array<[FigureView, string]> = [
   ["front", "Delante"],
@@ -92,6 +91,18 @@ function Stage({
   const handle = useRef<FigureHandle>(null);
   const selectId = useId();
   const ready = status === "ready";
+  const [Canvas, setCanvas] = useState<Canvas | null>(null);
+  // A mano y no con next/dynamic: sin red y sin el fichero guardado, el fallo no puede llevarse por delante el registro
+  useEffect(() => {
+    let on = true;
+    import("./figure-canvas").then(
+      (m) => on && setCanvas(() => m.FigureCanvas),
+      () => on && setStatus("failed"),
+    );
+    return () => {
+      on = false;
+    };
+  }, [attempt]);
   const live = !paused && status !== "failed" && status !== "taken";
 
   function pick(id: string | null) {
@@ -109,8 +120,8 @@ function Stage({
     <div className={cn("grid gap-2", large && "min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto]")} data-testid="body-figure" data-status={paused ? "paused" : status}>
       <div className={cn("relative grid place-items-center overflow-hidden", large ? "min-h-[18rem]" : live ? "h-[26rem]" : null)}>
         {ready && live ? null : <div className="grid size-full place-items-center overflow-hidden">{fallback}</div>}
-        {live ? (
-          <FigureCanvas
+        {live && Canvas ? (
+          <Canvas
             key={attempt}
             ref={handle}
             body={body}

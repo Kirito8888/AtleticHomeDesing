@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ExerciseFigure } from "@/components/figure/exercise-figure";
+import { MuscleFigure } from "@/components/figure/muscle-figure";
 import { PageHeader } from "@/components/page-header";
 import { ExerciseEditor } from "@/components/training/exercise-forms";
 import { ExerciseVideo } from "@/components/training/exercise-video";
@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/api";
 import { pageUser } from "@/lib/auth/page";
 import { resolveAthleteId } from "@/lib/auth/session";
 import { figureBody } from "@/lib/figure/body-service";
+import { mergeWorked } from "@/lib/figure/muscles";
 import { getExercise } from "@/lib/training/exercise-library";
 
 export const metadata = { title: "Ejercicio · Atlenza" };
@@ -50,7 +51,8 @@ export default async function ExercisePage({ params, searchParams }: { params: P
         <Card className="gap-2 py-4">
           <CardContent className="grid gap-3 px-4">
             <h2 className="text-sm font-semibold">Músculos</h2>
-            <ExerciseFigure body={body} />
+            <MuscleFigure body={body} worked={mergeWorked([ex])} />
+            {!ex.primaryMuscle ? <p className="text-sm text-muted-foreground">Sin grupo muscular{editable ? ": pónselo arriba y se verá en la figura" : " asignado"}.</p> : null}
           </CardContent>
         </Card>
         {ex.global ? null : (
