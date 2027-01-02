@@ -4,7 +4,7 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 
 | Fase | Rama | PR | Base |
 |---|---|---|---|
-| F1 | `claude/v329-f1-figura` | — | `main` |
+| F1 | `claude/v329-f1-figura` | #315 | `main` |
 | F2 | `claude/v329-f2-musculos` | — | F1 |
 | F3 | `claude/v329-f3-carga-lesiones` | — | F2 |
 | F4 | `claude/v329-f4-catalogo` | — | F3 |
