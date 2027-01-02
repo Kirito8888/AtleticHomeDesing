@@ -6,7 +6,7 @@
 - **v3.29.0 en PR** (cuerpo 3D, catálogo de ejercicios y barra con discos; número propuesto): 7 PR encadenados, #315 a #321, que **fusiona David en ese orden**. Decisiones en `docs/roadmap-v3-29.md`. **No desplegar con la F4 (#318) fusionada y la F5 (#319) sin fusionar:** el desplegable tendría 861 ejercicios.
 - **v3.28.1 en `main`.** El encargo v3.21 a v3.28 está fusionado (PR 304 a 311): fuerza, recuperación y general, finanzas, tarjetas, estudio y nutrición, clubes, atletismo y vídeo con la entrenadora. Funciones y decisiones en `docs/roadmap-v3-21.md`; omitidos, solo los puntos World Athletics (licencia).
 - **`TERMS_VERSION` = `2027-01-03`** (subió en v3.23, v3.25, v3.26 y v3.28): al actualizar, cada persona acepta de nuevo las condiciones.
-- **Servidor:** v3.18.0 es la última confirmada (28/12/2026). El salto a v3.29 y la vuelta están ensayados con datos de prueba; no con datos reales. El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone. **Google Drive, sin probar contra el Google real.**
+- **Servidor:** v3.18.0 es la última confirmada (28/12/2026). El servicio `backup` hace copia diaria con restauración verificada (historial de 14 días visto el 29/12/2026); el cron de `backup-lifeos.sh` ya no existe y no se repone. **Google Drive, sin probar contra el Google real.**
 - **Última migración:** `20290801080000_v3_29_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.28 constan desplegadas. Cómo saltar: `manual_docker_debian.md` § 8, «De v3.18 a v3.29 de una vez».
 - **Documentación:** puesta al día con la v3.29.0; índice en `docs/README.md`.
 
@@ -35,6 +35,7 @@
 - Inscribir Atlenza en el Registro de la Propiedad Intelectual.
 
 ## Sin probar en el servidor real
+- Salto de v3.18 a v3.29 y vuelta: ensayados con datos de prueba, no con los reales.
 - `harden-server.sh` (versión actual), `audit-server.sh` y la limpieza de `update.sh` (`prune-after-update.sh --dry-run` primero).
 - Respaldo a Gemini con la IA local apagada, DOCX reales de Word, fotos HEIC de móvil y extractos reales de banco.
 
