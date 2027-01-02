@@ -4,6 +4,10 @@ paths:
   - "src/components/figure/**"
   - "public/figure/**"
   - "scripts/figure/**"
+  - "scripts/exercises/**"
+  - "prisma/catalog/**"
+  - "src/components/training/exercise-picker.tsx"
+  - "src/lib/training/exercise-*.ts"
 ---
 
 # Figura 3D, catálogo de ejercicios y barra con discos
@@ -21,3 +25,4 @@ paths:
 - **Molestias (v3.29 F3, salud):** zona ↔ estructuras y articulaciones en `lib/figure/pain-map.ts`; marcadores y toque en la articulación por el hueso del esqueleto (`joints.ts`, `engine.pickJoint`). `PainFigure` conserva la silueta `BodyMap` (teclado, lector de pantalla, sin WebGL). Todo `lib/figure/**` está en `FORBIDDEN`: la IA no lo importa.
 - La figura no se baja hasta que está cerca de verse (`IntersectionObserver` en `BodyFigure`).
 - **Catálogo (v3.29 F4):** `prisma/catalog/exercises.json` lo genera `scripts/exercises/build-catalog.mts` (comprueba el sha256 del origen; no editar a mano: los cambios van en `overrides.ts`). Lo importa el `seed` con `importCatalog`: idempotente, sin consultas por ejercicio. `catalogKey` (`mk:<id>`) es la clave estable y no se cambia. **Nunca** `videos/`, `images/` ni `previews/` del origen. Una equivalencia nueva va en `SAME_AS` (`base.ts`), revisada a mano; ante la duda, no se une. `primaryDetail`/`secondaryDetail` (`lib/training/muscle-units.ts`) solo pintan la figura: las series semanales siguen con `MuscleGroup`. Equipo: `lib/training/exercise-equipment.ts` (`equipment.ts` es el material, otra cosa). `loadType` BARBELL solo con barra recta y discos por lado.
+- **Elegir ejercicio (v3.29 F5):** siempre con `ExercisePicker` + `useExercises(picker)`, y en la página `pickerContext(userId, ids)` (`lib/training/exercise-picker-service.ts`): propios, usados y los `ids` ya presentes. **Nunca un `<select>` ni el catálogo entero en la página.** El catálogo va por `/api/training/exercises/catalog` (solo globales: nada de la cuenta) y se guarda en la caché `atlenza-exercises` por versión; el SW no la borra. Búsqueda pura en `lib/training/exercise-search.ts`. Los nombres llegan a 78 letras: que se partan, no que se corten.

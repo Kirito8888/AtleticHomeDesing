@@ -11,6 +11,8 @@ const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 // v1.8 · Ficheros recibidos con «Compartir» (los recoge la página /share; ver src/lib/share.ts)
 const SHARE = "lifeos-share";
+// v3.29 · Catálogo de ejercicios (src/components/training/use-exercises.ts): lo escribe la página, es común y no se borra al actualizar.
+const EXERCISES = "atlenza-exercises";
 // Únicas páginas que se guardan para verlas sin red (sesiones y días del plan). Solo identificadores
 // con forma cuid (@default(cuid())): /training/diary, /training/new, /planning/plan/new… nunca casan.
 const PRECACHE_PATH = /^\/(training|planning\/plan)\/c[a-z0-9]{24}$/;
@@ -90,7 +92,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION) && k !== SHARE).map((k) => caches.delete(k)))).then(() => sweepExpired().catch(() => undefined)).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION) && k !== SHARE && k !== EXERCISES).map((k) => caches.delete(k)))).then(() => sweepExpired().catch(() => undefined)).then(() => self.clients.claim()),
   );
 });
 

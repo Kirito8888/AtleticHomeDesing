@@ -37,8 +37,8 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - [x] Equivalencias revisadas a mano, mapa de músculos y equipos
 
 ## F5 · Buscador
-- [ ] Selector con buscador, filtros y recientes
-- [ ] Todos los usos de `exerciseOptions`, sin red, peso medido antes y después
+- [x] Selector con buscador, filtros y recientes
+- [x] Todos los usos de `exerciseOptions`, sin red, peso medido antes y después
 
 ## F6 · Barra con discos
 - [ ] `BarbellView` animado, con texto siempre visible
@@ -63,4 +63,7 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - **F4 · Músculos:** nuestros grupos siguen igual (series semanales y pauta no cambian). El detalle del catálogo solo pinta la figura. Con varios principales, cuenta el primero con grupo y el resto como apoyo. Aductores, tibial y cuello no tienen grupo: se ven en la figura y no se suman a otro (19 ejercicios).
 - **F4 · `BARBELL` solo con barra recta cargada por los dos lados:** landmine, barra hexagonal, barra Z y las que usan la barra de apoyo van aparte, para no proponer discos falsos.
 - **F4 · Cardio, movilidad y estiramientos** van sin patrón de movimiento. Sin vídeos, imágenes ni vistas previas del origen.
+- **F5 · El catálogo se baja una vez por versión** (`/api/training/exercises/catalog`, solo ejercicios globales), se guarda en el móvil y se busca allí: también sin red. La página solo lleva los propios, los usados y los de la sesión. Peso del HTML, antes y después: nueva sesión 334 → 92 KB, Mis RM 178 → 58 KB, Biblioteca 583 → 50 KB.
+- **F5 · Orden:** nombre o alias exacto, recientes, propios y el resto. El filtro de músculo mira solo los principales. Un ejercicio propio se filtra por su grupo y por con qué se carga.
+- **F5 · RM y plan siguen admitiendo texto libre:** elegir solo rellena el nombre.
 - **El modelo ligero** termina en la 1.x del proyecto original: no subir a la 2.0 sin buscarle sustituto.

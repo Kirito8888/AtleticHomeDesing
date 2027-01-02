@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { type AutoregContext, type ExerciseOption, type GymContext } from "@/components/training/strength-logger";
+import { type AutoregContext, type GymContext } from "@/components/training/strength-logger";
 import { type EventDefaults, SessionForm } from "@/components/training/session-form";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/client-api";
 import { useDictation } from "@/lib/use-dictation";
+import type { PickerContext } from "@/lib/training/exercise-search";
 import type { PreviousByExercise } from "@/lib/training/previous-sets";
 import type { FormKind, SessionFormInitial } from "@/lib/training/form-initial";
 
@@ -18,7 +19,7 @@ type Draft = { durationMin: number | null; rpe: number | null; blocks: Array<{ e
  * Formulario de sesión con «Dictar»: el navegador transcribe (a la app solo llega
  * el texto), el texto se convierte en un borrador y se revisa antes de guardar.
  */
-export function VoiceSessionForm(props: { exercises: ExerciseOption[]; defaultDate: string; bodyWeightKg: number | null; initialType: FormKind; initial?: SessionFormInitial; formKey: string; autoreg?: AutoregContext; eventDefaults?: EventDefaults; previous?: PreviousByExercise; gym?: GymContext }) {
+export function VoiceSessionForm(props: { picker: PickerContext; defaultDate: string; bodyWeightKg: number | null; initialType: FormKind; initial?: SessionFormInitial; formKey: string; autoreg?: AutoregContext; eventDefaults?: EventDefaults; previous?: PreviousByExercise; gym?: GymContext }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const { listening, listen } = useDictation((t) => setText((prev) => `${prev} ${t}`.trim()));
@@ -77,7 +78,7 @@ export function VoiceSessionForm(props: { exercises: ExerciseOption[]; defaultDa
           <p className="text-xs text-muted-foreground">El audio lo transcribe tu navegador. Al servidor solo llega el texto; si tienes la IA activada, tu IA lo convierte, y si no, la app lo interpreta sola.</p>
         </div>
       </details>
-      <SessionForm key={key} exercises={props.exercises} defaultDate={props.defaultDate} bodyWeightKg={props.bodyWeightKg} initialType={props.initialType} initial={initial} autoreg={props.autoreg} eventDefaults={props.eventDefaults} previous={props.previous} gym={props.gym} />
+      <SessionForm key={key} picker={props.picker} defaultDate={props.defaultDate} bodyWeightKg={props.bodyWeightKg} initialType={props.initialType} initial={initial} autoreg={props.autoreg} eventDefaults={props.eventDefaults} previous={props.previous} gym={props.gym} />
     </>
   );
 }

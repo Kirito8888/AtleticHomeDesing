@@ -47,6 +47,8 @@ const IDS = Object.fromEntries(MUSCLE_UNITS.map((u) => [u, bothSides(MUSCLE_STRU
 export const muscleIds = (m: MuscleKey): string[] => unitsOf(m).flatMap((u) => IDS[u]);
 
 const UNIT_OF = new Map(MUSCLE_UNITS.flatMap((u) => IDS[u].map((id) => [id, u] as const)));
+/** Músculo del catálogo al que pertenece una estructura (`null`: hueso). */
+export const unitOf = (id: string): MuscleUnit | null => UNIT_OF.get(id) ?? null;
 /** Grupo al que pertenece una estructura (`null`: hueso, o un músculo sin grupo). */
 export function muscleOf(id: string): Muscle | null {
   const u = UNIT_OF.get(id);

@@ -12,8 +12,9 @@ import { pageUser } from "@/lib/auth/page";
 import { formatDate } from "@/lib/format";
 import { today, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import { pickerContext } from "@/lib/training/exercise-picker-service";
 import { sessionToFormInitial, templateToFormInitial } from "@/lib/training/form-initial";
-import { exerciseOptions, formSessionInclude } from "@/lib/training/session-queries";
+import { formSessionInclude } from "@/lib/training/session-queries";
 import { defaultsFor } from "@/lib/training/disciplines";
 import { lastSetsByExercise } from "@/lib/training/previous-sets-service";
 import { gymContext } from "@/lib/training/weekly-sets-service";
@@ -25,8 +26,7 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/train
   const user = await pageUser();
   const autoreg = await autoregContext(user.id);
   const { type, repeat, template } = await searchParams;
-  const [exercises, profile, lastStrength, templates, library, previous, gym] = await Promise.all([
-    exerciseOptions(user.id),
+  const [profile, lastStrength, templates, library, previous, gym] = await Promise.all([
     prisma.athleteProfile.findUnique({ where: { userId: user.id }, select: { bodyWeightKg: true, primaryDiscipline: true, primaryEvent: true } }),
     prisma.trainingSession.findFirst({
       where: { userId: user.id, type: "STRENGTH", status: "COMPLETED" },
@@ -54,6 +54,7 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/train
     (repeat === "strength" && lastStrength
       ? sessionToFormInitial(lastStrength, { date: todayIso, planned: false, rpe: null, notes: "", feelings: [] }, { repeat: true })
       : undefined);
+  const picker = await pickerContext(user.id, initial?.blocks?.map((b) => b.exerciseId));
   // v2.1 · la prueba del perfil abre la pestaña y los valores de su familia (lanzamientos: como siempre)
   const defaults = defaultsFor(profile?.primaryDiscipline, profile?.primaryEvent);
   const explicit = type === "TECHNICAL" || type === "TRACK" || type === "STRENGTH" ? type : null;
@@ -85,7 +86,7 @@ export default async function NewSessionPage({ searchParams }: PageProps<"/train
       {user.role === "COACH" && !initial ? <ShareTemplates templates={templates.map((t) => ({ id: t.id, name: t.name, shared: t.shared }))} /> : null}
       <VoiceSessionForm
         formKey={chosen ? `tpl-${chosen.id}` : initial ? "repeat" : "new"}
-        exercises={exercises}
+        picker={picker}
         defaultDate={todayIso}
         bodyWeightKg={profile?.bodyWeightKg ?? null}
         initialType={initialType}

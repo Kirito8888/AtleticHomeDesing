@@ -7,7 +7,8 @@ import { toast } from "sonner";
 
 import { Chips, Field } from "@/components/form/chips";
 import { RestTimer } from "@/components/training/rest-timer";
-import { type AutoregContext, blocksToSets, type GymContext, StrengthLogger, type ExerciseBlock, type ExerciseOption } from "@/components/training/strength-logger";
+import { type AutoregContext, blocksToSets, type GymContext, StrengthLogger, type ExerciseBlock } from "@/components/training/strength-logger";
+import type { PickerContext } from "@/lib/training/exercise-search";
 import { type FeelingValue, FeelingsPicker } from "@/components/training/feelings-picker";
 import { FATIGUE_ZONES, type FatigueZone } from "@/lib/training/zone-fatigue";
 import { hasTechnicalData, IMPLEMENTS, initialTechnical, TechnicalLogger, technicalPayload, type TechnicalState } from "@/components/training/technical-logger";
@@ -74,7 +75,7 @@ function trackFor(d?: EventDefaults): TrackState {
 }
 
 export function SessionForm({
-  exercises,
+  picker,
   defaultDate,
   bodyWeightKg,
   initialType = "STRENGTH",
@@ -87,7 +88,7 @@ export function SessionForm({
   previous,
   gym,
 }: {
-  exercises: ExerciseOption[];
+  picker: PickerContext;
   defaultDate: string;
   bodyWeightKg: number | null;
   initialType?: Kind;
@@ -347,7 +348,7 @@ export function SessionForm({
             <RestTimer autoStart={restSignal} />
           </div>
           <StrengthLogger
-            exercises={exercises}
+            picker={picker}
             blocks={blocks}
             onChange={setBlocks}
             bodyWeightKg={bodyWeightKg}

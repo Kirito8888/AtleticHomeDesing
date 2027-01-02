@@ -32,6 +32,12 @@ export async function listLibrary(ownerId: string, q?: string | null) {
   return rows.map((e) => view(e, ownerId));
 }
 
+/** Solo los propios (el catálogo se busca en el cliente). */
+export async function listOwn(ownerId: string) {
+  const rows = await prisma.exercise.findMany({ where: { userId: ownerId }, select: PUBLIC, orderBy: { name: "asc" } });
+  return rows.map((e) => view(e, ownerId));
+}
+
 async function find(ownerId: string, id: string) {
   const e = await prisma.exercise.findFirst({ where: { id, OR: [{ userId: null }, { userId: ownerId }] }, select: PUBLIC });
   if (!e) throw new ApiError(404, "Ejercicio no encontrado");

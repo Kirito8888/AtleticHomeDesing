@@ -6,14 +6,15 @@ import { ArrowDown, Copy, Dumbbell, Link2, Plus, Trash2, Unlink } from "lucide-r
 import { SessionMuscles } from "@/components/figure/session-muscles";
 import { Stepper } from "@/components/form/stepper";
 import { PlatesEditor, PlatesLine } from "@/components/training/plates-panel";
+import { ExercisePicker } from "@/components/training/exercise-picker";
+import { useExercises } from "@/components/training/use-exercises";
 import { WarmupPanel } from "@/components/training/warmup-panel";
 import { WeeklySets } from "@/components/training/weekly-sets";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { formatDate, formatNum } from "@/lib/format";
 import type { FigureBody } from "@/lib/figure/rig-types";
 import { suggestKg } from "@/lib/training/autoreg";
-import type { LoadKind } from "@/lib/training/load-types";
+import type { ExerciseOption, PickerContext } from "@/lib/training/exercise-search";
 import { type PlateSet, sideLoads } from "@/lib/training/plates";
 import { type PreviousByExercise, prefillSets, summarizePrevious } from "@/lib/training/previous-sets";
 import { type RoundMode, roundTo } from "@/lib/training/rm";
@@ -21,21 +22,8 @@ import { saveGymPrefs } from "@/lib/training/save-gym-prefs";
 import { afterSet, countsAsSet, estimatesRm, groupLabel, groupsOf, removeBlock, SET_KIND_LABEL, SET_KINDS, type SetKind } from "@/lib/training/set-types";
 import { estimateOneRm, repsInReserve, tonnageKg } from "@/lib/training/strength";
 import { warmupRows, type WarmupStep } from "@/lib/training/warmup-sets";
-import { addTallies, mondayOf, type Muscle, type SetTally, tallySets, type WeeklySetsGoal } from "@/lib/training/weekly-sets";
+import { addTallies, mondayOf, type SetTally, tallySets, type WeeklySetsGoal } from "@/lib/training/weekly-sets";
 import { cn } from "@/lib/utils";
-
-export interface ExerciseOption {
-  id: string;
-  name: string;
-  bodyweightFactor: number;
-  /** v3.21 · con qué se carga (discos solo con barra) y grupos musculares (series semanales). */
-  loadType?: LoadKind;
-  primaryMuscle?: Muscle | null;
-  secondaryMuscles?: Muscle[];
-  /** v3.29 · músculos del catálogo, con más detalle que los grupos: solo para la figura. */
-  primaryDetail?: string[];
-  secondaryDetail?: string[];
-}
 
 /** v3.21 · Discos, calentamiento, pauta y semanas ya contadas: viaja con la página para que todo funcione sin red. */
 export type GymContext = { plates: PlateSet | null; warmupSets: WarmupStep[]; weeklySets: WeeklySetsGoal | null; step: number; round: RoundMode; weeks: Record<string, SetTally>; figure: FigureBody };
@@ -124,42 +112,8 @@ export function blocksToSets(blocks: ExerciseBlock[]) {
   );
 }
 
-function ExercisePicker({ exercises, onPick }: { exercises: ExerciseOption[]; onPick: (id: string) => void }) {
-  const [q, setQ] = useState("");
-  const matches = useMemo(() => {
-    const n = q.trim().toLowerCase();
-    if (!n) return [];
-    return exercises.filter((e) => e.name.toLowerCase().includes(n)).slice(0, 8);
-  }, [q, exercises]);
-  return (
-    <div className="grid gap-2">
-      <Input placeholder="Buscar ejercicio (p.ej. sentadilla, pullover…)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar ejercicio" />
-      {matches.length ? (
-        <ul className="grid gap-1 rounded-md border p-1">
-          {matches.map((e) => (
-            <li key={e.id}>
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-center gap-2 rounded px-2 py-2 text-left text-sm hover:bg-accent"
-                onClick={() => {
-                  onPick(e.id);
-                  setQ("");
-                }}
-              >
-                <Plus className="size-4 text-muted-foreground" /> {e.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : q.trim() ? (
-        <p className="text-xs text-muted-foreground">Sin coincidencias. Puedes crear ejercicios propios en Ajustes.</p>
-      ) : null}
-    </div>
-  );
-}
-
 export function StrengthLogger({
-  exercises,
+  picker,
   blocks,
   onChange,
   bodyWeightKg,
@@ -172,7 +126,8 @@ export function StrengthLogger({
   date,
   planned,
 }: {
-  exercises: ExerciseOption[];
+  /** v3.29 · ejercicios de la página; el resto del catálogo lo añade `useExercises`. */
+  picker: PickerContext;
   blocks: ExerciseBlock[];
   onChange: (b: ExerciseBlock[]) => void;
   bodyWeightKg: number | null;
@@ -192,7 +147,8 @@ export function StrengthLogger({
   /** Se llama al marcar «Hecha» o pulsar "Repetir serie" (= serie terminada): arranca el descanso (restSec prescrito, si lo hay). */
   onSetCompleted?: (restSec?: number | null) => void;
 }) {
-  const byId = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
+  const exercises = useExercises(picker);
+  const byId = useMemo(() => new Map(exercises.all.map((e) => [e.id, e])), [exercises.all]);
 
   // v3.21 · se guardan en la cuenta, pero lo de aquí manda en cuanto se cambia (también sin red)
   const [plates, setPlates] = useState(gym?.plates ?? null);
@@ -221,7 +177,7 @@ export function StrengthLogger({
   const tonnage = tonnageKg(sets, bodyWeightKg);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {testWeek ? (
         <p role="status" className="rounded-md border border-dashed p-2 text-sm text-muted-foreground">
           Semana de test: sin ajustes por RIR. La RM solo cambia si aceptas el test en Mis RM.
@@ -259,7 +215,7 @@ export function StrengthLogger({
         const last = block.sets.at(-1);
         const canDrop = !!last && !last.isWarmup && !!last.reps && !!last.weightKg;
         return (
-          <section key={block.key} className={cn("grid gap-2 rounded-lg border p-3", g && "border-l-4 border-l-primary", g && g.pos > 0 && "-mt-3 rounded-t-none")} aria-label={ex?.name}>
+          <section key={block.key} className={cn("grid grid-cols-1 gap-2 rounded-lg border p-3", g && "border-l-4 border-l-primary", g && g.pos > 0 && "-mt-3 rounded-t-none")} aria-label={ex?.name}>
             {g ? (
               <p className="text-xs font-medium text-muted-foreground" data-testid="superset-label">
                 {groupLabel(g)} · ejercicio {g.pos + 1} de {g.size}
@@ -268,7 +224,7 @@ export function StrengthLogger({
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex min-w-0 items-center gap-2 font-semibold">
                 <Dumbbell className="size-4 shrink-0 text-muted-foreground" />
-                <span className="truncate">{ex?.name ?? "Ejercicio"}</span>
+                <span className="min-w-0 break-words">{ex?.name ?? "Ejercicio"}</span>
               </h3>
               <div className="flex shrink-0 items-center gap-2">
                 {best > 0 ? <span className="text-xs text-muted-foreground tabular-nums">e1RM {formatNum(best)} kg</span> : null}
@@ -546,7 +502,7 @@ export function StrengthLogger({
         );
       })}
 
-      <ExercisePicker exercises={exercises} onPick={(id) => onChange([...blocks, newBlock(id, previous)])} />
+      <ExercisePicker exercises={exercises} onPick={(e) => onChange([...blocks, newBlock(e.id, previous)])} />
 
       {sets.length ? (
         <p className="text-sm text-muted-foreground">

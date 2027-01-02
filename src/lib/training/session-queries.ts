@@ -13,11 +13,3 @@ export const formSessionInclude = {
 export function exerciseNames(userId: string) {
   return prisma.exercise.findMany({ where: { OR: [{ userId: null }, { userId }] }, orderBy: { name: "asc" }, select: { id: true, name: true, aliases: true } });
 }
-
-export function exerciseOptions(userId: string) {
-  return prisma.exercise.findMany({
-    where: { OR: [{ userId: null }, { userId }] },
-    orderBy: { name: "asc" },
-    select: { id: true, name: true, bodyweightFactor: true, loadType: true, primaryMuscle: true, secondaryMuscles: true, primaryDetail: true, secondaryDetail: true },
-  });
-}
