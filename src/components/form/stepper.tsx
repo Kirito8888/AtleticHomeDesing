@@ -32,6 +32,7 @@ export function Stepper({
 }) {
   const stepText = String(step).replace(".", ",");
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v * 10 ** decimals) / 10 ** decimals));
+  // Con cinco cifras («162,5») el hueco normal las cortaba
   return (
     <div className={cn("flex items-center rounded-md border focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50", className)}>
       <Button
@@ -48,7 +49,7 @@ export function Stepper({
         <input
           aria-label={label}
           inputMode={decimals ? "decimal" : "numeric"}
-          className={cn("h-10 max-md:h-11 w-full min-w-0 bg-transparent text-center text-base font-semibold tabular-nums outline-none", suffix && "pr-7 pl-1")}
+          className={cn("h-10 max-md:h-11 w-full min-w-0 bg-transparent text-center text-base font-semibold tabular-nums outline-none", suffix && (String(value ?? "").length > 4 ? "pr-4 pl-0 tracking-tight" : "pr-7 pl-1"))}
           value={value == null ? "" : String(value).replace(".", ",")}
           onChange={(e) => {
             const raw = e.target.value.replace(",", ".");

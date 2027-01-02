@@ -32,6 +32,8 @@ export type PlanRow = {
   basis?: { why: string; refs: string[] };
   /** Calculado al mostrar (no se guarda): kg desde %RM con la tabla de RM. */
   kg?: string;
+  /** Calculado al mostrar (v3.29 F6): kilos totales de cada carga, solo en ejercicios con barra. */
+  bar?: number[];
 };
 
 export type PlanBlock =

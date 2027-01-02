@@ -7,7 +7,7 @@ import { formatNum } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { getPrefs } from "@/lib/rules/prefs-service";
 import { pickerContext } from "@/lib/training/exercise-picker-service";
-import { currentRms, unlinkedPlanExercises } from "@/lib/training/rm-service";
+import { rmContext, unlinkedPlanExercises } from "@/lib/training/rm-service";
 import { loadVelocityProfile } from "@/lib/training/vbt";
 
 export const metadata = { title: "Mis RM · Atlenza" };
@@ -15,8 +15,8 @@ export const metadata = { title: "Mis RM · Atlenza" };
 /** Tabla de RM, importación desde el plan, serie de test, APRE, enlace de ejercicios del plan y perfil carga-velocidad. */
 export default async function RmPage() {
   const user = await pageUser();
-  const [rms, picker, unlinked, prefs, vbtSets] = await Promise.all([
-    currentRms(user.id),
+  const [ctx, picker, unlinked, prefs, vbtSets] = await Promise.all([
+    rmContext(user.id),
     pickerContext(user.id),
     unlinkedPlanExercises(user.id),
     getPrefs(user.id),
@@ -25,6 +25,7 @@ export default async function RmPage() {
       select: { weightKg: true, velocityMs: true, exercise: { select: { id: true, name: true } } },
     }),
   ]);
+  const rms = ctx.rms.map((r) => ({ ...r, barbell: ctx.isBarbell(r.name) }));
   const byEx = new Map<string, { name: string; pts: Array<{ kg: number; v: number }> }>();
   for (const s of vbtSets) {
     const e = byEx.get(s.exercise.id) ?? { name: s.exercise.name, pts: [] };
@@ -35,7 +36,7 @@ export default async function RmPage() {
   return (
     <>
       <PageHeader title="Mis RM" description="Con tu tabla de RM, el plan del día te dice los kilos de cada serie." />
-      <RmManager rms={rms} picker={picker} unlinked={unlinked} />
+      <RmManager plates={prefs.plates} rms={rms} picker={picker} unlinked={unlinked} />
       <Card className="mt-4 gap-3 py-4">
         <CardHeader className="px-4">
           <CardTitle className="text-base">Perfil carga-velocidad (VBT, 90 días)</CardTitle>

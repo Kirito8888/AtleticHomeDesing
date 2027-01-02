@@ -7,6 +7,9 @@ paths:
   - "scripts/exercises/**"
   - "prisma/catalog/**"
   - "src/components/training/exercise-picker.tsx"
+  - "src/components/training/barbell-view.tsx"
+  - "src/components/training/plates-panel.tsx"
+  - "src/lib/training/barbell.ts"
   - "src/lib/training/exercise-*.ts"
 ---
 
@@ -26,3 +29,4 @@ paths:
 - La figura no se baja hasta que está cerca de verse (`IntersectionObserver` en `BodyFigure`).
 - **Catálogo (v3.29 F4):** `prisma/catalog/exercises.json` lo genera `scripts/exercises/build-catalog.mts` (comprueba el sha256 del origen; no editar a mano: los cambios van en `overrides.ts`). Lo importa el `seed` con `importCatalog`: idempotente, sin consultas por ejercicio. `catalogKey` (`mk:<id>`) es la clave estable y no se cambia. **Nunca** `videos/`, `images/` ni `previews/` del origen. Una equivalencia nueva va en `SAME_AS` (`base.ts`), revisada a mano; ante la duda, no se une. `primaryDetail`/`secondaryDetail` (`lib/training/muscle-units.ts`) solo pintan la figura: las series semanales siguen con `MuscleGroup`. Equipo: `lib/training/exercise-equipment.ts` (`equipment.ts` es el material, otra cosa). `loadType` BARBELL solo con barra recta y discos por lado.
 - **Elegir ejercicio (v3.29 F5):** siempre con `ExercisePicker` + `useExercises(picker)`, y en la página `pickerContext(userId, ids)` (`lib/training/exercise-picker-service.ts`): propios, usados y los `ids` ya presentes. **Nunca un `<select>` ni el catálogo entero en la página.** El catálogo va por `/api/training/exercises/catalog` (solo globales: nada de la cuenta) y se guarda en la caché `atlenza-exercises` por versión; el SW no la borra. Búsqueda pura en `lib/training/exercise-search.ts`. Los nombres llegan a 78 letras: que se partan, no que se corten.
+- **Barra con discos (v3.29 F6):** dibujo en `BarbellView` (solo SVG; medidas y cambios en `lib/training/barbell.ts`) y siempre con su texto a través de `BarbellLoad`/`BarbellLoads` (`plates-panel.tsx`). `set={null}` = discos de ejemplo, que se rotulan. Nunca se redondea en silencio: si no sale, las dos opciones más cercanas. Las claves de los discos (`20-1`) hacen que solo se muevan los que cambian: no usar el índice. Solo con `loadType` BARBELL y nunca `perHand`; en RM y plan, `rmContext().isBarbell(nombre)`. `PlanDayView` sin `plates` no dibuja nada (pantallas de la entrenadora).
