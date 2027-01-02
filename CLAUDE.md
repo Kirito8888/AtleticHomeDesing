@@ -18,7 +18,7 @@ y las claves VAPID solo-CI de `ci.yml` en `.env.local` (sin ellas fallan `e2e`/`
 | Tipos / lint | `npm run -s typecheck` · `npm run -s lint` |
 | Tests (unitarios + integración con BD) | `npx vitest run [ruta]` |
 | E2E de un bloque | `npm run -s build && sh scripts/dev/e2e.sh e2e:v110` (suites en package.json) |
-| E2E de una versión (grupos `v3.7`, `v3.8`, `v3.9`, `v3.10`, `v3.16`, `v3.17`, `v3.18`, `v3.21`, `v3.22`, `v3.23`, `v3.24`, `v3.25`, `v3.26`, `v3.27`, `v3.28`; se mezclan con suites) | `npm run -s build && sh scripts/dev/e2e.sh v3.8` |
+| E2E de una versión (grupos `v3.7`, `v3.8`, `v3.9`, `v3.10`, `v3.16`, `v3.17`, `v3.18`, `v3.21`, `v3.22`, `v3.23`, `v3.24`, `v3.25`, `v3.26`, `v3.27`, `v3.28`, `v3.29`; se mezclan con suites) | `npm run -s build && sh scripts/dev/e2e.sh v3.8` |
 | Todas las E2E (solo al cerrar versión) | `sh scripts/dev/e2e.sh all` |
 | Foto de la BD antes de cambiar el esquema | `sh scripts/dev/snapshot.sh` (o `--before <migración> […]` en bloques posteriores al A) |
 | Migración de la versión (una por versión) | `sh scripts/dev/regen-mig.sh <AAAAMMDDhhmmss_v2_0_features>` |
@@ -73,6 +73,7 @@ Se cargan solas al leer un fichero de esas rutas. **Al diseñar algo nuevo todav
 | Nutricionista, compartir, menús, alérgenos y notas privadas | `.claude/rules/nutricion-profesional.md` |
 | Suite de entrenadora: atletas sin cuenta | `.claude/rules/fichas.md` |
 | Seguimiento del atleta: reglas, lanzamientos, vuelta, fuerza, plan, exportar y competir | `.claude/rules/entreno.md` |
+| Figura 3D, catálogo de ejercicios y barra con discos | `.claude/rules/figura.md` |
 | Control de la mañana, dolor de sesión, medidas y fotos | `.claude/rules/recuperacion.md` |
 | Exportación guiada de la cuenta | `.claude/rules/cuenta.md` |
 | Copias, imágenes Docker y panel de administración | `.claude/rules/despliegue.md` |

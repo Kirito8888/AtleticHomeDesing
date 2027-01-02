@@ -20,3 +20,4 @@ Cada suite, qué cubre y desde cuándo. El estado del servidor y de la versión 
 - **v3.26.0:** `e2e:clubes` (tablón sin respuestas, semanal de 7, aforo y espera con aviso, coche solo entre mayores, pasar lista y porcentaje, 390 px, axe).
 - **v3.27.0:** `e2e:atletismo` (grupo `v3.27`: talonamiento con viento, cambio de huso, otra cuenta, 390 px, axe); la superposición de vídeos se prueba en `e2e:comparar-video`.
 - **v3.28.0:** `e2e:compartir-video` (grupo `v3.28`, necesita `ffmpeg`: por defecto nada, casilla, solo el elegido, comentario en un fotograma, club, ADMIN y otras cuentas 404, dejar de compartir cierra el vídeo abierto, 390 px, axe).
+- **v3.29 F1:** `e2e:figura` (grupo `v3.29`; Chromium necesita `--enable-unsafe-swiftshader` para tener WebGL sin tarjeta gráfica): GLB sin sesión y con gzip, girar y nombrar, en reposo no dibuja, un contexto WebGL, ampliar, hombre/mujer, copia sin red, sin WebGL silueta, 390 px, axe.

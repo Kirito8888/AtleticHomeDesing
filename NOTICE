@@ -16,3 +16,9 @@ Componentes y datos de terceros: ver THIRD_PARTY_NOTICES.md.
 Datos de alimentos: Table de composition nutritionnelle des aliments Ciqual,
 ANSES (Licence Ouverte / Etalab 2.0); USDA FoodData Central (Foundation Foods
 y SR Legacy, CC0 1.0); Open Food Facts (ODbL 1.0).
+
+Figura 3D del cuerpo: human-muscle-rig © 2026 Robin Neubauer, licensed under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Adapted from
+BodyParts3D, © The Database Center for Life Science licensed under CC
+Attribution 4.0 International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/).
+Modificada por Atlenza: sin textura ni animaciones, cuantizada y coloreada.

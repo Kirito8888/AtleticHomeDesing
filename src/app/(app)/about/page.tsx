@@ -66,6 +66,21 @@ export default function AboutPage() {
                 (CC BY 4.0), uso no comercial.
               </li>
               <li>
+                <span className="font-medium">Figura 3D:</span>{" "}
+                <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener" className="underline underline-offset-2">
+                  human-muscle-rig
+                </a>{" "}
+                © 2026 Robin Neubauer, bajo la licencia{" "}
+                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" className="underline underline-offset-2">
+                  CC BY 4.0
+                </a>
+                . Adaptada de{" "}
+                <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener" className="underline underline-offset-2">
+                  BodyParts3D
+                </a>
+                , © The Database Center for Life Science, CC BY 4.0. Modificada: sin textura ni animaciones, comprimida y coloreada por Atlenza.
+              </li>
+              <li>
                 <span className="font-medium">Tipografía e iconos:</span> Geist (SIL Open Font License) y Lucide (ISC).
               </li>
               <li>

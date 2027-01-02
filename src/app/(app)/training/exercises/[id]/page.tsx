@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ExerciseFigure } from "@/components/figure/exercise-figure";
 import { PageHeader } from "@/components/page-header";
 import { ExerciseEditor } from "@/components/training/exercise-forms";
 import { ExerciseVideo } from "@/components/training/exercise-video";
@@ -8,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ApiError } from "@/lib/api";
 import { pageUser } from "@/lib/auth/page";
 import { resolveAthleteId } from "@/lib/auth/session";
+import { figureBody } from "@/lib/figure/body-service";
 import { getExercise } from "@/lib/training/exercise-library";
 
 export const metadata = { title: "Ejercicio · Atlenza" };
@@ -21,6 +23,7 @@ export default async function ExercisePage({ params, searchParams }: { params: P
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   });
+  const body = await figureBody(user.id);
   const editable = ex.mine && ownerId === user.id;
   const q = ownerId === user.id ? "" : `?athlete=${ownerId}`;
   return (
@@ -42,6 +45,12 @@ export default async function ExercisePage({ params, searchParams }: { params: P
                 <p className="whitespace-pre-wrap text-sm">{ex.description || "Sin instrucciones."}</p>
               </>
             )}
+          </CardContent>
+        </Card>
+        <Card className="gap-2 py-4">
+          <CardContent className="grid gap-3 px-4">
+            <h2 className="text-sm font-semibold">Músculos</h2>
+            <ExerciseFigure body={body} />
           </CardContent>
         </Card>
         {ex.global ? null : (

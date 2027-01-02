@@ -200,7 +200,7 @@ jobs:
           - shard: "2/3"
             suites: "v20a v20c v21a v22b v24b v25c v25f v25j v25l v25n v26pack superseries habitos tarjetas cocina clubes atletismo a11y"
           - shard: "3/3"
-            suites: "salud salto v20e v21b v21c v22a v23a v23d v25d v25g v25i v25k v25m v25o video finanzas"
+            suites: "salud salto v20e v21b v21c v22a v23a v23d v25d v25g v25i v25k v25m v25o video finanzas figura"
     env:
       DATABASE_URL: postgresql://lifeos:lifeos@localhost:5432/lifeos?schema=public
       AUTH_SECRET: ci-only-not-a-secret

@@ -184,6 +184,8 @@ export const prefsSchema = z.object({
     })
     .nullable()
     .default(null),
+  /** v3.29 · cuerpo de la figura 3D; `null` = sin elegir (se usa el del perfil). */
+  figureBody: z.enum(["male", "female"]).nullable().default(null),
   /** v3.21 · series de calentamiento por % de la carga de trabajo (punto de partida genérico y editable). */
   warmupSets: z
     .array(z.object({ pct: z.number().int().min(5).max(95), reps: z.number().int().min(1).max(20) }))

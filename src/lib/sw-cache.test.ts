@@ -81,6 +81,26 @@ describe("sw.js · TTL y purga de copias privadas", () => {
     }
   });
 
+  it("la figura 3D se sirve de la copia y al llegar una versión nueva se borra la anterior", async () => {
+    let fetched = 0;
+    const t = setup(async () => (fetched++, new Response("glb")));
+    const cache = t.open("lifeos-v4-static");
+    await cache.put(`${ORIGIN}/figure/male-lite.aaaaaaaa.glb`, new Response("viejo"));
+    await cache.put(`${ORIGIN}/figure/male-full.aaaaaaaa.glb`, new Response("otro modelo"));
+    const get = async (path: string) => {
+      let out: Promise<Response> | undefined;
+      const wait: Promise<unknown>[] = [];
+      t.listeners.fetch({ request: { method: "GET", url: ORIGIN + path, mode: "cors" }, respondWith: (p: Promise<Response>) => (out = p), waitUntil: (p: Promise<unknown>) => wait.push(p) });
+      const text = await (await out!).text();
+      await Promise.all(wait);
+      return text;
+    };
+    expect(await get("/figure/male-lite.bbbbbbbb.glb")).toBe("glb");
+    expect(await get("/figure/male-lite.bbbbbbbb.glb")).toBe("glb");
+    expect(fetched).toBe(1);
+    expect([...cache.map.keys()].sort()).toEqual([`${ORIGIN}/figure/male-full.aaaaaaaa.glb`, `${ORIGIN}/figure/male-lite.bbbbbbbb.glb`]);
+  });
+
   it("activate barra lo caducado y el mensaje «purge» lo borra todo", async () => {
     const t = setup(async () => new Response("x"));
     const pages = t.open("lifeos-v4-pages");
