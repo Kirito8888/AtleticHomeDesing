@@ -5,6 +5,15 @@
 > Detalle de cada bloque hecho, lo más reciente arriba: decisiones, límites y lo que quedó sin probar **en su fecha**. No se lee entero: `grep -n` por bloque (`AT6`, `NC13`, `E10`…).
 > Qué está vigente hoy: `docs/estado.md`. Reglas: `CLAUDE.md` y `.claude/rules/`. Separado de `docs/estado.md` el 27/12/2026, sin cambiar el texto; lo de abajo que diga «pendiente» o «siguiente» es de entonces.
 
+## Revisión del repositorio (02/01/2027), sin migración
+- **Fallo de Actions:** PR 298 de Dependabot (`prisma` 8 suelto). Prisma 8 no trae `prisma generate`, así que `npm ci` cae en el postinstall. `main` estaba en verde. `dependabot.yml` ya no propone la mayor de `prisma` ni `@prisma/*`.
+- **CI:** 46 suites E2E solo corrían en local al cerrar versión. Entran 45 en tres grupos nuevos de `e2e-extra`; `hoy-atleta` queda fuera por la hora. `e2e-groups.test.ts` falla si una suite nueva no está en `ci.yml`. El puerto de la IA simulada baja a 29998: 39998 cae en el rango efímero y chocaba.
+- **Planificador (`lib/scheduler.ts`):** `job()` anota el error y sigue; antes la primera tarea que fallaba dejaba sin ejecutar las siguientes. El informe semanal usa la IA local si la hay. Cita del mismo día: «Hoy».
+- **Contacto de confianza (`safety-service.ts`):** reinvitar a quien ya aceptó da 409 y no lo desactiva; un vínculo retirado necesita otra invitación; nota o ubicación ilegibles no frenan el aviso.
+- **Avisos pospuestos:** los de salud siguen genéricos en Telegram.
+- **Fechas:** siete sitios usaban el día UTC; ahora `localDay` o `today()`.
+- **Pendiente, sin tocar:** `npm audit` da 2 avisos moderados en dependencias indirectas (ninguno alto).
+
 ## v3.29.0 (02/01/2027) · Cuerpo 3D, catálogo de ejercicios y barra con discos
 - Migración `20290801080000_v3_29_features` (columnas de `Exercise`: `catalogKey` única, equipo, dificultad, alias y músculos detallados). Ruta `/api/training/exercises/catalog`. Dependencia: `three` 0.188.0 (en diferido). Siete fases, #315 a #321; decisiones en `docs/roadmap-v3-29.md` y reglas en `.claude/rules/figura.md`.
 - Código: `lib/figure/`, `components/figure/`, `prisma/catalog/`, `lib/training/{barbell,muscle-load,muscle-units,exercise-*}.ts`, `components/training/{exercise-picker,barbell-view}.tsx`, `scripts/{figure,exercises}/`.

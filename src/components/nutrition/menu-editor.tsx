@@ -10,6 +10,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { localDay } from "@/lib/dates";
 import { api } from "@/lib/client-api";
 import type { DraftItem, MenuDraft } from "@/lib/nutrition/menu";
 import { PLAN_MEALS, type PlanMeal } from "@/lib/nutrition/planning";
@@ -64,7 +65,7 @@ export function MenuEditor({
   const [found, setFound] = useState<Product[]>([]);
   const [foodId, setFoodId] = useState("");
   const [grams, setGrams] = useState("100");
-  const [start, setStart] = useState(new Date().toISOString().slice(0, 10));
+  const [start, setStart] = useState(() => localDay(new Date()));
   const editable = status === "DRAFT";
   const num = (v: string) => Number(v.replace(",", "."));
 

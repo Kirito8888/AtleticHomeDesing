@@ -83,4 +83,28 @@ describe.skipIf(!HAS_DB)("mujeres v1.6 (BD real)", () => {
     expect(sent).toHaveLength(3);
     expect((await safety.safetyOverview(friend)).watchingTrips).toEqual([]);
   });
+
+  it("entreno sola: un vínculo retirado necesita otra invitación y volver a invitar no quita el aviso", async () => {
+    const safety = await import("./safety-service");
+    const email = (await prisma.user.findUniqueOrThrow({ where: { id: friend } })).email;
+    const link = () => prisma.safetyContact.findFirstOrThrow({ where: { userId: her, contactId: friend } });
+    await expect(safety.inviteContact(her, email)).rejects.toMatchObject({ status: 409 });
+    expect((await link()).status).toBe("ACTIVE");
+    await safety.setContactStatus(her, (await link()).id, "REVOKED");
+    await expect(safety.setContactStatus(friend, (await link()).id, "ACTIVE")).rejects.toMatchObject({ status: 404 });
+    expect((await link()).status).toBe("REVOKED");
+    await safety.inviteContact(her, email);
+    await safety.setContactStatus(friend, (await link()).id, "ACTIVE");
+    expect((await link()).status).toBe("ACTIVE");
+  });
+
+  it("entreno sola: si la nota no se puede descifrar, el aviso sale igual", async () => {
+    const safety = await import("./safety-service");
+    const { id } = await safety.startTrip(her, { minutes: 30, note: "Pista" });
+    await prisma.safetyTrip.update({ where: { id }, data: { data: "no-se-puede-abrir" } });
+    const bodies: string[] = [];
+    await safety.runSafetyJob(new Date(Date.now() + 31 * 60_000), async (_t, msg) => (bodies.push(msg.body), { ok: true as const }));
+    expect(bodies.some((b) => b.includes("no ha marcado «llegué»"))).toBe(true);
+    await safety.endTrip(her, async () => ({ ok: true as const }));
+  });
 });

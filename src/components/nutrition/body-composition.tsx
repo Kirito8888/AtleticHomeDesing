@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { localDay } from "@/lib/dates";
 import { api } from "@/lib/client-api";
 import { formatNum } from "@/lib/format";
 import { type IsakInput, isakInputSchema, type IsakResult } from "@/lib/health/isak";
@@ -62,7 +63,7 @@ const GROUPS: Array<{ title: string; fields: Spec[] }> = [
   },
 ];
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay(new Date());
 const fmt = (n: number) => formatNum(n, 2);
 
 export function MassTable({ r }: { r: IsakResult }) {

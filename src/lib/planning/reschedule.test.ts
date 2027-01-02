@@ -17,5 +17,6 @@ describe("recolocar una sesión", () => {
     expect(o.map((x) => x.date)).toEqual(["2026-10-13", "2026-10-12", "2026-10-14"]);
     expect(o[2].notes).toEqual(["víspera de examen"]);
     expect(o[1].notes).toEqual(["ya hay 1 sesión"]);
+    expect(rescheduleOptions({ ...base, isThrow: false, horizon: 4, busy: { "2026-10-12": 2 } }).flatMap((x) => x.notes)).toContain("ya hay 2 sesiones");
   });
 });
