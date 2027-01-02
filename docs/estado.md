@@ -35,6 +35,7 @@
 - Inscribir Atlenza en el Registro de la Propiedad Intelectual.
 
 ## Sin probar en el servidor real
+- Salto de v3.18 a v3.29 y vuelta: ensayados con datos de prueba, no con los reales.
 - `harden-server.sh` (versión actual), `audit-server.sh` y la limpieza de `update.sh` (`prune-after-update.sh --dry-run` primero).
 - Respaldo a Gemini con la IA local apagada, DOCX reales de Word, fotos HEIC de móvil y extractos reales de banco.
 

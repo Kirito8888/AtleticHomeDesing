@@ -302,7 +302,7 @@ docker image prune -f
 
 #### De v3.18 a v3.29 de una vez
 
-Se salta directamente: `update.sh` aplica en orden las once migraciones que faltan (v3.19 a v3.29). Todas solo añaden. Este salto completo **no está probado sobre una copia de tus datos**: no te saltes el paso 1.
+Se salta directamente: `update.sh` aplica en orden las once migraciones que faltan (v3.19 a v3.29). Todas solo añaden. El salto está ensayado con datos de prueba (02/01/2027): las migraciones tardan segundos y no cambian ninguna fila. **No se ha probado con tus datos:** no te saltes el paso 1.
 
 **1. Copia previa (base de datos y ficheros).** `update.sh` copia solo la base de datos. Haz antes una copia completa:
 
@@ -343,7 +343,25 @@ La base de datos se queda migrada. La v3.18 ignora las tablas y columnas nuevas,
 
 - No enseña ni exporta lo creado con las funciones nuevas.
 - Si editas allí una sesión con superseries o tipos de serie, los pierde.
-- Si llegaste a configurar Google Drive, la actividad de seguridad tiene tipos que la v3.18 no conoce y puede fallar al listarla (no probado).
+- Si llegaste a configurar Google Drive, la cuenta que lo hizo no podrá abrir *Ajustes* ni exportar sus datos (error 500): su actividad de seguridad tiene tipos que la v3.18 no conoce. Apártalos **antes** de volver:
+
+  ```bash
+  dc exec -T db psql -U lifeos -d lifeos -v ON_ERROR_STOP=1 -1 <<'SQL'
+  CREATE TABLE "SecurityEventAparte" AS SELECT * FROM "SecurityEvent" WHERE type::text LIKE 'BACKUP_CLOUD_%';
+  DELETE FROM "SecurityEvent" WHERE type::text LIKE 'BACKUP_CLOUD_%';
+  SQL
+  ```
+
+  Y devuélvelos cuando subas otra vez:
+
+  ```bash
+  dc exec -T db psql -U lifeos -d lifeos -v ON_ERROR_STOP=1 -1 <<'SQL'
+  INSERT INTO "SecurityEvent" SELECT * FROM "SecurityEventAparte";
+  DROP TABLE "SecurityEventAparte";
+  SQL
+  ```
+
+  Mientras estén apartados, el aviso de integridad de la actividad puede saltar: es por esto.
 
 Volver también la base de datos atrás (restaurar `backups-pre-update/`, § 8) borra todo lo anotado después de actualizar.
 
