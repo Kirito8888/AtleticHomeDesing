@@ -173,7 +173,7 @@ await d.waitForTimeout(200);
 await shot(d, "oscuro");
 await check(d, "ficha, oscuro");
 
-// 8 · Sin WebGL: silueta que también se puede tocar
+// 8 · Sin WebGL: silueta con los mismos músculos pintados
 const n = await mk("light", () => {
   const get = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: unknown[]) {
@@ -182,7 +182,7 @@ const n = await mk("light", () => {
 });
 await n.goto(url, { waitUntil: "networkidle" });
 await n.locator('[data-testid="body-figure"][data-status="failed"]').waitFor();
-await n.getByRole("group", { name: "Mapa del cuerpo" }).getByRole("button", { name: "Cuádriceps" }).click();
+need((await n.getByTestId("body-figure").getByRole("img").locator('[data-muscle="QUADS"]').getAttribute("style"))?.includes("214") === true, "sin WebGL, la silueta no pinta el cuádriceps");
 await n.getByText("No se ha podido abrir la figura 3D.").waitFor();
 await shot(n, "sin-webgl");
 await check(n, "sin WebGL");

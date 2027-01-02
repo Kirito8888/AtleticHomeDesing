@@ -1,6 +1,7 @@
 "use client";
 
 import { BODY_AREA_LABEL, type BodyAreaName } from "@/lib/recovery/injury-rules";
+import type { Muscle } from "@/lib/training/weekly-sets";
 import { cn } from "@/lib/utils";
 
 // ── Geometría ────────────────────────────────────────────────────────────────
@@ -173,5 +174,49 @@ export function BodyMap({
         </figcaption>
       ) : null}
     </figure>
+  );
+}
+
+/** Formas de cada grupo muscular sobre la misma silueta (reutiliza las zonas de arriba; los brazos no tenían). */
+const zone = (area: BodyAreaName) => ZONES.filter((z) => z.area === area).flatMap((z) => z.d);
+const MUSCLE_SHAPES: Array<{ muscle: Exclude<Muscle, "FULL_BODY">; d: string[]; back?: boolean }> = [
+  { muscle: "CHEST", d: zone("CHEST") },
+  { muscle: "SHOULDERS", d: zone("SHOULDER") },
+  { muscle: "SHOULDERS", d: zone("SHOULDER"), back: true },
+  { muscle: "BICEPS", d: pair(28.3, (x) => taper(x, 44, 7, x - 1, 66, 6, 3)) },
+  { muscle: "TRICEPS", d: pair(28.3, (x) => taper(x, 44, 7, x - 1, 66, 6, 3)), back: true },
+  { muscle: "FOREARMS", d: pair(25.6, (x) => taper(x, 75, 6, x - 2, 100, 4.5, 2)) },
+  { muscle: "FOREARMS", d: pair(25.6, (x) => taper(x, 75, 6, x - 2, 100, 4.5, 2)), back: true },
+  { muscle: "CORE", d: zone("ABDOMEN") },
+  { muscle: "BACK", d: [...zone("UPPER_BACK"), ...zone("LOWER_BACK")], back: true },
+  { muscle: "QUADS", d: zone("QUADRICEPS") },
+  { muscle: "GLUTES", d: zone("GLUTE"), back: true },
+  { muscle: "HAMSTRINGS", d: zone("HAMSTRING"), back: true },
+  { muscle: "CALVES", d: zone("CALF"), back: true },
+];
+
+/** v3.29 · Silueta con los grupos musculares pintados (sin 3D): solo se mira; lo que dice va siempre en texto al lado. */
+export function MuscleSilhouette({ colors, label }: { colors: Partial<Record<Muscle, string>>; label: string }) {
+  return (
+    <svg viewBox="14 0 142 226" role="img" aria-label={label} className="mx-auto h-auto max-h-[26rem] w-full max-w-sm">
+      <path d={SILHOUETTE} className="fill-muted stroke-border" strokeWidth={0.6} />
+      <path d={shift(SILHOUETTE, BACK_DX)} className="fill-muted stroke-border" strokeWidth={0.6} />
+      {MUSCLE_SHAPES.map((m) => (
+        <path
+          key={`${m.muscle}${m.back ? "b" : ""}`}
+          data-muscle={m.muscle}
+          d={m.d.map((d) => shift(d, m.back ? BACK_DX : 0)).join("")}
+          strokeWidth={1}
+          className={cn("stroke-background", !colors[m.muscle] && "fill-foreground/12")}
+          style={colors[m.muscle] ? { fill: colors[m.muscle] } : undefined}
+        />
+      ))}
+      <text x="50" y="224" textAnchor="middle" className="fill-muted-foreground text-[7px]">
+        delante
+      </text>
+      <text x={50 + BACK_DX} y="224" textAnchor="middle" className="fill-muted-foreground text-[7px]">
+        detrás
+      </text>
+    </svg>
   );
 }

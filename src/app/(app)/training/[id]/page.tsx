@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 
+import { SessionMuscles } from "@/components/figure/session-muscles";
 import { PageHeader } from "@/components/page-header";
 import { Stat } from "@/components/stat";
 import { DeleteSessionButton } from "@/components/training/delete-session-button";
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { pageUser } from "@/lib/auth/page";
 import { formatDate, formatDuration, formatNum, formatPace, SESSION_TYPE_LABEL, TECHNICAL_EVENT_LABEL } from "@/lib/format";
+import { figureBody } from "@/lib/figure/body-service";
 import { dayView } from "@/lib/ai-plan/day-view";
 import { annotateKg } from "@/lib/training/plan-to-form";
 import { rmContext } from "@/lib/training/rm-service";
@@ -28,7 +30,7 @@ import { consistency } from "@/lib/training/consistency";
 import { MoveSession, RescheduleCard } from "@/components/training/move-session";
 import { rescheduleSuggestions } from "@/lib/training/move-service";
 import { getPrefs } from "@/lib/rules/prefs-service";
-import { clusterText, groupLabel, SET_KIND_LABEL } from "@/lib/training/set-types";
+import { clusterText, countsAsSet, groupLabel, SET_KIND_LABEL } from "@/lib/training/set-types";
 import { velocityLoss } from "@/lib/training/vbt";
 import { sessionPlanVsDone } from "@/lib/training/plan-vs-done-service";
 import { CommentThread } from "@/components/training/comment-thread";
@@ -60,7 +62,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
     include: {
       track: { include: { intervals: { orderBy: { order: "asc" } } } },
       technical: { include: { attempts: { orderBy: { order: "asc" } } } },
-      strength: { include: { sets: { orderBy: { order: "asc" }, include: { exercise: { select: { name: true } } } } } },
+      strength: { include: { sets: { orderBy: { order: "asc" }, include: { exercise: { select: { name: true, primaryMuscle: true, secondaryMuscles: true } } } } } },
       personalRecords: true,
     },
   });
@@ -82,6 +84,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
   const loose = videos.filter((v) => !v.attemptId || !attemptIds.has(v.attemptId));
   const freeAttempts = (s.technical?.attempts ?? []).filter((a) => !videoOf.has(a.id)).map((a) => ({ id: a.id, label: `Intento ${a.order}${a.isFoul ? " · nulo" : a.markM != null ? ` · ${formatNum(a.markM, 2)} m` : ""}` }));
 
+  const body = await figureBody(user.id);
   const { vbtLossMax } = await getPrefs(user.id);
   const pvd = plan && s.status === "COMPLETED" && s.strength ? await sessionPlanVsDone(user.id, s.id, rmCtx ?? undefined) : null;
   const byExercise = new Map<string, NonNullable<typeof s.strength>["sets"]>();
@@ -231,6 +234,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
               </CardContent>
             </Card>
           ))}
+          <SessionMuscles body={body} exercises={[...new Map(s.strength.sets.filter(countsAsSet).map((x) => [x.exerciseId, { id: x.exerciseId, ...x.exercise }])).values()]} />
           <p className="text-sm text-muted-foreground">Tonelaje: {formatNum(s.strength.tonnageKg ?? 0)} kg</p>
           {pvd?.length ? (
             <details className="rounded-lg border">

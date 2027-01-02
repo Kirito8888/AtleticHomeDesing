@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, Copy, Dumbbell, Link2, Plus, Trash2, Unlink } from "lucide-react";
 
+import { SessionMuscles } from "@/components/figure/session-muscles";
 import { Stepper } from "@/components/form/stepper";
 import { PlatesEditor, PlatesLine } from "@/components/training/plates-panel";
 import { WarmupPanel } from "@/components/training/warmup-panel";
@@ -10,6 +11,7 @@ import { WeeklySets } from "@/components/training/weekly-sets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate, formatNum } from "@/lib/format";
+import type { FigureBody } from "@/lib/figure/rig-types";
 import { suggestKg } from "@/lib/training/autoreg";
 import type { LoadKind } from "@/lib/training/load-types";
 import { type PlateSet, sideLoads } from "@/lib/training/plates";
@@ -33,7 +35,7 @@ export interface ExerciseOption {
 }
 
 /** v3.21 · Discos, calentamiento, pauta y semanas ya contadas: viaja con la página para que todo funcione sin red. */
-export type GymContext = { plates: PlateSet | null; warmupSets: WarmupStep[]; weeklySets: WeeklySetsGoal | null; step: number; round: RoundMode; weeks: Record<string, SetTally> };
+export type GymContext = { plates: PlateSet | null; warmupSets: WarmupStep[]; weeklySets: WeeklySetsGoal | null; step: number; round: RoundMode; weeks: Record<string, SetTally>; figure: FigureBody };
 
 export interface SetRow {
   reps: number | null;
@@ -547,6 +549,10 @@ export function StrengthLogger({
         <p className="text-sm text-muted-foreground">
           Tonelaje (sin calentamiento): <span className="font-semibold text-foreground tabular-nums">{formatNum(tonnage, 1)} kg</span>
         </p>
+      ) : null}
+
+      {gym && blocks.length ? (
+        <SessionMuscles body={gym.figure} exercises={[...new Set(blocks.map((b) => b.exerciseId))].flatMap((id) => byId.get(id) ?? [])} pick />
       ) : null}
 
       {gym && blocks.length ? (

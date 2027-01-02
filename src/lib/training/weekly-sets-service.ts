@@ -2,6 +2,7 @@ import "server-only";
 
 import { addDays, startOfIsoWeek, today, toIsoDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import { figureBody } from "@/lib/figure/body-service";
 import { getPrefs } from "@/lib/rules/prefs-service";
 
 import { emptyTally, type SetTally, tallySets } from "./weekly-sets";
@@ -39,6 +40,6 @@ export async function weeklySetTallies(userId: string, opts: { excludeSessionId?
 
 /** v3.21 · Lo que el registro de fuerza necesita para funcionar entero sin red: discos, calentamiento, pauta y semanas ya contadas. */
 export async function gymContext(userId: string, opts: { excludeSessionId?: string; date?: Date } = {}) {
-  const [prefs, weeks] = await Promise.all([getPrefs(userId), weeklySetTallies(userId, opts)]);
-  return { plates: prefs.plates, warmupSets: prefs.warmupSets, weeklySets: prefs.weeklySets, step: prefs.kgStep, round: prefs.rmRound, weeks };
+  const [prefs, weeks, figure] = await Promise.all([getPrefs(userId), weeklySetTallies(userId, opts), figureBody(userId)]);
+  return { plates: prefs.plates, warmupSets: prefs.warmupSets, weeklySets: prefs.weeklySets, step: prefs.kgStep, round: prefs.rmRound, weeks, figure };
 }
