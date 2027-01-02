@@ -215,13 +215,15 @@ await toast(/Semana tipo guardada/);
 log("antropometría, temporadas y semana tipo");
 
 // 4. Bloques A+D: jabalina, Apple Health, mapa del dolor, citas y suplementos
+// «Mejor de la temporada» es la del año natural: en enero los lanzamientos no pueden caer en diciembre
+const thisSeason = (day: string) => (day < `${madrid.slice(0, 4)}-01-01` ? `${madrid.slice(0, 4)}-01-01` : day);
 for (const [d, marks, cue] of [
   [-20, [48, 49], null],
   [-13, [50, 51.5], "brazo largo"],
   [-6, [49.5, 50], null],
 ] as const) {
   await api("post", "/api/training/sessions", {
-    date: plusDays(madrid, d),
+    date: thisSeason(plusDays(madrid, d)),
     type: "TECHNICAL",
     technical: { event: "JAVELIN", implementWeightG: 800, cue, attempts: marks.map((m) => ({ markM: m })) },
   });
