@@ -32,6 +32,9 @@ export interface ExerciseOption {
   loadType?: LoadKind;
   primaryMuscle?: Muscle | null;
   secondaryMuscles?: Muscle[];
+  /** v3.29 · músculos del catálogo, con más detalle que los grupos: solo para la figura. */
+  primaryDetail?: string[];
+  secondaryDetail?: string[];
 }
 
 /** v3.21 · Discos, calentamiento, pauta y semanas ya contadas: viaja con la página para que todo funcione sin red. */

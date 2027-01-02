@@ -52,7 +52,7 @@ log("perfil, umbrales y objetivo guardados");
 // 3. Sesión de fuerza
 await go(B + "/training/new");
 await page.getByLabel("Buscar ejercicio").fill("sentadilla tr");
-await page.getByRole("button", { name: /Sentadilla trasera/ }).click();
+await page.getByRole("button", { name: "Sentadilla trasera", exact: true }).click();
 // Serie 1 es calentamiento (20 kg x5). Repetir → serie 2 efectiva; subir peso a 100 con el input.
 await page.getByRole("button", { name: "Repetir serie" }).click();
 // "Repetir serie" = serie terminada → arranca el descanso

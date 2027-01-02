@@ -52,12 +52,14 @@ export function parseSpoken(text: string): Spoken {
 }
 
 /** Busca el ejercicio del catálogo: igual, luego el que contiene el dictado o al revés (el más corto). */
-export function matchExercise(spoken: string, catalog: Array<{ id: string; name: string }>): { id: string; name: string } | null {
+export function matchExercise(spoken: string, catalog: Array<{ id: string; name: string; aliases?: string[] }>): { id: string; name: string } | null {
   const k = nameKey(spoken);
   if (!k) return null;
   const keyed = catalog.map((c) => ({ ...c, key: nameKey(c.name) }));
   const exact = keyed.find((c) => c.key === k);
   if (exact) return exact;
+  const alias = keyed.find((c) => c.aliases?.some((a) => nameKey(a) === k));
+  if (alias) return alias;
   const cands = keyed.filter((c) => c.key.startsWith(k) || c.key.includes(` ${k}`) || k.startsWith(c.key));
   return cands.sort((a, b) => a.key.length - b.key.length)[0] ?? null;
 }

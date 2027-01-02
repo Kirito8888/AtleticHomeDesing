@@ -63,7 +63,7 @@ log("sesión anterior creada por API");
 // Nueva sesión: al añadir el ejercicio salen las series de la anterior como referencia.
 await go(page, "/training/new");
 await page.getByLabel("Buscar ejercicio").fill("sentadilla tr");
-await page.getByRole("button", { name: /Sentadilla trasera/ }).click();
+await page.getByRole("button", { name: "Sentadilla trasera", exact: true }).click();
 await page.getByTestId("prev-summary").getByText(/80×5 · 80×5/).waitFor();
 if ((await page.getByRole("textbox", { name: "Peso serie 1" }).inputValue()).replace(",", ".") !== "80" && !(await page.getByRole("textbox", { name: "Peso serie 1" }).inputValue()).startsWith("80")) errors.push("el peso no se precarga");
 if (!(await page.getByRole("textbox", { name: "Repeticiones serie 1" }).inputValue()).startsWith("5")) errors.push("las repeticiones no se precargan");

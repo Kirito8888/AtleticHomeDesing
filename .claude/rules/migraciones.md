@@ -7,7 +7,7 @@ paths:
 
 # Migraciones: reparaciones y versiones cerradas
 
-**Última migración desplegable y `EXPECTED_MIGRATION` (`doctor.sh`): `20290701080000_v3_28_features`** (se actualiza aquí al crear otra). Convención completa en `docs/arquitectura.md` § Migraciones.
+**Última migración desplegable y `EXPECTED_MIGRATION` (`doctor.sh`): `20290801080000_v3_29_features`** (v3.29 F4, **abierta** hasta cerrar la versión) (se actualiza aquí al crear otra). Convención completa en `docs/arquitectura.md` § Migraciones.
 
 - **Reparación v3.6.1 (migración `20280102080000_v3_6_1_repair`, idempotente):** el servidor desplegó `v3_5` y `v3_6` a mitad de versión y Prisma no reaplica una migración ya registrada aunque se haya ampliado (faltaban `WeightGoal`, `Biomarker*`, `HealthDaily`, `GlucoseSample`, `MealMenu`, `AllergyProfile`, `ProClientNote`, `FoodProduct.allergens`…). **Regla: una migración ya desplegada en el servidor no se amplía nunca; cada ampliación posterior va en migración nueva, con `IF NOT EXISTS`.** Antes de regenerar, preguntar a la usuaria si desplegó a mitad de versión..
 - **Reparación v3.6.2 (migración `20280103080000_v3_6_2_repair`, idempotente):** igual que la v3.6.1, para `v3_4_features` (el servidor la desplegó con NC1 y se amplió con NC1B: `FoodProduct.nameStatus|originalName|sourceRef|sourceVersion` + índice `source,sourceRef`). **Antes de dar por buena una reparación, calcular la diferencia contra el esquema REAL del servidor** (`docker compose … --profile tools run --rm migrate npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`, solo lectura) en vez de simular su historial..

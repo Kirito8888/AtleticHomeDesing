@@ -49,7 +49,7 @@ describe.skipIf(!HAS_DB)("plan propio y sesiones (BD real)", () => {
 
   it("plan frente a hecho de la sesión registrada", async () => {
     const day = await prisma.planDay.findFirstOrThrow({ where: { userId, date: new Date("2026-10-13") } });
-    const squat = await prisma.exercise.findFirst({ where: { name: { contains: "Sentadilla trasera", mode: "insensitive" }, userId: null } });
+    const squat = await prisma.exercise.findFirst({ where: { name: "Sentadilla trasera", userId: null } });
     if (!squat) return; // catálogo sin sembrar en esta BD
     const { updateTrainingSession } = await import("@/lib/training/service");
     await updateTrainingSession(userId, day.sessionId!, {

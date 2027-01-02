@@ -1,7 +1,7 @@
 "use client";
 
 import { BODY_AREA_LABEL, type BodyAreaName, painLevel } from "@/lib/recovery/injury-rules";
-import type { Muscle } from "@/lib/training/weekly-sets";
+import type { MuscleUnit } from "@/lib/training/muscle-units";
 import { cn } from "@/lib/utils";
 
 // ── Geometría ────────────────────────────────────────────────────────────────
@@ -179,7 +179,7 @@ export function BodyMap({
 
 /** Formas de cada grupo muscular sobre la misma silueta (reutiliza las zonas de arriba; los brazos no tenían). */
 const zone = (area: BodyAreaName) => ZONES.filter((z) => z.area === area).flatMap((z) => z.d);
-const MUSCLE_SHAPES: Array<{ muscle: Exclude<Muscle, "FULL_BODY">; d: string[]; back?: boolean }> = [
+const MUSCLE_SHAPES: Array<{ muscle: MuscleUnit; d: string[]; back?: boolean }> = [
   { muscle: "CHEST", d: zone("CHEST") },
   { muscle: "SHOULDERS", d: zone("SHOULDER") },
   { muscle: "SHOULDERS", d: zone("SHOULDER"), back: true },
@@ -188,15 +188,20 @@ const MUSCLE_SHAPES: Array<{ muscle: Exclude<Muscle, "FULL_BODY">; d: string[]; 
   { muscle: "FOREARMS", d: pair(25.6, (x) => taper(x, 75, 6, x - 2, 100, 4.5, 2)) },
   { muscle: "FOREARMS", d: pair(25.6, (x) => taper(x, 75, 6, x - 2, 100, 4.5, 2)), back: true },
   { muscle: "CORE", d: zone("ABDOMEN") },
-  { muscle: "BACK", d: [...zone("UPPER_BACK"), ...zone("LOWER_BACK")], back: true },
+  { muscle: "NECK", d: [taper(50, 23, 8, 50, 30, 10, 2)] },
+  { muscle: "TRAPS", d: [taper(50, 26, 9, 50, 44, 31, 4)], back: true },
+  { muscle: "LATS", d: [taper(50, 45, 33, 50, 57, 27, 4)], back: true },
+  { muscle: "LOWER_BACK", d: zone("LOWER_BACK"), back: true },
+  { muscle: "TIBIALIS", d: pair(44.5, (x) => taper(x, 152, 7, x + 0.5, 186, 4.5, 2)) },
   { muscle: "QUADS", d: zone("QUADRICEPS") },
+  { muscle: "ADDUCTORS", d: pair(47, (x) => taper(x, 95, 4, x - 0.5, 120, 2.5, 1)) },
   { muscle: "GLUTES", d: zone("GLUTE"), back: true },
   { muscle: "HAMSTRINGS", d: zone("HAMSTRING"), back: true },
   { muscle: "CALVES", d: zone("CALF"), back: true },
 ];
 
 /** v3.29 · Silueta con los grupos musculares pintados (sin 3D): solo se mira; lo que dice va siempre en texto al lado. */
-export function MuscleSilhouette({ colors, label }: { colors: Partial<Record<Muscle, string>>; label: string }) {
+export function MuscleSilhouette({ colors, label }: { colors: Partial<Record<MuscleUnit, string>>; label: string }) {
   return (
     <svg viewBox="14 0 142 226" role="img" aria-label={label} className="mx-auto h-auto max-h-[26rem] w-full max-w-sm">
       <path d={SILHOUETTE} className="fill-muted stroke-border" strokeWidth={0.6} />

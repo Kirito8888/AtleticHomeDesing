@@ -7,7 +7,7 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 | F1 | `claude/v329-f1-figura` | #315 | `main` |
 | F2 | `claude/v329-f2-musculos` | #316 | F1 |
 | F3 | `claude/v329-f3-carga-lesiones` | #317 | F2 |
-| F4 | `claude/v329-f4-catalogo` | — | F3 |
+| F4 | `claude/v329-f4-catalogo` | #318 | F3 |
 | F5 | `claude/v329-f5-buscador` | — | F4 |
 | F6 | `claude/v329-f6-barra` | — | F5 |
 | F7 | `claude/v329-f7-movimiento-cierre` | — | F6 |
@@ -32,9 +32,9 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - [x] Consentimiento, `FORBIDDEN` y permisos sin cambios
 
 ## F4 · Catálogo de ejercicios
-- [ ] Migración única de la versión
-- [ ] Importación idempotente en el `seed`, rápida
-- [ ] Equivalencias revisadas a mano, mapa de músculos y equipos
+- [x] Migración única de la versión (`20290801080000_v3_29_features`)
+- [x] Importación idempotente en el `seed`, rápida (sin cambios, menos de 2 s)
+- [x] Equivalencias revisadas a mano, mapa de músculos y equipos
 
 ## F5 · Buscador
 - [ ] Selector con buscador, filtros y recientes
@@ -59,4 +59,8 @@ Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadena
 - **F3 · 28 días se compara por su media semanal**, porque la pauta es por semana. Con pauta el color dice por debajo, dentro o por encima; sin ella, cuartos del músculo con más series, y se avisa de que no dice si es mucho o poco. «Cuerpo entero» no se reparte ni se pinta.
 - **F3 · Molestias:** en Recuperación la figura va primero; en el registro de la sesión va primero la silueta (no baja nada y sirve sin red). Sin lado apuntado se pintan los dos. La espinilla no tiene zona propia en la app: al tocarla se dice y se remite a «Otra».
 - **F3 · Entrenadora:** hoy no tiene ninguna pantalla con las lesiones y no se ha añadido.
+- **F4 · 20 equivalencias** de los 32 ejercicios de siempre con el catálogo (`prisma/catalog/base.ts`): conservan id, nombre, músculos, patrón y carga, y ganan instrucciones, equipo, dificultad y alias. Los 12 restantes no tienen pareja segura y se quedan como estaban. Total: 861 globales.
+- **F4 · Músculos:** nuestros grupos siguen igual (series semanales y pauta no cambian). El detalle del catálogo solo pinta la figura. Con varios principales, cuenta el primero con grupo y el resto como apoyo. Aductores, tibial y cuello no tienen grupo: se ven en la figura y no se suman a otro (19 ejercicios).
+- **F4 · `BARBELL` solo con barra recta cargada por los dos lados:** landmine, barra hexagonal, barra Z y las que usan la barra de apoyo van aparte, para no proponer discos falsos.
+- **F4 · Cardio, movilidad y estiramientos** van sin patrón de movimiento. Sin vídeos, imágenes ni vistas previas del origen.
 - **El modelo ligero** termina en la 1.x del proyecto original: no subir a la 2.0 sin buscarle sustituto.

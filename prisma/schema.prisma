@@ -1000,6 +1000,12 @@ enum LoadType {
   OTHER
 }
 
+enum ExerciseDifficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
 /// Catálogo de ejercicios. userId null = ejercicio global del sistema.
 model Exercise {
   id               String           @id @default(cuid())
@@ -1019,6 +1025,13 @@ model Exercise {
   videoMime        String?
   videoBytes       Int?
   updatedAt        DateTime?        @updatedAt
+  // v3.29 · catálogo (MoveKit, CC BY 4.0): clave estable y datos que los ejercicios propios no llevan
+  catalogKey       String?             @unique
+  equipment        String[]            @default([]) // claves de lib/training/exercise-equipment.ts
+  primaryDetail    String[]            @default([]) // claves de lib/training/muscle-units.ts
+  secondaryDetail  String[]            @default([])
+  aliases          String[]            @default([])
+  difficulty       ExerciseDifficulty?
 
   user            User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
   sets            StrengthSet[]
