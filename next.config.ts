@@ -53,6 +53,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // v3.29 · Figura 3D: el nombre lleva la huella del fichero, así que nunca cambia.
+        source: "/figure/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         source: "/sw.js",
         headers: [
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },

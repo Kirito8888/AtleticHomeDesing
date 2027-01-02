@@ -1,0 +1,17 @@
+---
+paths:
+  - "src/lib/figure/**"
+  - "src/components/figure/**"
+  - "public/figure/**"
+  - "scripts/figure/**"
+---
+
+# Figura 3D, catálogo de ejercicios y barra con discos
+
+- **Ficheros (v3.29 F1):** `public/figure/*.glb` y `src/lib/figure/rig.generated.ts` salen de `scripts/figure/build-figure.mts` (baja `human-muscle-rig` 1.2.0, comprueba el sha256 y convierte); **no se editan a mano**. Sin Meshopt (necesita WebAssembly y la CSP lo bloquea: **no relajar la CSP**) y sin textura incrustada (se cargaría por `blob:`): se pinta con una `DataTexture`. El nombre lleva la huella del contenido, se sirve `immutable` y Next lo manda con gzip. El modelo ligero no existe en la 2.0 del proyecto original.
+- **Créditos CC BY 4.0** en «Acerca de», `NOTICE` y `scripts/third-party-notices.mjs`: no quitar.
+- **three solo se importa desde `lib/figure/engine.ts`, en diferido** (`stage.ts`): nunca desde una página ni un componente que se cargue con ella. Nada de `@react-three/*`.
+- **Dibuja solo al cambiar algo** (`invalidate`), nunca en bucle, y **un contexto WebGL por página** (`stage.ts`): la última figura que lo pide se lo queda y las demás enseñan `fallback` con «Ver en 3D». Al salir se libera (`forceContextLoss`).
+- **Pintar** = `FigurePaint` (`[id con lado, color]`, manda el primero): `palette.ts` resuelve los parches (músculo profundo que asoma bajo otro) y las fascias. Un color nunca va solo: siempre leyenda y lista en texto.
+- **`BodyFigure` siempre lleva `fallback`** (silueta 2D), que es lo que se ve al cargar, sin WebGL o con error. El lado es el de la persona, no el de quien mira.
+- `/figure/` está fuera del proxy (`matcher`) y en la caché estática de `sw.js`: ahí solo van ficheros públicos.

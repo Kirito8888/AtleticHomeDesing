@@ -1,5 +1,5 @@
 // Atlenza service worker — mínimo y conservador.
-// - /_next/static e /icons: cache-first (ficheros con hash, inmutables).
+// - /_next/static, /icons y /figure: cache-first (ficheros con hash, inmutables).
 // - Navegación: network-first; solo se guardan /offline y las páginas del plan del día
 //   (PRECACHE_PATH: /training/<cuid> y /planning/plan/<cuid>): nunca finanzas, salud, el diario,
 //   «nueva sesión» ni ninguna otra subruta fija. Sin red, la copia o /offline.
@@ -39,6 +39,15 @@ async function purgePrivate() {
     for (const req of await cache.keys()) if (new URL(req.url).pathname !== "/offline") await cache.delete(req);
   }
   await caches.delete(SHARE);
+}
+
+// v3.29 · La figura 3D pesa (1–5 MB): al llegar una versión nueva de un modelo se borra la anterior (/figure/<modelo>.<huella>.glb).
+async function dropOldFigures(cache, path) {
+  const model = (p) => p.split(".")[0];
+  for (const req of await cache.keys()) {
+    const p = new URL(req.url).pathname;
+    if (p.startsWith("/figure/") && p !== path && model(p) === model(path)) await cache.delete(req);
+  }
 }
 
 // Borra las copias caducadas (o sin sello) de las páginas y los ficheros compartidos.
@@ -115,13 +124,16 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/figure/")) {
     event.respondWith(
       caches.open(STATIC).then(async (cache) => {
         const hit = await cache.match(req);
         if (hit) return hit;
         const res = await fetch(req);
-        if (res.ok) cache.put(req, res.clone());
+        if (res.ok) {
+          cache.put(req, res.clone());
+          if (url.pathname.startsWith("/figure/")) event.waitUntil(dropOldFigures(cache, url.pathname));
+        }
         return res;
       }),
     );

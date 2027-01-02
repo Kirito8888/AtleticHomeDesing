@@ -1,0 +1,57 @@
+# v3.29 · Cuerpo 3D, catálogo de ejercicios y barra con discos
+
+Encargo de David (02/01/2027). Una rama y un PR en borrador por fase, **encadenados**; fusiona David. Si la sesión se corta: leer este fichero y el estado de los PR, y seguir por la primera casilla sin marcar.
+
+| Fase | Rama | PR | Base |
+|---|---|---|---|
+| F1 | `claude/v329-f1-figura` | #315 | `main` |
+| F2 | `claude/v329-f2-musculos` | — | F1 |
+| F3 | `claude/v329-f3-carga-lesiones` | — | F2 |
+| F4 | `claude/v329-f4-catalogo` | — | F3 |
+| F5 | `claude/v329-f5-buscador` | — | F4 |
+| F6 | `claude/v329-f6-barra` | — | F5 |
+| F7 | `claude/v329-f7-movimiento-cierre` | — | F6 |
+
+**Puerta entre fases:** no se empieza la siguiente hasta que todos los jobs del último commit del PR estén en verde (saltado por «Cambios» vale; cancelado o pendiente, no). La CI corre en `pull_request` sin filtro de rama base: los PR encadenados también la pasan. Un arreglo en una fase anterior se lleva a las siguientes con `merge`.
+
+## F1 · Motor de la figura
+- [x] Script reproducible (`scripts/figure/build-figure.mts`): baja, verifica el sha256 y convierte
+- [x] `BodyFigure`: girar, delante/detrás/lado, tocar y nombrar en español, hombre/mujer en prefs, completo al ampliar
+- [x] Dibuja solo al cambiar; un contexto WebGL por página; se libera al salir; silueta 2D de respaldo
+- [x] Ruta estática pública, copia sin red, créditos
+- [x] En la ficha de ejercicio; `e2e:figura` (grupo `v3.29`)
+
+## F2 · Músculos por ejercicio
+- [ ] Tabla `MuscleGroup` → estructuras, con tests
+- [ ] Ficha y registro de fuerza: principales, secundarios, leyenda y lista
+- [ ] Resumen de la sesión
+
+## F3 · Carga y lesiones
+- [ ] Mapa de 7 y 28 días frente a la pauta (solo fuerza)
+- [ ] Lesiones sobre la figura, con lado, dolor y marcador en la articulación
+- [ ] Consentimiento, `FORBIDDEN` y permisos sin cambios
+
+## F4 · Catálogo de ejercicios
+- [ ] Migración única de la versión
+- [ ] Importación idempotente en el `seed`, rápida
+- [ ] Equivalencias revisadas a mano, mapa de músculos y equipos
+
+## F5 · Buscador
+- [ ] Selector con buscador, filtros y recientes
+- [ ] Todos los usos de `exerciseOptions`, sin red, peso medido antes y después
+
+## F6 · Barra con discos
+- [ ] `BarbellView` animado, con texto siempre visible
+- [ ] RM, tabla de RM, registro, plan del día y calentamiento
+
+## F7 · Movimiento y cierre
+- [ ] 8 animaciones, aparte y con botón
+- [ ] Cierre completo de versión (3.29.0 propuesto)
+
+## Decisiones
+- **F1 · Ficheros `.glb` sin comprimir en el repo:** Next ya los manda con gzip (`model/gltf-binary` es comprimible), así que no hace falta `.gz` ni `DecompressionStream`. `e2e:figura` lo vigila. Tamaños: ligera 0,99 MB (0,61 con gzip); completa 5,07 MB (2,5).
+- **F1 · El nombre del fichero lleva su huella** y se sirve `immutable`; el service worker guarda la figura y borra la versión anterior al llegar una nueva.
+- **F1 · Tocar un músculo** se resuelve dibujando un píxel con el número de celda, no con rayos contra la malla: es exacto y cuesta lo mismo con el modelo completo.
+- **F1 · Cuerpo de partida:** el del perfil si consta «mujer»; si no, hombre. Se cambia en «Más opciones de la figura».
+- **F1 · Varias figuras en una página:** el 3D lo tiene una; las demás enseñan la silueta y «Ver en 3D».
+- **El modelo ligero** termina en la 1.x del proyecto original: no subir a la 2.0 sin buscarle sustituto.

@@ -9,6 +9,8 @@
 - **Última migración:** `20290701080000_v3_28_features`, cerrada con hash. Ni esta ni las de v3.19 a v3.27 constan desplegadas. Cómo saltar: `manual_docker_debian.md` § 8, «De v3.18 a v3.28 de una vez».
 - **Documentación:** puesta al día con la v3.28.0; índice en `docs/README.md`.
 
+- **v3.29 en curso** (cuerpo 3D, catálogo de ejercicios, barra con discos): 7 fases con PR encadenados que **fusiona David en orden**; plan, casillas y decisiones en `docs/roadmap-v3-29.md`.
+
 ## Probar en el iPhone (tras desplegar)
 - **v3.28:** compartir un vídeo HEVC y verlo en el visor de la entrenadora; dejar de compartir.
 - **v3.27:** superponer dos vídeos.
