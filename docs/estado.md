@@ -40,6 +40,7 @@
 
 ## Deuda conocida
 - Comentario en `lib/ai/data-ai.ts` (dictado): dice que el audio no sale del móvil; lo transcribe el navegador y puede salir a su fabricante. La pantalla y la política ya lo dicen bien.
+- La política (`/legal/privacidad`, IA) dice «resumen numérico sin nombre ni salud», pero el informe semanal del coach envía sueño, VFC, FC en reposo, DOMS y readiness. Pendiente de decisión de la usuaria.
 - `router.refresh()`: 218 usos (O16; por zonas, hecho en Finanzas y Nutrición). Medir antes y después con `scripts/dev/perf.sh`.
 - Índices de O14 que faltan: `TrainingCycle(parentId)`, `TrainingSession(userId, startedAt)`. Sin lentitud medida: van en la migración que haga falta por otro motivo.
 - Ficheros largos, a partir cuando toque trabajar en ellos: `settings/page.tsx`, `finance-forms.tsx`, `training/service.ts`.

@@ -8,6 +8,8 @@ export type GlucoseUnit = "mgdl" | "mmol";
 export const MMOL_FACTOR = 18.016;
 
 export const glucoseValue = (mgdl: number, unit: GlucoseUnit) => (unit === "mmol" ? Math.round((mgdl / MMOL_FACTOR) * 10) / 10 : Math.round(mgdl));
+/** De la unidad de lectura a mg/dL (un decimal), que es como se guarda. */
+export const glucoseToMgdl = (value: number, unit: GlucoseUnit) => Math.round((unit === "mmol" ? value * MMOL_FACTOR : value) * 10) / 10;
 export const glucoseUnitLabel = (unit: GlucoseUnit) => (unit === "mmol" ? "mmol/L" : "mg/dL");
 export const formatGlucose = (mgdl: number, unit: GlucoseUnit) => `${formatDec(glucoseValue(mgdl, unit), unit === "mmol" ? 1 : 0)} ${glucoseUnitLabel(unit)}`;
 

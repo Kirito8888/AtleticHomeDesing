@@ -201,7 +201,7 @@ En Recuperación, si tu perfil es de mujer. Todo va cifrado: ni la IA ni tu entr
 
 - **Conectar (Atajo del iPhone):** Ajustes → Apple Fitness → «Generar token». Se ve una sola vez; si lo pierdes, revócalo y crea otro. Sirve para entrenos y para Salud; la misma pantalla explica cómo montar el Atajo.
 - **Entrenos del reloj:** llegan a una **bandeja de borradores** en Entreno. «Crear aparte» o «Completar» una sesión tuya (solo rellena lo que le falta). Nada entra sin aceptar. Lo creado aparte no va a la IA, a tu entrenadora ni al club.
-- **Salud diaria:** sueño, VFC, FC en reposo y peso entran por día. Si difiere de lo anotado a mano, no se pisa: en Recuperación eliges. Tu entrenadora ve sueño, VFC y FC solo con el permiso de recuperación; el peso, nunca. La VFC de Apple (SDNN) se compara solo consigo misma. El sueño cuenta para el día en que te despiertas; sin zona horaria, se toma la de Madrid.
+- **Salud diaria:** sueño, VFC, FC en reposo y peso entran por día. Si difiere de lo anotado a mano, no se pisa: en Recuperación eliges. Tu entrenadora o tu club ven sueño, VFC y FC en reposo solo con el permiso de recuperación; el peso, nunca. Con la IA activada, el informe semanal del coach usa tu sueño y tu FC en reposo. La VFC de Apple (SDNN) se compara solo consigo misma. El sueño cuenta para el día en que te despiertas; sin zona horaria, se toma la de Madrid.
 - **Sin Atajo:** Salud → tu foto → «Exportar todos los datos», descomprime y elige `export.xml`. Se lee en el móvil. Eliges desde qué fecha (por defecto, 30 días), revisas la vista previa y reimportar no duplica.
 - **Problemas:** «Diagnóstico de conexión» (último envío) y «Probar envío» (no guarda nada).
 
@@ -210,7 +210,7 @@ En Recuperación, si tu perfil es de mujer. Todo va cifrado: ni la IA ni tu entr
 Llegan por el mismo Atajo o por `export.xml`: pasos, FC del día, temperatura corporal (no la de muñeca), respiraciones, **oxígeno en sangre (SpO2)**, **glucosa** y energía activa y basal.
 
 - **Dónde se ven:** en Nutrición → Gráficos, eligiendo el panel. La gráfica de glucosa del día sale además en el diario de comidas y en «Hoy».
-- **Glucosa:** tiene que llegar con unidad (mg/dL o mmol/L); sin ella se rechaza, nunca se adivina. Se muestra en mg/dL y sin banda de «rango»: todavía no hay pantalla para cambiarlo.
+- **Glucosa:** tiene que llegar con unidad (mg/dL o mmol/L); sin ella se rechaza, nunca se adivina. En Ajustes → Apple Fitness → «Glucosa: unidad y rango» eliges mg/dL o mmol/L y, si quieres, tu rango; sin rango no se marca nada.
 - **Energía:** en Nutrición → «Gasto» se compara con tu factor de actividad. Es un contraste: no cambia tu objetivo.
 - **Privacidad:** solo tú las ves. A la IA solo pueden llegar los pasos.
 

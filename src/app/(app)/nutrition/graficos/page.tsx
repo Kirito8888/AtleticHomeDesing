@@ -8,6 +8,7 @@ import { chartsData } from "@/lib/charts/charts-service";
 import { biomarkerPanelId, chartRange, FIXED_PANELS, nutrientPanelId, panelNutrient, sanitizeRange, sanitizeSelection } from "@/lib/charts/series";
 import { toIsoDay, today } from "@/lib/dates";
 import { formatDate } from "@/lib/format";
+import { glucoseUnitLabel, glucoseValue } from "@/lib/health/glucose";
 import { nutrientDef } from "@/lib/nutrition/nutrients";
 import { getPrefs } from "@/lib/rules/prefs-service";
 
@@ -28,7 +29,7 @@ export default async function GraficosPage({ searchParams }: { searchParams: Pro
   const { from, to, custom } = chartRange(one(sp.desde), one(sp.hasta), end, preset);
   const data = await chartsData(user.id, from, to);
   const selected = sanitizeSelection(prefs.chartSeries);
-  const panels = buildPanels(selected, data);
+  const panels = buildPanels(selected, { ...data, glucose: { label: glucoseUnitLabel(prefs.glucoseUnit), read: (mgdl) => glucoseValue(mgdl, prefs.glucoseUnit) } });
 
   const withData = new Set(nutrientsWithData(data.meals).map(nutrientPanelId));
   const nutrientItems = [...new Set([...withData, ...selected.filter((id) => panelNutrient(id))])]

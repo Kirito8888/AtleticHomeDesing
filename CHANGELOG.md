@@ -2,6 +2,13 @@
 
 Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el servidor entre versiones: [`manual_docker_debian.md` § 8](manual_docker_debian.md#actualizar-a-una-nueva-versión).
 
+## Sin publicar
+
+Sin migración ni dependencias; `TERMS_VERSION` sin cambios.
+
+- **Ajustes → Apple Fitness:** corregido el texto que decía que el sueño y la VFC no llegaban a la entrenadora ni a la IA. No cambia lo que se comparte.
+- **Glucosa:** ahora se elige la unidad (mg/dL o mmol/L) y el rango propio en Ajustes; los gráficos usan esa unidad.
+
 ## v3.29.0 — Cuerpo 3D, catálogo de ejercicios y barra con discos (02/01/2027)
 
 **Con migración** (`20290801080000_v3_29_features`, solo añade columnas a `Exercise`), una dependencia de producción nueva (`three`, MIT); sin variables nuevas; `TERMS_VERSION` sin cambios. Guía: `docs/migracion-v3-28-a-v3-29.md`.

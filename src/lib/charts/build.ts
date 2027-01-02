@@ -50,7 +50,9 @@ export type DailyChart = {
 export type IsakChartPoint = { date: string; fatPct: number; leanKg: number };
 /** NC9 · Marcadores propios (cifrados): null para quien no es la dueña o sin clave de cifrado. */
 export type BiomarkerChart = { id: string; name: string; unit: string; kind: BiomarkerKind; points: { date: string; value: BiomarkerValue }[] };
-export type ChartInput = { from: string; to: string; meals: Meal[]; metrics: Metric[]; isak: IsakChartPoint[] | null; biomarkers?: BiomarkerChart[] | null; daily?: DailyChart[] };
+/** Unidad en la que la dueña lee la glucosa (se guarda en mg/dL). La da la página: `lib/charts` no importa las series de salud. */
+export type GlucoseReading = { label: string; read: (mgdl: number) => number };
+export type ChartInput = { from: string; to: string; meals: Meal[]; metrics: Metric[]; isak: IsakChartPoint[] | null; biomarkers?: BiomarkerChart[] | null; daily?: DailyChart[]; glucose?: GlucoseReading };
 
 export type SeriesSpec = {
   key: string;
@@ -219,8 +221,12 @@ export function buildPanels(selectionRaw: unknown, input: ChartInput): Panel[] {
         out.push(simple(id, "SpO2 media (%)", "%", days, dcol((d) => d.spo2Avg), "SpO2"));
         break;
       case "glucose":
-        out.push(multi(id, "Glucosa del día (mg/dL)", "mg/dL", days, [["Media", (d) => d.glucoseAvg], ["Mínima", (d) => d.glucoseMin], ["Máxima", (d) => d.glucoseMax]]));
+      {
+        const label = input.glucose?.label ?? "mg/dL";
+        const read = (v: number | null) => (v == null ? null : (input.glucose?.read(v) ?? v));
+        out.push(multi(id, `Glucosa del día (${label})`, label, days, [["Media", (d) => read(d.glucoseAvg)], ["Mínima", (d) => read(d.glucoseMin)], ["Máxima", (d) => read(d.glucoseMax)]]));
         break;
+      }
       case "appleEnergy":
         out.push(multi(id, "Energía de Apple Salud (kcal)", "kcal", days, [["Activa", (d) => d.activeKcal], ["Basal", (d) => d.basalKcal]]));
         break;

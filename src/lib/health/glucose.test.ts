@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatGlucose, glucoseSummaryText, summarizeGlucose } from "./glucose";
+import { formatGlucose, glucoseSummaryText, glucoseToMgdl, glucoseValue, summarizeGlucose } from "./glucose";
 
 describe("glucosa · lectura", () => {
   it("convierte solo para mostrar", () => {
@@ -15,5 +15,13 @@ describe("glucosa · lectura", () => {
   });
   it("sin datos: texto claro, nunca 0", () => {
     expect(glucoseSummaryText(summarizeGlucose([], null), "mgdl")).toMatch(/Sin datos/);
+  });
+});
+
+describe("glucosa · de la unidad de lectura a mg/dL", () => {
+  it("convierte mmol/L y la vuelta enseña lo mismo que se escribió", () => {
+    expect(glucoseToMgdl(70, "mgdl")).toBe(70);
+    expect(glucoseToMgdl(3.9, "mmol")).toBe(70.3);
+    expect(glucoseValue(glucoseToMgdl(3.9, "mmol"), "mmol")).toBe(3.9);
   });
 });

@@ -50,6 +50,7 @@ import { telegramStatus } from "@/lib/telegram/link";
 import { env } from "@/lib/env";
 import { appleConnectionState, EMPTY_DELIVERIES } from "@/lib/apple-fitness/delivery-service";
 import { AppleFitnessSettings } from "@/components/settings/apple-fitness-settings";
+import { GlucoseForm } from "@/components/settings/glucose-form";
 import { StravaSettings } from "@/components/settings/strava-settings";
 import { stravaStatus } from "@/lib/strava/service";
 import { ReminderSettings } from "@/components/settings/reminder-settings";
@@ -655,6 +656,12 @@ export default async function SettingsPage({
             description="Recibe los entrenos de tu Apple Watch desde un Atajo de iOS y revísalos antes de añadirlos."
           >
             <AppleFitnessSettings initial={appleSt} baseUrl={(env().AUTH_URL ?? "").replace(/\/$/, "")} />
+            <details className="mt-3 rounded-md border p-3 text-sm">
+              <summary className="min-h-11 cursor-pointer py-2 font-medium">Glucosa: unidad y rango</summary>
+              <div className="mt-2">
+                <GlucoseForm initial={{ unit: prefs.glucoseUnit, target: prefs.glucoseTarget }} />
+              </div>
+            </details>
           </Section>
           <Section
             id="ia"
