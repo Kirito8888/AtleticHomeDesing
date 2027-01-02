@@ -87,7 +87,7 @@ await go(adm, club);
 await fold(adm, /Publicar un aviso/);
 await adm.getByLabel(/Aviso \(lo ve todo el club/).fill("Mañana entrenamos en la pista cubierta.");
 await adm.getByRole("button", { name: "Publicar" }).click();
-await adm.locator("#avisos").getByText("pista cubierta").first().waitFor();
+await adm.locator("#avisos li", { hasText: "pista cubierta" }).waitFor(); // en la lista: el cuadro donde se escribe también tiene el texto
 await go(at1, club);
 await at1.locator("#avisos").getByText("pista cubierta").waitFor();
 if ((await at1.locator("#avisos").locator("textarea, input, button").count()) !== 0) fail("la atleta puede escribir en el tablón");
