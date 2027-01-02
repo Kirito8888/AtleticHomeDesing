@@ -142,7 +142,7 @@
     "@simplewebauthn/server": "14.2.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "fast-xml-parser": "5.12.1",
+    "fast-xml-parser": "5.12.2",
     "fflate": "0.8.4",
     "fit-file-parser": "6.2.10",
     "lucide-react": "^1.96.0",
