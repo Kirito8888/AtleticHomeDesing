@@ -10,6 +10,7 @@ import type { FigurePaint } from "@/lib/figure/palette";
 import type { FigureBody, Rgb } from "@/lib/figure/rig-types";
 import { formatNum } from "@/lib/format";
 import { LOAD_DAYS, type LoadDays, loadMap, type LoadRow, type LoadTallies } from "@/lib/training/muscle-load";
+import { unitsOf } from "@/lib/training/muscle-units";
 import { MUSCLE_LABEL, type WeeklySetsGoal } from "@/lib/training/weekly-sets";
 
 import { BodyFigure } from "./body-figure";
@@ -66,7 +67,7 @@ export function MuscleLoad({ body, load, goal }: { body: FigureBody; load: LoadT
               </li>
             ))}
           </ul>
-          <BodyFigure body={body} paint={paint} label={label} describe={describe} fallback={<MuscleSilhouette label={label} colors={Object.fromEntries(painted.map((r) => [r.muscle, rgbCss(SCALE[r.level])]))} />} />
+          <BodyFigure body={body} paint={paint} label={label} describe={describe} fallback={<MuscleSilhouette label={label} colors={Object.fromEntries(painted.flatMap((r) => unitsOf(r.muscle).map((u) => [u, rgbCss(SCALE[r.level])])))} />} />
         </>
       ) : null}
       {map.rows.length ? (

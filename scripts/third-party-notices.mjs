@@ -55,6 +55,7 @@ Generado con \`npm run notices\`.
 | [USDA FoodData Central](https://fdc.nal.usda.gov) | Alimentos genéricos «datos de laboratorio» (Foundation Foods y SR Legacy; importación opcional, copia local) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Fuente: U.S. Department of Agriculture, Agricultural Research Service |
 | [Open-Meteo](https://open-meteo.com) | Tiempo en la pista y el día de la competición | Datos: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Uso gratuito no comercial |
 | [human-muscle-rig](https://github.com/robin38n/human-muscle-rig) 1.2.0 | Figura 3D del cuerpo (\`public/figure/\`; modificada: sin textura ni animaciones, cuantizada y coloreada por Atlenza) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). human-muscle-rig © 2026 Robin Neubauer. Adapted from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), © The Database Center for Life Science licensed under CC Attribution 4.0 International |
+| [MoveKit](https://movekit.com), en [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) | Catálogo de ejercicios (\`prisma/catalog/exercises.json\`; solo datos, adaptados por Atlenza; sin sus vídeos ni imágenes) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Exercise data © MoveKit (https://movekit.com) |
 | Fuentes Geist y Geist Mono (Vercel) | Tipografía | [SIL Open Font License 1.1](https://openfontlicense.org) |
 | Iconos [Lucide](https://lucide.dev) | Interfaz | ISC |
 

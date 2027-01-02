@@ -62,7 +62,7 @@ export default async function SessionPage({ params }: PageProps<"/training/[id]"
     include: {
       track: { include: { intervals: { orderBy: { order: "asc" } } } },
       technical: { include: { attempts: { orderBy: { order: "asc" } } } },
-      strength: { include: { sets: { orderBy: { order: "asc" }, include: { exercise: { select: { name: true, primaryMuscle: true, secondaryMuscles: true } } } } } },
+      strength: { include: { sets: { orderBy: { order: "asc" }, include: { exercise: { select: { name: true, primaryMuscle: true, secondaryMuscles: true, primaryDetail: true, secondaryDetail: true } } } } } },
       personalRecords: true,
     },
   });

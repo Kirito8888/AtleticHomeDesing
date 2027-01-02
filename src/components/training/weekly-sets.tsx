@@ -73,7 +73,7 @@ export function WeeklySets({ tally, goal: saved, onGoal }: { tally: SetTally | n
         <p className="text-sm text-muted-foreground">Sin series efectivas esta semana.</p>
       )}
       {noMuscle.length ? (
-        <p className="text-xs text-muted-foreground">Sin contar, porque no tienen grupo muscular: {noMuscle.map(([n, c]) => `${n} (${c})`).join(", ")}. Pónselo en la Biblioteca de ejercicios.</p>
+        <p className="text-xs text-muted-foreground">Sin contar, porque no tienen grupo muscular: {noMuscle.map(([n, c]) => `${n} (${c})`).join(", ")}. A los tuyos puedes ponérselo en la Biblioteca de ejercicios.</p>
       ) : null}
       {draft ? (
         <div className="grid gap-3 rounded-md border p-3">

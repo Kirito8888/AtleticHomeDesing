@@ -66,6 +66,17 @@ export default function AboutPage() {
                 (CC BY 4.0), uso no comercial.
               </li>
               <li>
+                <span className="font-medium">Ejercicios del catálogo:</span> nombres, músculos, equipo e instrucciones ©{" "}
+                <a href="https://movekit.com" target="_blank" rel="noopener" className="underline underline-offset-2">
+                  MoveKit
+                </a>
+                , bajo la licencia{" "}
+                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" className="underline underline-offset-2">
+                  CC BY 4.0
+                </a>
+                . Adaptados por Atlenza.
+              </li>
+              <li>
                 <span className="font-medium">Figura 3D:</span>{" "}
                 <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener" className="underline underline-offset-2">
                   human-muscle-rig
