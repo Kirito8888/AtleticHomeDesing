@@ -145,6 +145,10 @@ if ((await ath.a3.getByText(/Semana E2E/).count()) !== 0) errors.push("la atleta
 await noHScroll(ath.a1, "planificación atleta 390 px");
 log("borradores en las dos atletas con permiso; ninguno en la otra");
 
+// 5. Una atleta que abre la dirección de entrenadora va a «Hoy», no a un error 500
+const wrong = await ath.a1.goto(B + "/coach/multi", { waitUntil: "load" });
+if (wrong?.status() !== 200 || new URL(ath.a1.url()).pathname !== "/") errors.push(`/coach/multi como atleta: ${wrong?.status()} en ${ath.a1.url()}`);
+
 await browser.close();
 if (errors.length) {
   console.error("✘ errores:\n" + errors.join("\n"));

@@ -15,6 +15,7 @@ Formato: una entrada por versión, lo más reciente arriba. Cómo actualizar el 
 - **Barra con discos dibujada** en el registro, el calentamiento, Mis RM y el plan del día, con tus discos o con unos de ejemplo.
 - **Movimiento:** seis ejercicios sin carga se ven en marcha: sentadilla, flexiones, flexiones en pica, dominadas supinas, crunch y salto de tijera.
 - **Arreglado:** el campo de peso cortaba los decimales de los números largos («162,5»).
+- **Después de publicarla (02/01/2027):** ensayado el salto desde la v3.18 y la vuelta atrás con datos de prueba; el manual lleva los comandos para volver si se conectó Google Drive. Arreglado el error que veía una atleta al abrir «Planificar varios atletas», de entrenadoras: ahora va a «Hoy».
 
 ## v3.28.1 — El título de la sesión ya no queda tapado (31/12/2026)
 
